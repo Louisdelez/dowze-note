@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Configurations gérées Android (RestrictionsManager). Schéma : docs/mdm/README.md.
+     Dans l'app : res/xml/app_restrictions.xml + <meta-data android:name="android.content.APP_RESTRICTIONS" android:resource="@xml/app_restrictions" />.
+     Les titres pointent ici vers du texte en clair ; dans l'app, utiliser des ressources @string. -->
+<restrictions xmlns:android="http://schemas.android.com/apk/res/android">
+    <restriction android:key="AiFeaturesAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow AI features" android:description="Learn, chat, summaries, Finish my notes, AI transcription and syllabus import. Disabled: these features are hidden." />
+    <restriction android:key="LinkSharingAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow link sharing" android:description="Share notes with a link." />
+    <restriction android:key="LiveCollaborationAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow live collaboration" android:description="Edit notes together in real time." />
+    <restriction android:key="NoteGalleryAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow the note gallery" android:description="Browse and publish to the public note gallery." />
+    <restriction android:key="GifLibraryAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow the GIF library" android:description="Insert animated images from the GIF library." />
+    <restriction android:key="PhotoLibraryAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow the photo library" android:description="Insert images from the photo library." />
+    <restriction android:key="CameraAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow the camera" android:description="Take photos and scan documents." />
+    <restriction android:key="WebClipAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow web clips and YouTube import" android:description="Import web pages and YouTube videos." />
+    <restriction android:key="CalendarAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow calendar integration" android:description="Connect a calendar and import syllabi." />
+    <restriction android:key="LockedFoldersAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow locked folders" android:description="Protect folders with a password." />
+    <restriction android:key="CloudSyncAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow cloud sync" android:description="Synchronise notes with the Encre server. Disabled: notes stay on the device." />
+    <restriction android:key="ThirdPartyBackupAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow third-party backup" android:description="Automatic backup to a third-party storage service." />
+    <restriction android:key="ExportsAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow exports" android:description="Disabled: no export or file sharing at all." />
+    <restriction android:key="RequireSso" android:restrictionType="bool" android:defaultValue="false" android:title="Require single sign-on" android:description="Sign in only through the organisation's single sign-on." />
+    <restriction android:key="PurchasesAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow in-app purchases" android:description="Disabled: no purchase buttons or payment links (student devices)." />
+    <restriction android:key="AutoUpdateEnabled" android:restrictionType="bool" android:defaultValue="true" android:title="Enable automatic updates" android:description="Desktop app downloads and installs updates automatically." />
+    <restriction android:key="TelemetryAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow telemetry" android:description="Send anonymous diagnostics and crash reports." />
+    <restriction android:key="LicenseKey" android:restrictionType="string" android:title="Licence key" android:description="Deployment key of an organisation licence, activated after sign-in." />
+    <restriction android:key="ServerUrl" android:restrictionType="string" android:title="Server URL" android:description="Base URL (https) of a self-hosted Encre server." />
+    <restriction android:key="AllowedAccountDomains" android:restrictionType="string" android:title="Allowed account domains" android:description="Sign-in is limited to addresses in these domains (one per line). (comma-separated)" />
+    <restriction android:key="AllowedExportDestinations" android:restrictionType="string" android:title="Allowed export destinations" android:description="One per line: google_drive, dropbox, onedrive, box, webdav, email, airdrop, open_in, files, print. (comma-separated)" />
+    <restriction android:key="GoogleDriveAllowedDomains" android:restrictionType="string" android:title="Google Drive: allowed domains" android:description="Google accounts allowed for Drive exports (address domain). (comma-separated)" />
+    <restriction android:key="OneDriveAllowedDomains" android:restrictionType="string" android:title="OneDrive: allowed domains" android:description="Microsoft accounts allowed for OneDrive exports. (comma-separated)" />
+    <restriction android:key="BoxAllowedDomains" android:restrictionType="string" android:title="Box: allowed domains" android:description="Box accounts allowed for exports. (comma-separated)" />
+</restrictions>

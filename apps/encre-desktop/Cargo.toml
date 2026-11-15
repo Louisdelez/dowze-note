@@ -1,0 +1,84 @@
+# Encre pour ordinateur (macOS, Windows, Linux) : coquille Slint + Skia, canevas nb-render (wgpu).
+# Espace de travail autonome : hors du workspace racine et du workspace engine.
+[workspace]
+
+[package]
+name = "encre-desktop"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Encre — application de bureau (coquille Slint au-dessus de nb-app)"
+
+[[bin]]
+name = "encre"
+path = "src/main.rs"
+
+[features]
+default = ["femtovg"]
+# Moteur FemtoVG sur wgpu, en plus de Skia : captures (`take_snapshot` ne voit pas les textures wgpu importées avec Skia) et comparaison.
+femtovg = ["slint/renderer-femtovg-wgpu"]
+
+[dependencies]
+# `math` : formules LaTeX (Typst) — réservé au bureau (trop lourd pour le Web).
+# `audio-native` : capture et lecture cpal (nb-audio).
+# Reconnaissance (écriture, OCR, maths) et graphes : Vision sur macOS (cible ci-dessous),
+# PP-OCRv5 ailleurs, Pix2Text MFR sur demande ; modèles téléchargés à l'exécution, jamais
+# embarqués. TrOCR (recherche seulement) n'est pas activé.
+nb-app = { path = "../../engine/crates/nb-app", features = ["math", "tantivy", "sync-ws", "audio-native", "transcribe", "calendar", "billing", "recognize", "recognize-onnx", "recognize-download", "plot"] }
+# Calendrier : requêtes HTTP(S) du contrôleur (serveur Encre, flux ICS lus par le client).
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+# Catalogue des offres et refus du serveur (abonnement).
+serde_json = "1"
+# Dates des formulaires du calendrier (types de nb-calendar).
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+# Presse-papiers du système (texte et HTML) pour l'édition du texte.
+arboard = { version = "3", default-features = false }
+nb-model = { path = "../../engine/crates/nb-model" }
+nb-ink = { path = "../../engine/crates/nb-ink" }
+nb-render = { path = "../../engine/crates/nb-render" }
+nb-store = { path = "../../engine/crates/nb-store" }
+# Services système (phase 5) : icône, ouverture de session, rester éveillé, notifications,
+# mises à jour Velopack, instance unique. Voir crates/encre-sys/README.md.
+encre-sys = { path = "crates/encre-sys" }
+slint ={ version = "=1.18.1", default-features = false, features = [
+    "std",
+    "compat-1-2",
+    "accessibility",
+    "backend-winit",
+    "unstable-winit-030",
+    "renderer-skia",
+    "unstable-wgpu-30",
+] }
+png = "0.18"
+rfd = "0.18"
+dirs = "6"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+nb-app = { path = "../../engine/crates/nb-app", features = ["recognize-vision"] }
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = ["NSEvent", "block2"] }
+objc2-foundation = "0.3"
+block2 = "0.6"
+# Impression native (panneau d'impression macOS sur un PDFDocument).
+objc2-pdf-kit = { version = "0.3", default-features = false, features = ["std", "PDFDocument", "objc2-app-kit"] }
+# Autorisation du micro demandée de façon asynchrone avant le premier enregistrement.
+objc2-av-foundation = { version = "0.3", default-features = false, features = ["std", "AVCaptureDevice", "AVMediaFormat", "block2"] }
+
+[target.'cfg(unix)'.dependencies]
+# Fuseau horaire local (localtime_r) pour les dates de la bibliothèque.
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.60", features = ["Win32_UI_Input_Pointer", "Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_UI_Shell", "Win32_System_Time"] }
+
+[build-dependencies]
+slint-build = "=1.18.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+debug = 1
+
+[profile.dev.package."*"]
+opt-level = 2

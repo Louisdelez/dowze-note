@@ -1,0 +1,17 @@
+[package]
+name = "nb-calendar"
+description = "Encre : calendrier (cours, examens, réunions), récurrences RRULE, fuseaux, import ICS, carte de rappel, dossiers et notes depuis le calendrier, import de syllabus."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+# Dates et fuseaux (MIT OR Apache-2.0). Pas de fonction `clock` : l'heure courante est toujours
+# passée en paramètre (ms epoch UTC), ce qui garde la crate pure et compilable en wasm32.
+chrono = { version = "0.4.45", default-features = false, features = ["std", "alloc", "serde"] }
+chrono-tz = { version = "0.10", default-features = false, features = ["std"] }
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true }
+# Libellés (dates, récurrences, titres par défaut) dans la langue globale.
+nb-i18n = { path = "../nb-i18n" }

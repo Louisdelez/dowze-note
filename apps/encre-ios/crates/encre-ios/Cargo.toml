@@ -1,0 +1,59 @@
+[package]
+name = "encre-ios"
+description = "Encre pour iPadOS et iOS : application UIKit écrite entièrement en Rust (objc2), sans Swift ni Objective-C."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[lib]
+path = "src/lib.rs"
+
+# L'exécutable de l'application (`Encre.app/Encre`). Sur l'hôte, il affiche seulement comment
+# construire pour iOS.
+[[bin]]
+name = "Encre"
+path = "src/main.rs"
+
+[features]
+default = ["transcribe"]
+# pdfium lié statiquement (fournir libpdfium.a pour iOS, voir README) ; sinon hayro.
+pdfium-static = ["nb-pdf/pdfium-static"]
+# Transcription locale whisper.cpp (nb-transcribe) : cmake + compilateur C++ pour iOS (Xcode).
+transcribe = ["nb-app/transcribe"]
+
+[dependencies]
+encre-ios-core = { path = "../encre-ios-core" }
+nb-app = { workspace = true, features = ["canvas", "pdf", "text", "math", "audio", "audio-native", "sync-ws", "learn", "plot", "calendar", "billing", "recognize-vision"] }
+nb-ink = { workspace = true }
+nb-model = { workspace = true }
+nb-text = { workspace = true }
+nb-pdf = { workspace = true }
+log = { workspace = true }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+nb-calendar = { path = "../../../../engine/crates/nb-calendar" }
+nb-plot = { path = "../../../../engine/crates/nb-plot" }
+nb-recognize = { path = "../../../../engine/crates/nb-recognize", features = ["vision"] }
+nb-render = { workspace = true }
+wgpu = { workspace = true }
+pollster = "1"
+objc2 = { workspace = true }
+block2 = { workspace = true }
+dispatch2 = { workspace = true }
+objc2-foundation = { workspace = true }
+objc2-ui-kit = { workspace = true }
+objc2-quartz-core = { workspace = true }
+objc2-metal = { workspace = true }
+objc2-core-foundation = { workspace = true }
+objc2-core-graphics = { workspace = true }
+objc2-avf-audio = { workspace = true }
+objc2-photos-ui = { workspace = true }
+objc2-store-kit = { workspace = true }
+objc2-user-notifications = { workspace = true }
+objc2-authentication-services = { workspace = true }
+objc2-security = { workspace = true }
+serde_json = "1"
+objc2-uniform-type-identifiers = { workspace = true }

@@ -1,0 +1,61 @@
+[package]
+name = "nb-audio"
+description = "Encre : capture, encodage Opus, segments, lecture, relecture synchronisée et montage audio."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["native-io"]
+# Entrées/sorties audio natives (cpal). Sans effet sur wasm32.
+native-io = ["dep:cpal"]
+
+[dependencies]
+nb-model = { path = "../nb-model" }
+ropus = { workspace = true }
+symphonia = { workspace = true, features = ["ogg", "mkv", "isomp4", "aac", "mp3", "wav", "pcm", "flac", "vorbis"] }
+symphonia-opus = { workspace = true }
+sha2 = { workspace = true }
+rtrb = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+cpal = { workspace = true, optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = [
+    "AudioContext", "BaseAudioContext", "AudioNode", "AudioDestinationNode", "AudioWorklet", "Worklet",
+    "AudioWorkletNode", "MessagePort", "MessageEvent", "MediaDevices", "MediaStream", "MediaStreamTrack",
+    "MediaStreamConstraints", "MediaStreamAudioSourceNode", "MediaDeviceInfo", "MediaDeviceKind", "Navigator",
+    "Window", "Blob", "BlobPropertyBag", "BlobEvent", "Url", "MediaRecorder", "MediaRecorderOptions",
+] }
+
+# Son système macOS : prise de processus Core Audio (14.2+), ScreenCaptureKit en secours.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+block2 = "0.6"
+dispatch2 = "0.3"
+objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSDictionary", "NSString", "NSValue", "NSError", "NSUUID", "NSProcessInfo"] }
+objc2-core-foundation = { version = "0.3.2", features = ["CFDictionary"] }
+objc2-core-audio = "0.3.2"
+objc2-core-audio-types = "0.3.2"
+objc2-core-media = { version = "0.3.2", features = ["CMSampleBuffer", "CMBlockBuffer", "CMFormatDescription", "CMTime", "objc2-core-audio-types"] }
+objc2-screen-capture-kit = { version = "0.3.2", default-features = false, features = ["std", "SCShareableContent", "SCStream", "SCError", "block2", "dispatch2", "objc2-core-media", "objc2-core-graphics"] }
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGDirectDisplay", "CGWindow"] }
+
+# Son système Windows : WASAPI en boucle.
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_Media_KernelStreaming", "Win32_Media_Multimedia", "Win32_System_Com", "Win32_System_Com_StructuredStorage"] }
+
+# Son système Linux : source « monitor » par l'hôte PulseAudio de cpal (client pur Rust).
+[target.'cfg(target_os = "linux")'.dependencies]
+cpal = { workspace = true, optional = true, features = ["pulseaudio"] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2-avf-audio = { version = "0.3.2", default-features = false, features = ["std", "AVAudioSession", "AVAudioSessionTypes"] }
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,12 @@
+# Contexte Docker minimal pour server/Dockerfile.
+**/target
+**/target-*
+**/.pgdata
+**/.data
+engine/crates/nb-pdf/vendor
+docs/rea
+dist
+apps
+spikes
+crates
+.git

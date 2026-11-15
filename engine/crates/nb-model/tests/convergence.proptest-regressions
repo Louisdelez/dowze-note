@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc da3fe24bb87331f02e30592426dcd171e24941c6728d583ec62608f500d3b02b # shrinks to replicas = 3, actions = [Edit { replica: 4, kind: 0, a: 0, b: 0, c: 0 }, Edit { replica: 0, kind: 0, a: 0, b: 0, c: 0 }, Edit { replica: 0, kind: 0, a: 0, b: 0, c: 429992 }, Edit { replica: 0, kind: 13, a: 2333151713, b: 2368654883, c: 2470738513 }, Edit { replica: 4, kind: 13, a: 2364669169, b: 3297539460, c: 1568139998 }], seed = 17399150063043545371

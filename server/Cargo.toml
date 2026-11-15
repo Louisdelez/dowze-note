@@ -1,0 +1,95 @@
+# Serveur Encre (phase 3) — workspace cargo autonome.
+# Voir README.md et docs/adr/ADR-010-serveur.md.
+[workspace]
+resolver = "2"
+members = ["."]
+# Tests de bout en bout avec le vrai client nb-sync : espace de travail séparé (nb-store lie
+# rusqlite, dont la version de libsqlite3-sys est incompatible avec celle que déclare sqlx).
+exclude = ["nb-sync-it"]
+
+[package]
+name = "encre-server"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+license = "MIT"
+description = "Serveur Encre : comptes, synchronisation d'ops par WebSocket, assets SHA-512, partage, historique, IA."
+default-run = "encre-server"
+
+[features]
+default = ["redis-bus", "s3"]
+redis-bus = ["dep:redis"]
+s3 = ["object_store/aws"]
+otel = ["dep:opentelemetry", "dep:opentelemetry_sdk", "dep:opentelemetry-otlp", "dep:tracing-opentelemetry"]
+
+[dependencies]
+nb-model = { path = "../engine/crates/nb-model" }
+nb-proto = { path = "../engine/crates/nb-proto" }
+# Phase 5 : modèle de calendrier, RRULE, ICS, ressources Google / Graph (pur Rust).
+nb-calendar = { path = "../engine/crates/nb-calendar" }
+# Phase 6 : chaînes x5c des JWS Apple (x509-parser + ring, MIT/Apache, ISC), dates RFC 3339.
+x509-parser = { version = "0.16", features = ["verify"] }
+ring = "0.17"
+chrono = { version = "0.4", default-features = false, features = ["std", "alloc"] }
+
+axum = { version = "0.8", features = ["ws", "multipart", "macros"] }
+tokio = { version = "1", features = ["full"] }
+tower = { version = "0.5", features = ["util", "limit", "timeout"] }
+tower-http = { version = "0.6", features = ["trace", "cors", "limit", "request-id", "catch-panic", "sensitive-headers"] }
+http-body-util = "0.1"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "json", "macros", "migrate"] }
+uuid = { version = "1", features = ["v4", "v7", "serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+postcard = { version = "1.1", features = ["alloc", "use-std"] }
+bytes = "1"
+futures = "0.3"
+async-trait = "0.1"
+# E-mails (phase 7) : SMTP (MIT/Apache-2.0, TLS rustls + ring, racines webpki), modèles Fluent.
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "pool", "hostname", "tokio1-rustls-tls"] }
+fluent-bundle = "0.16"
+unic-langid = "0.9"
+thiserror = "2"
+anyhow = "1"
+http = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+metrics = "0.24"
+metrics-exporter-prometheus = { version = "0.16", default-features = false }
+dashmap = "6"
+parking_lot = "0.12"
+rand = "0.8"
+sha2 = "0.10"
+hmac = "0.12"
+hex = "0.4"
+base64 = "0.22"
+argon2 = "0.5"
+jsonwebtoken = "9"
+aes-gcm = "0.10"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream", "multipart"] }
+url = "2"
+object_store = { version = "0.11", default-features = false }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+tokio-util = { version = "0.7", features = ["io"] }
+redis = { version = "0.27", default-features = false, features = ["tokio-comp", "aio"], optional = true }
+opentelemetry = { version = "0.27", optional = true }
+opentelemetry_sdk = { version = "0.27", features = ["rt-tokio"], optional = true }
+opentelemetry-otlp = { version = "0.27", optional = true }
+tracing-opentelemetry = { version = "0.28", optional = true }
+tokio-tungstenite = "0.26"
+libc = "0.2"
+rmcp = { version = "3.10", features = ["server", "macros", "transport-streamable-http-server"] }
+schemars = "1"
+
+[dev-dependencies]
+# Autorité de test (chaîne Apple simulée) — jamais la racine de production.
+rcgen = "0.13"
+rsa = { version = "0.9", features = ["pem"] }
+proptest = "1"
+
+[profile.release]
+debug = 1
+
+[profile.dev.package."*"]
+opt-level = 2

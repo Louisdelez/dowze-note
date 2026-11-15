@@ -1,0 +1,42 @@
+# Encre pour iPad et iPhone : UIKit piloté depuis Rust (objc2), aucune ligne de Swift ni
+# d'Objective-C. Espace de travail autonome (voir README.md).
+[workspace]
+resolver = "2"
+members = ["crates/encre-ios-core", "crates/encre-ios"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+version = "0.1.0"
+rust-version = "1.92"
+publish = false
+
+[workspace.dependencies]
+nb-app = { path = "../../engine/crates/nb-app", default-features = false }
+nb-ink = { path = "../../engine/crates/nb-ink" }
+nb-model = { path = "../../engine/crates/nb-model" }
+nb-render = { path = "../../engine/crates/nb-render" }
+nb-text = { path = "../../engine/crates/nb-text" }
+nb-pdf = { path = "../../engine/crates/nb-pdf", default-features = false }
+objc2 = "0.6.3"
+block2 = "0.6.2"
+dispatch2 = "0.3"
+objc2-foundation = "0.3.2"
+objc2-ui-kit = { version = "0.3.2", features = ["objc2-uniform-type-identifiers", "objc2-quartz-core", "objc2-core-graphics", "objc2-symbols"] }
+objc2-quartz-core = "0.3.2"
+objc2-metal = "0.3.2"
+objc2-core-foundation = "0.3.2"
+objc2-core-graphics = "0.3.2"
+objc2-avf-audio = "0.3.2"
+objc2-photos-ui = "0.3.2"
+objc2-store-kit = "0.3.2"
+objc2-user-notifications = "0.3.2"
+objc2-authentication-services = "0.3.2"
+objc2-security = { version = "0.3.2", default-features = false, features = ["std", "SecBase", "SecItem", "SecRandom"] }
+objc2-uniform-type-identifiers = "0.3.2"
+wgpu = "30"
+log = "0.4"
+
+[profile.release]
+debug = 1
+lto = "thin"

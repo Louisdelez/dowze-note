@@ -1,0 +1,42 @@
+[package]
+name = "nb-pdf"
+description = "Encre : PDF — rendu en tuiles (pdfium natif, hayro en secours et sur le web), texte, plans, liens, formulaires, import dans une note, export PDF (krilla), conversion Office."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version = "1.92"
+
+[features]
+default = ["pdfium", "graph", "embedded-fonts"]
+# Graphes de fonctions (`EntityBody::Graph`) : géométrie nb-plot en chemins vectoriels, étiquettes
+# en vrai texte mises en page par nb-text (polices embarquées).
+graph = ["dep:nb-plot", "dep:nb-text"]
+# Polices des étiquettes de graphes incluses dans le binaire. Sans elle (Web), l'export attend
+# les polices enregistrées à l'exécution : tester `export::fonts_ready()` avant d'exporter.
+embedded-fonts = ["nb-text?/embedded-fonts"]
+# Moteur pdfium (bibliothèque dynamique chargée à l'exécution, natif seulement).
+pdfium = ["dep:pdfium-render"]
+# pdfium lié statiquement (iOS : pas de bibliothèque dynamique hors framework ; voir README).
+pdfium-static = ["pdfium", "pdfium-render/static"]
+# Conversion Office → PDF par LibreOffice (`soffice --headless`), postes de travail seulement.
+office = []
+
+[dependencies]
+nb-model = { path = "../nb-model" }
+nb-ink = { path = "../nb-ink" }
+hayro = { workspace = true }
+krilla = { workspace = true }
+lopdf = { workspace = true }
+sha2 = { workspace = true }
+png = { workspace = true }
+jpeg-encoder = { workspace = true }
+skrifa = { workspace = true }
+nb-plot = { path = "../nb-plot", optional = true, features = ["model"] }
+nb-text = { path = "../nb-text", optional = true, default-features = false }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+pdfium-render = { workspace = true, optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# lopdf tire getrandom (clés de chiffrement) : backend JS sur le web.
+getrandom = { version = "0.4", features = ["wasm_js"] }

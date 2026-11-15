@@ -1,0 +1,177 @@
+import { Theme, Icons } from "theme.slint";
+
+// Square icon button, keyboard focusable (Tab), activates with Space/Enter.
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    in property <color> tint: Theme.text;
+    in property <length> size: 34px;
+    in property <length> icon-size: 18px;
+    callback clicked();
+    width: size;
+    height: size;
+    border-radius: Theme.radius-s;
+    background: checked ? Theme.accent-soft : touch.pressed ? Theme.surface-2.darker(0.08) : touch.has-hover ? Theme.surface-2 : transparent;
+    animate background { duration: Theme.quick; }
+    accessible-role: button;
+    accessible-label: label;
+    accessible-checked: checked;
+    accessible-enabled: enabled;
+    accessible-action-default => { if (enabled) { clicked(); } }
+    opacity: enabled ? 1.0 : 0.4;
+    Image {
+        source: icon;
+        width: icon-size;
+        height: icon-size;
+        colorize: checked ? Theme.accent : tint;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { focus.focus(); root.clicked(); }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == " " || e.text == "\n") { root.clicked(); return accept; }
+            return reject;
+        }
+    }
+    if focus.has-focus: Rectangle {
+        border-width: 2px;
+        border-color: Theme.accent;
+        border-radius: root.border-radius;
+    }
+}
+
+// Text (+ optional icon) button. `primary` uses the accent colour.
+export component TextButton inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> primary;
+    in property <bool> danger;
+    in property <bool> has-icon: false;
+    callback clicked();
+    height: 34px;
+    min-width: lay.preferred-width;
+    border-radius: Theme.radius-s;
+    background: primary ? (touch.pressed ? Theme.accent.darker(0.15) : Theme.accent) : danger ? (touch.pressed ? Theme.danger.darker(0.15) : Theme.danger) : touch.has-hover ? Theme.surface-2 : Theme.surface;
+    border-width: primary || danger ? 0 : 1px;
+    border-color: Theme.border;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { clicked(); }
+    lay := HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 6px;
+        alignment: center;
+        if has-icon: Image {
+            source: icon;
+            width: 16px;
+            colorize: primary || danger ? Theme.on-accent : Theme.text;
+            y: (parent.height - self.height) / 2;
+        }
+        Text {
+            text: root.text;
+            color: primary || danger ? Theme.on-accent : Theme.text;
+            font-size: Theme.font-m;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { focus.focus(); root.clicked(); }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == " " || e.text == "\n") { root.clicked(); return accept; }
+            return reject;
+        }
+    }
+    if focus.has-focus: Rectangle {
+        border-width: 2px;
+        border-color: Theme.accent.brighter(0.3);
+        border-radius: root.border-radius;
+    }
+}
+
+export component Separator inherits Rectangle {
+    in property <bool> vertical;
+    min-width: 1px;
+    min-height: 1px;
+    max-width: vertical ? 1px : 100000px;
+    max-height: vertical ? 100000px : 1px;
+    background: Theme.border;
+}
+
+// Modal dialog: scrim + centred card; Escape closes. Put content as children.
+export component Dialog inherits Rectangle {
+    in property <string> title;
+    in property <length> card-width: 380px;
+    callback dismissed();
+    background: Theme.scrim;
+    TouchArea { clicked => { root.dismissed(); } }
+    FocusScope {
+        init => { self.focus(); }
+        key-pressed(e) => {
+            if (e.text == Key.Escape) { root.dismissed(); return accept; }
+            return reject;
+        }
+    }
+    card := Rectangle {
+        width: root.card-width;
+        height: col.preferred-height;
+        background: Theme.surface;
+        border-radius: 14px;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-offset-y: 8px;
+        accessible-role: groupbox;
+        accessible-label: root.title;
+        TouchArea { }  // swallow clicks so the scrim does not dismiss
+        col := VerticalLayout {
+            padding: 20px;
+            spacing: 14px;
+            Text {
+                text: root.title;
+                font-size: Theme.font-l;
+                font-weight: 700;
+                color: Theme.text;
+            }
+            @children
+        }
+    }
+}
+
+// A small round colour swatch (used in the pen popover and the style tray).
+export component Swatch inherits Rectangle {
+    in property <color> swatch;
+    in property <bool> selected;
+    in property <length> size: 22px;
+    in property <string> label;
+    callback clicked();
+    width: size;
+    height: size;
+    border-radius: size / 2;
+    background: swatch;
+    border-width: selected ? 2px : 1px;
+    border-color: selected ? Theme.accent : Theme.border;
+    accessible-role: radio-button;
+    accessible-label: label;
+    accessible-checked: selected;
+    accessible-action-default => { clicked(); }
+    if selected: Rectangle {
+        width: parent.width - 6px;
+        height: parent.height - 6px;
+        border-radius: self.width / 2;
+        border-width: 2px;
+        border-color: Theme.surface;
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}

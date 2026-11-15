@@ -1,0 +1,55 @@
+# Moteur de production Encre (nouvelle architecture, voir docs/PLAN_PRODUCTION.md §3).
+# Indépendant du prototype Dioxus (workspace racine).
+[workspace]
+resolver = "2"
+members = ["crates/nb-model", "crates/nb-ink", "crates/nb-render", "crates/nb-store", "crates/nb-ntb", "crates/nb-text", "crates/nb-pdf", "crates/nb-app", "crates/nb-audio", "crates/nb-search", "crates/nb-sync", "crates/nb-proto", "crates/nb-transcribe", "crates/nb-recognize", "crates/nb-plot", "crates/nb-calendar", "crates/nb-i18n"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+version = "0.1.0"
+rust-version = "1.85"
+
+[workspace.dependencies]
+# nb-model : sérialisation compacte des ops et des instantanés (voir crates/nb-model/README.md).
+serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
+postcard = { version = "1.1", default-features = false, features = ["alloc"] }
+half = { version = "2.4", default-features = false }
+proptest = "1"
+
+# nb-pdf : rendu (hayro, pdfium), export (krilla), formulaires (lopdf). Voir docs/adr/ADR-006-pdf.md.
+hayro = "0.9"
+krilla = { version = "0.8", default-features = false, features = ["pdf", "raster-images", "simple-text"] }
+lopdf = { version = "0.47", default-features = false }
+pdfium-render = { version = "0.9", default-features = false, features = ["thread_safe", "pdfium_latest"] }
+sha2 = "0.11"
+png = "0.18"
+jpeg-encoder = "0.7"
+skrifa = "0.42"
+
+# nb-text : mise en page et édition du texte (voir crates/nb-text/README.md).
+parley = { version = "0.13", default-features = false, features = ["std"] }
+fontique = { version = "0.13", default-features = false, features = ["std"] }
+swash = "0.2.10"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd", "png-format"] }
+unicode-segmentation = "1.13"
+unicode-bidi = "0.3.18"
+serde_json = "1"
+# png = "0.18" : déjà déclaré plus haut (section nb-pdf) ; doublon retiré pour que le manifeste reste valide.
+pulldown-cmark = { version = "0.13", default-features = false }
+syntect = { version = "5.3", default-features = false, features = ["default-fancy"] }
+two-face = { version = "0.5", default-features = false, features = ["syntect-fancy"] }
+typst = "0.15"
+typst-layout = "0.15"
+
+# nb-audio : capture (cpal), Opus pur Rust (ropus), décodage (symphonia + symphonia-opus),
+# tampon temps réel (rtrb). Voir docs/adr/ADR-007-audio.md.
+cpal = "0.18"
+ropus = "0.12"
+symphonia = { version = "0.6.1", default-features = false }
+symphonia-opus = "0.1.1"
+rtrb = "0.3"
+
+
+[profile.release]
+debug = 1

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Droits de signature (modèle ; jetons remplacés par scripts/build-ios.sh). -->
+<plist version="1.0">
+<dict>
+	<key>application-identifier</key>
+	<string>__TEAM_ID__.__BUNDLE_ID__</string>
+	<key>com.apple.developer.team-identifier</key>
+	<string>__TEAM_ID__</string>
+	<key>get-task-allow</key>
+	<__GET_TASK_ALLOW__/>
+	<!-- Sign in with Apple. -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>__TEAM_ID__.__BUNDLE_ID__</string>
+	</array>
+</dict>
+</plist>

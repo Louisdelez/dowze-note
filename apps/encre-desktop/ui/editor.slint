@@ -1,0 +1,1771 @@
+// Éditeur (docs/specs/ecrans/10 à 16, 19, 23, 32 à 36).
+import { ScrollView } from "std-widgets.slint";
+import { Tr, Theme, Icons } from "theme.slint";
+import { IconButton, TextButton, Separator, Swatch, Slider, SectionTitle, CheckBox, LineEdit } from "widgets.slint";
+import { MissingItem } from "state.slint";
+import { Ed, Ui, Eng, Au, AuRec, AuSeg, TrRow, TrModel, TrLang, TrHit, ToolItem, PresetItem, PageItem, TextBoxItem, DeckItem, StudyCard, Ai } from "state.slint";
+import { LearnPanel, ChatPanel } from "learn.slint";
+import { SourceButton, MeterPair, SourcesSection, TranscriptPane, ModelDialog, CaptionStrip } from "audio_extra.slint";
+
+// ------------------------------------------------------------------ boîte à outils
+
+component ToolCell inherits Rectangle {
+    in property <ToolItem> tool;
+    in property <bool> active;
+    callback tapped(length, length);
+    width: 40px;
+    height: 40px;
+    IconButton {
+        icon: tool.icon;
+        label: tool.label;
+        checked: root.active || tool.toggled;
+        size: 36px;
+        icon-size: 20px;
+        tint: tool.inks ? tool.color.with-alpha(1) : Theme.text;
+        clicked => { root.tapped(root.absolute-position.x, root.absolute-position.y); }
+    }
+    if tool.inks && root.active: Rectangle {
+        y: parent.height - 4px;
+        width: 18px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: tool.color;
+    }
+}
+
+component Grip inherits Rectangle {
+    in property <bool> vertical;
+    callback drag-by(length, length);
+    callback ended();
+    width: vertical ? 40px : 16px;
+    height: vertical ? 16px : 40px;
+    accessible-role: none;
+    Image { source: Icons.grip; width: 14px; colorize: Theme.text-dim; transform-rotation: vertical ? 90deg : 0deg; }
+    TouchArea {
+        mouse-cursor: grab;
+        pointer-event(e) => { if (e.kind == PointerEventKind.up) { root.ended(); } }
+        moved => { root.drag-by(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y); }
+    }
+}
+
+component TrayDot inherits Rectangle {
+    in property <PresetItem> preset;
+    in property <int> index;
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    background: ta.has-hover ? Theme.surface-2 : transparent;
+    accessible-role: button;
+    accessible-label: Tr.t1("desktop-editor-style-favori", index + 1);
+    accessible-action-default => { Ed.apply-preset(index); }
+    Rectangle {
+        property <length> d: clamp(preset.width * 1.4px, 5px, 20px);
+        width: d;
+        height: d;
+        border-radius: d / 2;
+        background: preset.color;
+        border-width: 1px;
+        border-color: Theme.border;
+    }
+    ContextMenuArea {
+        Menu { MenuItem { title: Tr.t("desktop-editor-retirer-plateau"); activated => { Ed.remove-preset(index); } } }
+        ta := TouchArea { mouse-cursor: pointer; clicked => { Ed.apply-preset(index); } }
+    }
+}
+
+export component Toolbox inherits Rectangle {
+    in property <bool> vertical;
+    // Longueur disponible : au-delà, les derniers outils passent dans le chevron « autres outils ».
+    in property <length> avail: 100000px;
+    callback drag-by(length, length);
+    callback drag-ended();
+    property <length> fixed: 16px + 9px + Ed.presets.length * 28px + 36px + 8px;
+    property <bool> overflow: Ed.tools.length * 40px + fixed > avail;
+    out property <int> shown: overflow ? max(1, floor((avail - fixed - 40px) / 40px)) : Ed.tools.length;
+    out property <length> chevron-pos: 12px + shown * 40px;
+    property <length> run: fixed + shown * 40px + (overflow ? 40px : 0px);
+    width: vertical ? 48px : run;
+    height: vertical ? run : 48px;
+    background: Theme.surface;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-blur: 14px;
+    drop-shadow-color: Theme.shadow;
+    drop-shadow-offset-y: 3px;
+    accessible-role: groupbox;
+    accessible-label: Tr.t("ios-toolbox-boite-outils");
+    if !vertical: HorizontalLayout {
+        padding: 4px;
+        Grip { drag-by(x, y) => { root.drag-by(x, y); } ended => { root.drag-ended(); } }
+        for t[i] in Ed.tools: ToolCell { width: i < shown ? 40px : 0px; visible: i < shown; tool: t; active: Ed.active-tool == t.id; tapped(x, y) => { Ed.tool-tapped(t.id, x, y); } }
+        if overflow: Rectangle {
+            width: 40px;
+            IconButton { icon: Icons.more-tools; label: Tr.t("desktop-editor-autres-outils"); size: 36px; icon-size: 18px; checked: Ed.popover == "more-tools"; clicked => { Ed.open-popover("more-tools", root.x + chevron-pos - 120px, root.y + 50px); } }
+        }
+        Rectangle { width: 9px; Separator { vertical: true; width: 1px; height: 24px; } }
+        for p[i] in Ed.presets: TrayDot { preset: p; index: i; y: 6px; }
+        IconButton { icon: Icons.customise; label: Tr.t("web-dialogs-personnaliser-boite-outils"); size: 36px; y: 2px; clicked => { Ed.customise-begin(); } }
+    }
+    if vertical: VerticalLayout {
+        padding: 4px;
+        Grip { vertical: true; drag-by(x, y) => { root.drag-by(x, y); } ended => { root.drag-ended(); } }
+        for t[i] in Ed.tools: ToolCell { height: i < shown ? 40px : 0px; visible: i < shown; tool: t; active: Ed.active-tool == t.id; tapped(x, y) => { Ed.tool-tapped(t.id, x, y); } }
+        if overflow: Rectangle {
+            height: 40px;
+            IconButton { icon: Icons.more-tools; label: Tr.t("desktop-editor-autres-outils"); size: 36px; icon-size: 18px; checked: Ed.popover == "more-tools"; clicked => { Ed.open-popover("more-tools", root.x + 56px, root.y + chevron-pos - 20px); } }
+        }
+        Rectangle { height: 9px; Separator { vertical: false; width: 24px; height: 1px; } }
+        for p[i] in Ed.presets: TrayDot { preset: p; index: i; x: 6px; }
+        IconButton { icon: Icons.customise; label: Tr.t("web-dialogs-personnaliser-boite-outils"); size: 36px; x: 2px; clicked => { Ed.customise-begin(); } }
+    }
+}
+
+// ------------------------------------------------------------------ popovers
+
+export component Pop inherits Rectangle {
+    in property <string> title;
+    background: Theme.surface;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-blur: 22px;
+    drop-shadow-color: Theme.shadow;
+    drop-shadow-offset-y: 6px;
+    accessible-role: groupbox;
+    accessible-label: title;
+    width: col.preferred-width;
+    height: col.preferred-height;
+    TouchArea { }
+    col := VerticalLayout {
+        padding: 14px;
+        spacing: 10px;
+        Text { text: root.title; font-size: Theme.font-m; font-weight: 700; color: Theme.text; min-height: 20px; vertical-alignment: center; }
+        @children
+    }
+}
+
+component Pill inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    callback clicked();
+    min-width: t.preferred-width + 20px;
+    height: 26px;
+    border-radius: 13px;
+    background: on ? Theme.accent-soft : ta.has-hover ? Theme.surface-2 : transparent;
+    border-width: 1px;
+    border-color: on ? Theme.accent : Theme.border;
+    accessible-role: radio-button;
+    accessible-label: text;
+    accessible-checked: on;
+    accessible-action-default => { clicked(); }
+    t := Text { text: root.text; font-size: 11px; color: on ? Theme.accent : Theme.text; }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component WidthSlider inherits Rectangle {
+    in property <int> value;
+    in property <[string]> labels;
+    callback changed(int);
+    property <int> steps: max(2, labels.length);
+    property <length> step-w: (self.width - 20px) / (steps - 1);
+    height: 44px;
+    min-width: 330px;
+    accessible-role: slider;
+    accessible-label: Tr.t("ios-tools-epaisseur");
+    accessible-value: labels[value];
+    accessible-value-minimum: 0;
+    accessible-value-maximum: steps - 1;
+    accessible-value-step: 1;
+    accessible-action-increment => { set(value + 1); }
+    accessible-action-decrement => { set(value - 1); }
+    function set(v: int) {
+        if (clamp(v, 0, steps - 1) != value) { changed(clamp(v, 0, steps - 1)); }
+    }
+    Rectangle { x: 10px; y: 12px; width: parent.width - 20px; height: 4px; border-radius: 2px; background: Theme.surface-2; }
+    Rectangle { x: 10px; y: 12px; width: value * step-w; height: 4px; border-radius: 2px; background: Theme.accent; }
+    for l[i] in labels: Text {
+        x: 10px + i * step-w - 10px;
+        y: 26px;
+        width: 20px;
+        text: l;
+        font-size: 9px;
+        horizontal-alignment: center;
+        color: i == value ? Theme.accent : Theme.text-dim;
+    }
+    Rectangle {
+        x: 10px + value * step-w - 9px;
+        y: 5px;
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: Theme.surface;
+        border-width: fs.has-focus ? 3px : 2px;
+        border-color: Theme.accent;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(e) => { if (e.kind == PointerEventKind.down) { fs.focus(); root.set(round((self.mouse-x - 10px) / step-w)); } }
+        moved => { root.set(round((self.mouse-x - 10px) / step-w)); }
+    }
+    fs := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow || e.text == Key.DownArrow) { root.set(value - 1); return accept; }
+            if (e.text == Key.RightArrow || e.text == Key.UpArrow) { root.set(value + 1); return accept; }
+            return reject;
+        }
+    }
+}
+
+component ColorWheel inherits Rectangle {
+    width: 168px;
+    height: 168px;
+    accessible-role: slider;
+    accessible-label: Tr.t("desktop-editor-roue-chromatique-teinte-saturation");
+    Image { source: Ed.wheel-image; width: parent.width; height: parent.height; }
+    // Repère de la couleur courante.
+    Rectangle {
+        x: (Ed.wheel-x + 1) * parent.width / 2 - 8px;
+        y: (Ed.wheel-y + 1) * parent.height / 2 - 8px;
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        border-width: 2px;
+        border-color: white;
+        background: Ed.style-color;
+        drop-shadow-blur: 3px;
+        drop-shadow-color: #0006;
+    }
+    wta := TouchArea {
+        mouse-cursor: crosshair;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) {
+                Ed.wheel-pick(self.mouse-x / parent.width * 2 - 1, self.mouse-y / parent.height * 2 - 1);
+            }
+        }
+        moved => {
+            if (self.pressed) { Ed.wheel-pick(self.mouse-x / parent.width * 2 - 1, self.mouse-y / parent.height * 2 - 1); }
+        }
+    }
+}
+
+component BrightnessBar inherits Rectangle {
+    height: 22px;
+    border-radius: 11px;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: @linear-gradient(90deg, #000 0%, #fff 100%);
+    accessible-role: slider;
+    accessible-label: Tr.t("desktop-editor-luminosite");
+    accessible-value: round(Ed.wheel-value * 100) + " %";
+    accessible-action-increment => { Ed.wheel-brightness(min(1, Ed.wheel-value + 0.1)); }
+    accessible-action-decrement => { Ed.wheel-brightness(max(0, Ed.wheel-value - 0.1)); }
+    Rectangle {
+        x: Ed.wheel-value * (parent.width - 18px);
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        border-width: 2px;
+        border-color: white;
+        background: Ed.style-color;
+        drop-shadow-blur: 3px;
+        drop-shadow-color: #0006;
+    }
+    bta := TouchArea {
+        pointer-event(e) => { if (e.kind == PointerEventKind.down) { Ed.wheel-brightness(clamp(self.mouse-x / parent.width, 0, 1)); } }
+        moved => { if (self.pressed) { Ed.wheel-brightness(clamp(self.mouse-x / parent.width, 0, 1)); } }
+    }
+}
+
+component StylePanel inherits Pop {
+    title: Ed.style-label;
+    property <length> cell: 24px;
+    if Ed.style-has-stroke: HorizontalLayout {
+        spacing: 6px;
+        for s[i] in [Tr.t("web-toolbox-pression"), Tr.t("ios-tools-fixe"), Tr.t("ios-tools-tirets"), Tr.t("template-dot-grid")]: Pill { text: s; on: Ed.style-stroke == i; clicked => { Ed.set-stroke(i); } }
+    }
+    Text { text: Tr.t("web-toolbox-couleurs-recentes"); font-size: Theme.font-s; color: Theme.text-dim; }
+    HorizontalLayout {
+        spacing: 4px;
+        alignment: start;
+        for i in 7: Rectangle {
+            width: 22px;
+            height: 22px;
+            if i < Ed.recent-colors.length: Swatch { swatch: Ed.recent-colors[i]; size: 22px; selected: Ed.recent-colors[i] == Ed.style-color; label: Tr.t1("desktop-editor-couleur-recente", i + 1); clicked => { Ed.set-color(Ed.recent-colors[i]); } }
+            if i >= Ed.recent-colors.length: Rectangle { border-radius: 11px; border-width: 1px; border-color: Theme.border; }
+        }
+    }
+    HorizontalLayout {
+        spacing: 2px;
+        alignment: start;
+        for c in Ed.compact-palette: Swatch { swatch: c; size: 20px; selected: c == Ed.style-color; label: Tr.t("ios-tools-couleur"); clicked => { Ed.set-color(c); } }
+    }
+    HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        Pill { text: Tr.t("ios-common-palette"); on: !Ed.wheel-mode; clicked => { Ed.wheel-mode = false; } }
+        Pill { text: Tr.t("desktop-editor-roue"); on: Ed.wheel-mode; clicked => { Ed.action("wheel-open"); } }
+        Rectangle { horizontal-stretch: 1; }
+        IconButton { icon: Icons.pipette; label: Tr.t("desktop-editor-pipette-prendre-couleur-page"); size: 30px; icon-size: 16px; checked: Ed.eyedropper; clicked => { Ed.action("eyedropper"); } }
+    }
+    if Ed.wheel-mode: HorizontalLayout {
+        spacing: 14px;
+        alignment: center;
+        ColorWheel { }
+    }
+    if Ed.wheel-mode: BrightnessBar { }
+    if !Ed.wheel-mode: Rectangle {
+        width: 14 * cell;
+        height: 5 * cell;
+        accessible-role: radio-group;
+        accessible-label: Tr.t("desktop-editor-palette-14-teintes-5-nuances");
+        for c[i] in Ed.palette: Swatch {
+            x: mod(i, 14) * cell + 1px;
+            y: floor(i / 14) * cell + 1px;
+            size: cell - 2px;
+            swatch: c;
+            selected: c == Ed.style-color;
+            label: Tr.t2("desktop-editor-teinte-nuance", mod(i, 14) + 1, floor(i / 14) + 1);
+            clicked => { Ed.set-color(c); }
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Text { text: "#"; vertical-alignment: center; color: Theme.text-dim; }
+        LineEdit {
+            width: 110px;
+            text: Ed.hex;
+            accessible-label: Tr.t("desktop-editor-code-hexadecimal");
+            accepted(t) => { Ed.set-hex(t); }
+        }
+        Rectangle { width: 28px; height: 28px; y: 2px; border-radius: 6px; background: Ed.style-color; border-width: 1px; border-color: Theme.border; }
+    }
+    Text { text: Tr.t("ios-tools-epaisseur"); font-size: Theme.font-s; color: Theme.text-dim; min-height: 18px; vertical-alignment: bottom; }
+    WidthSlider { value: Ed.style-width; labels: Ed.width-labels; changed(v) => { Ed.set-width(v); } }
+    Text { text: Tr.t("ios-tools-stabilisation"); font-size: Theme.font-s; color: Theme.text-dim; }
+    HorizontalLayout {
+        spacing: 6px;
+        for s[i] in [Tr.t("web-settings-aucune"), Tr.t("web-settings-faible"), Tr.t("web-settings-moyenne"), Tr.t("web-settings-forte")]: Pill { text: s; on: Ed.style-stabilization == i; clicked => { Ed.set-stabilization(i); } }
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        Rectangle {
+            horizontal-stretch: 1;
+            height: 34px;
+            border-radius: Theme.radius-s;
+            background: #fdfcf8;
+            Rectangle {
+                width: parent.width - 30px;
+                height: clamp(Ed.widths[Ed.style-width] * 1px, 1px, 28px);
+                border-radius: self.height / 2;
+                background: Ed.style-color;
+            }
+        }
+        TextButton { text: Tr.t("desktop-editor-ajouter-plateau"); has-icon: true; icon: Icons.plus; clicked => { Ed.add-preset(); } }
+    }
+}
+
+component EraserPanel inherits Pop {
+    title: Tr.t("tool-eraser");
+    HorizontalLayout {
+        spacing: 6px;
+        Pill { text: Tr.t("ios-tools-trait-entier"); on: Ed.eraser-mode == 0; clicked => { Ed.set-eraser(0, Ed.eraser-size); } }
+        Pill { text: Tr.t("ios-tools-partielle"); on: Ed.eraser-mode == 1; clicked => { Ed.set-eraser(1, Ed.eraser-size); } }
+    }
+    Text { text: Tr.t("ios-tools-taille"); font-size: Theme.font-s; color: Theme.text-dim; }
+    WidthSlider { value: Ed.eraser-size; labels: Ed.eraser-sizes; changed(v) => { Ed.set-eraser(Ed.eraser-mode, v); } }
+}
+
+component SelectPanel inherits Pop {
+    title: Tr.t("tool-selection");
+    HorizontalLayout {
+        spacing: 6px;
+        Pill { text: Tr.t("web-toolbox-main-levee"); on: Ed.select-mode == 0; clicked => { Ed.set-select-mode(0); } }
+        Pill { text: Tr.t("shape-rectangle"); on: Ed.select-mode == 1; clicked => { Ed.set-select-mode(1); } }
+    }
+}
+
+component ShapesPanel inherits Pop {
+    title: Tr.t("tool-shapes");
+    HorizontalLayout {
+        spacing: 4px;
+        for s[i] in [Tr.t("shape-line"), Tr.t("shape-rectangle"), Tr.t("shape-ellipse"), Tr.t("shape-triangle"), Tr.t("shape-star"), Tr.t("shape-diamond"), Tr.t("shape-polygon"), Tr.t("tool-arrow")]: Pill { text: s; on: Ed.shape == i; clicked => { Ed.set-shape(i, Ed.polygon-sides, Ed.shape-fill); } }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Text { text: Tr.t("desktop-editor-cotes-polygone"); vertical-alignment: center; color: Theme.text-dim; }
+        IconButton { icon: Icons.minus; label: Tr.t("desktop-editor-moins-cotes"); size: 28px; enabled: Ed.polygon-sides > 5; clicked => { Ed.set-shape(Ed.shape, Ed.polygon-sides - 1, Ed.shape-fill); } }
+        Text { text: Ed.polygon-sides; vertical-alignment: center; color: Theme.text; }
+        IconButton { icon: Icons.plus; label: Tr.t("desktop-editor-plus-cotes"); size: 28px; enabled: Ed.polygon-sides < 8; clicked => { Ed.set-shape(Ed.shape, Ed.polygon-sides + 1, Ed.shape-fill); } }
+        Pill { text: Tr.t("web-toolbox-remplissage"); on: Ed.shape-fill; clicked => { Ed.set-shape(Ed.shape, Ed.polygon-sides, !Ed.shape-fill); } }
+    }
+    HorizontalLayout {
+        spacing: 2px;
+        for c in Ed.compact-palette: Swatch { swatch: c; size: 20px; selected: c == Ed.style-color; label: Tr.t("ios-tools-couleur"); clicked => { Ed.set-color(c); } }
+    }
+    WidthSlider { value: Ed.style-width; labels: Ed.width-labels; changed(v) => { Ed.set-width(v); } }
+}
+
+export component MenuRow inherits Rectangle {
+    in property <string> text;
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: 32px;
+    min-width: 220px;
+    border-radius: Theme.radius-s;
+    background: ta.has-hover && enabled ? Theme.surface-2 : transparent;
+    opacity: enabled ? 1 : 0.45;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { if (enabled) { clicked(); } }
+    HorizontalLayout {
+        padding-left: 8px;
+        spacing: 8px;
+        Image { source: Icons.check; width: 14px; colorize: Theme.accent; opacity: checked ? 1 : 0; }
+        Text { text: root.text; color: Theme.text; vertical-alignment: center; }
+    }
+    ta := TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
+}
+
+// ------------------------------------------------------------------ page
+
+export component PagePane inherits Rectangle {
+    in property <int> pane;
+    in property <image> texture;
+    in property <bool> focused;
+    in property <string> title;
+    background: Theme.surface-2;
+    clip: true;
+    accessible-role: image;
+    accessible-label: Tr.t1("desktop-editor-page-note", title);
+    Image { source: root.texture; width: parent.width; height: parent.height; image-fit: fill; accessible-role: none; }
+    ContextMenuArea {
+        Menu {
+            MenuItem { title: Tr.t("ios-menu-coller"); enabled: Ed.can-paste; activated => { Ed.paste(); } }
+            MenuItem { title: Tr.t("common-cancel"); enabled: Ed.can-undo; activated => { Ed.undo(); } }
+            MenuItem { title: Tr.t("ios-editor-retablir"); enabled: Ed.can-redo; activated => { Ed.redo(); } }
+            MenuSeparator { }
+            Menu {
+                title: Tr.t("web-editor-zoom");
+                MenuItem { title: "50 %"; activated => { Ed.zoom-set(50); } }
+                MenuItem { title: "100 %"; activated => { Ed.zoom-set(100); } }
+                MenuItem { title: "200 %"; activated => { Ed.zoom-set(200); } }
+                MenuItem { title: Tr.t("web-editor-reinitialiser"); activated => { Ed.zoom-reset(); } }
+            }
+            MenuItem { title: Tr.t("ios-shortcut-tout-selectionner"); activated => { Ed.select-all(); } }
+            MenuItem { title: Tr.t("ios-menu-deverrouiller-page"); activated => { Ed.sel-action("unlock-page"); } }
+            MenuSeparator { }
+            MenuItem { title: Tr.t("ios-pages-supprimer-page"); enabled: Ed.pages.length > 1; activated => { Ed.delete-page(Ed.current-page); } }
+        }
+        ta := TouchArea {
+            mouse-cursor: Ed.active-kind == "text" ? MouseCursor.text : Ed.active-kind == "hand" ? MouseCursor.grab : Ed.active-kind == "lasso" ? MouseCursor.default : MouseCursor.crosshair;
+            pointer-event(e) => {
+                if (e.button == PointerEventButton.right) { return; }
+                if (e.kind == PointerEventKind.down) {
+                    Ed.focus-pane(pane);
+                    Ed.canvas-pointer(pane, 0, self.mouse-x, self.mouse-y, e.modifiers.shift, e.modifiers.meta || e.modifiers.control);
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    Ed.canvas-pointer(pane, 2, self.mouse-x, self.mouse-y, e.modifiers.shift, e.modifiers.meta || e.modifiers.control);
+                } else if (e.kind == PointerEventKind.move) {
+                    Ed.canvas-pointer(pane, 1, self.mouse-x, self.mouse-y, e.modifiers.shift, e.modifiers.meta || e.modifiers.control);
+                }
+            }
+            scroll-event(e) => {
+                Ed.scroll(pane, e.delta-x, e.delta-y, e.modifiers.meta || e.modifiers.control, self.mouse-x, self.mouse-y);
+                return accept;
+            }
+        }
+    }
+    // Source clavier / IME du texte édité : champ invisible posé sur le curseur (la fenêtre de
+    // candidats de l'IME s'ouvre au bon endroit). Le texte, le curseur et la sélection visibles
+    // sont dessinés par le canevas (nb-text).
+    // Demande de focus (nouveau champ en édition) : répétée jusqu'à ce que le champ caché l'ait,
+    // pour passer après un éventuel retour du focus aux raccourcis dans la même image.
+    property <int> focus-req: Ed.text-focus-request;
+    // Rust vide le champ quand le curseur de la note a bougé autrement que par le clavier.
+    property <int> ime-reset-req: Ed.ime-reset;
+    changed ime-reset-req => { ime.text = ""; }
+    property <bool> focus-pending;
+    changed focus-req => { focus-pending = true; }
+    Timer {
+        interval: 30ms;
+        running: focus-pending;
+        triggered => {
+            if (Ed.text-editing == "" || Ed.text-pane != root.pane || ime.has-focus) {
+                focus-pending = false;
+            } else {
+                ime.focus();
+            }
+        }
+    }
+    ime := TextInput {
+        x: Ed.text-pane == root.pane ? Ed.caret-x : -40px;
+        y: Ed.caret-y;
+        width: 4px;
+        height: max(10px, Ed.caret-h);
+        font-size: max(9px, Ed.caret-h * 0.75);
+        color: transparent;
+        selection-background-color: transparent;
+        selection-foreground-color: transparent;
+        text-cursor-width: 0px;
+        single-line: false;
+        accessible-role: text-input;
+        accessible-label: Tr.t("web-a11y-texte-note");
+        key-pressed(e) => {
+            if (Ed.text-editing == "") { return reject; }
+            if (e.text == Key.LeftArrow) { return Ed.text-key("left", e.modifiers.shift, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+            if (e.text == Key.RightArrow) { return Ed.text-key("right", e.modifiers.shift, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+            if (e.text == Key.UpArrow) { return Ed.text-key("up", e.modifiers.shift, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+            if (e.text == Key.DownArrow) { return Ed.text-key("down", e.modifiers.shift, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+            if (e.text == Key.Home) { return Ed.text-key("home", e.modifiers.shift, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+            if (e.text == Key.End) { return Ed.text-key("end", e.modifiers.shift, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+            if (e.text == Key.PageUp) { return Ed.text-key("pageup", e.modifiers.shift, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+            if (e.text == Key.PageDown) { return Ed.text-key("pagedown", e.modifiers.shift, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+            if (e.text == Key.Backspace) { return Ed.text-key("backspace", e.modifiers.shift, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+            if (e.text == Key.Delete) { return Ed.text-key("delete", e.modifiers.shift, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+            if (e.text == Key.Return) { return Ed.text-key("enter", e.modifiers.shift, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+            if (e.text == Key.Tab) { return Ed.text-key("tab", e.modifiers.shift, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+            if (e.text == Key.Backtab) { return Ed.text-key("tab", true, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+            if (e.text == Key.Escape) { return Ed.text-key("escape", e.modifiers.shift, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+            // Raccourcis (⌘ / Ctrl) : gras, italique, souligné, lien…
+            if (e.modifiers.control || e.modifiers.meta) { return Ed.text-key(e.text, e.modifiers.shift, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+            // Caractères : laissés au champ (composition IME), relayés par `edited`.
+            return reject;
+        }
+        // Le champ garde son texte (les IME et la dictée peuvent réécrire ce qu'ils ont tapé) :
+        // Rust rejoue seulement la différence sur la note.
+        edited => { Ed.text-ime(self.text, self.cursor-position-byte-offset); }
+        changed preedit-text => { Ed.text-preedit(self.preedit-text); }
+    }
+    // Assets pas encore téléchargés : cadre en tirets (image) ou voile « Chargement de la page… ».
+    for m in Ed.missing-items: Rectangle {
+        visible: m.pane == root.pane;
+        x: m.x;
+        y: m.y;
+        width: m.w;
+        height: m.h;
+        accessible-role: text;
+        accessible-label: m.kind == 0 ? Tr.t("desktop-editor-image-cours-telechargement") : Tr.t("desktop-editor-chargement-page");
+        background: m.kind == 0 ? Theme.surface-2.with-alpha(0.85) : Theme.surface.with-alpha(0.55);
+        if m.kind == 0: Rectangle {
+            property <int> nx: max(1, floor(parent.width / 12px));
+            property <int> ny: max(1, floor(parent.height / 12px));
+            for i in nx: Rectangle { x: i * 12px; y: 0; width: 6px; height: 1.5px; background: Theme.text-dim; }
+            for i in nx: Rectangle { x: i * 12px; y: parent.height - 1.5px; width: 6px; height: 1.5px; background: Theme.text-dim; }
+            for i in ny: Rectangle { x: 0; y: i * 12px; width: 1.5px; height: 6px; background: Theme.text-dim; }
+            for i in ny: Rectangle { x: parent.width - 1.5px; y: i * 12px; width: 1.5px; height: 6px; background: Theme.text-dim; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 6px;
+            Image { source: m.kind == 0 ? Icons.image : Icons.cloud; height: min(28px, parent.height * 0.4); colorize: Theme.text-dim; image-fit: contain; }
+            Text { text: m.kind == 0 ? Tr.t("desktop-editor-telechargement-image") : Tr.t("desktop-editor-chargement-page"); horizontal-alignment: center; color: Theme.text-dim; font-size: Theme.font-s; visible: parent.height > 60px; }
+        }
+    }
+    if Ed.split: Rectangle {
+        x: 8px;
+        y: 8px;
+        width: tt.preferred-width + 16px;
+        height: 24px;
+        border-radius: 12px;
+        background: focused ? Theme.accent : Theme.surface.with-alpha(0.9);
+        tt := Text { text: title; font-size: Theme.font-s; color: focused ? Theme.on-accent : Theme.text-dim; }
+    }
+}
+
+
+// Barre de mise en forme du texte (n'ôte pas le focus de la zone de texte).
+component FmtButton inherits Rectangle {
+    in property <string> text;
+    in property <string> tip;
+    in property <bool> bold;
+    in property <bool> italic;
+    in property <bool> on;
+    callback clicked();
+    width: max(30px, t.preferred-width + 14px);
+    height: 30px;
+    border-radius: 6px;
+    background: on ? Theme.accent-soft : ta.has-hover ? Theme.surface-2 : transparent;
+    accessible-role: button;
+    accessible-label: tip;
+    accessible-action-default => { clicked(); }
+    t := Text { text: root.text; color: Theme.text; font-weight: bold ? 800 : 400; font-italic: italic; }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component TextBar inherits Rectangle {
+    width: row.preferred-width + 8px;
+    height: 40px;
+    border-radius: 10px;
+    background: Theme.surface;
+    drop-shadow-blur: 12px;
+    drop-shadow-color: Theme.shadow;
+    accessible-role: groupbox;
+    accessible-label: Tr.t("web-find-mise-forme-texte");
+    row := HorizontalLayout {
+        padding: 5px;
+        spacing: 2px;
+        FmtButton { text: Tr.t("desktop-editor-g"); tip: Tr.t("ios-shortcut-gras"); bold: true; on: Ed.text-bold; clicked => { Ed.text-format(0, 0, #000); } }
+        FmtButton { text: Tr.t("desktop-editor-i"); tip: Tr.t("ios-shortcut-italique"); italic: true; on: Ed.text-italic; clicked => { Ed.text-format(1, 0, #000); } }
+        FmtButton { text: Tr.t("desktop-editor-s"); tip: Tr.t("ios-shortcut-souligne"); on: Ed.text-underline; clicked => { Ed.text-format(2, 0, #000); } }
+        FmtButton { text: Tr.t("desktop-editor-b"); tip: Tr.t("web-find-barre"); on: Ed.text-strike; clicked => { Ed.text-format(3, 0, #000); } }
+        FmtButton { text: "🔗"; tip: Tr.t("web-find-lien-k"); on: Ed.text-link != ""; clicked => { Ed.link-request(); } }
+        Rectangle { width: 9px; Separator { vertical: true; width: 1px; height: 20px; } }
+        FmtButton { text: "•"; tip: Tr.t("web-find-liste-puces"); clicked => { Ed.text-format(4, 0, #000); } }
+        FmtButton { text: "1."; tip: Tr.t("web-find-liste-numerotee"); clicked => { Ed.text-format(5, 0, #000); } }
+        FmtButton { text: "☐"; tip: Tr.t("web-find-cases-cocher"); clicked => { Ed.text-format(6, 0, #000); } }
+        Rectangle { width: 9px; Separator { vertical: true; width: 1px; height: 20px; } }
+        for sz in [12, 14, 18, 24, 32]: FmtButton { text: sz; tip: Tr.t1("desktop-editor-taille", sz); clicked => { Ed.text-format(7, sz, #000); } }
+        Rectangle { width: 9px; Separator { vertical: true; width: 1px; height: 20px; } }
+        for c[i] in Ed.compact-palette: Rectangle {
+            width: i < 8 ? 22px : 0px;
+            visible: i < 8;
+            Rectangle {
+                width: 16px; height: 16px; border-radius: 8px; background: c; border-width: 1px; border-color: Theme.border;
+                TouchArea { clicked => { Ed.text-format(8, 0, c); } }
+            }
+        }
+        FmtButton { text: "/"; tip: Tr.t("web-find-commandes"); bold: true; clicked => { Ed.text-input("/"); } }
+        if Ed.text-cell: Rectangle { width: 9px; Separator { vertical: true; width: 1px; height: 20px; } }
+        if Ed.text-cell: FmtButton { text: Tr.t("desktop-editor-ligne"); tip: Tr.t("desktop-editor-ajouter-ligne-dessous"); clicked => { Ed.table-op(0); } }
+        if Ed.text-cell: FmtButton { text: Tr.t("desktop-editor-col"); tip: Tr.t("desktop-editor-ajouter-colonne-droite"); clicked => { Ed.table-op(2); } }
+        if Ed.text-cell: FmtButton { text: Tr.t("desktop-editor-ligne-2"); tip: Tr.t("web-find-supprimer-ligne"); clicked => { Ed.table-op(4); } }
+        if Ed.text-cell: FmtButton { text: Tr.t("desktop-editor-col-2"); tip: Tr.t("web-find-supprimer-colonne"); clicked => { Ed.table-op(5); } }
+        if Ed.text-cell: FmtButton { text: Tr.t("web-find-tete"); tip: Tr.t("desktop-editor-ligne-tete"); clicked => { Ed.table-op(6); } }
+    }
+}
+
+// ------------------------------------------------------------------ gestionnaire de pages
+
+component PageManager inherits Rectangle {
+    background: Theme.sidebar;
+    accessible-role: complementary;
+    accessible-label: Tr.t("ios-editor-gestionnaire-pages");
+    VerticalLayout {
+        padding: 10px;
+        spacing: 8px;
+        HorizontalLayout {
+            Text { text: Tr.t("ios-pages-pages"); font-size: Theme.font-l; font-weight: 700; color: Theme.text; horizontal-stretch: 1; vertical-alignment: center; }
+            IconButton { icon: Icons.plus; label: Tr.t("ios-common-ajouter-page"); clicked => { Ed.add-page(Ed.current-page); } }
+            IconButton { icon: Icons.close; label: Tr.t("web-pages-fermer-gestionnaire-pages"); clicked => { Ed.toggle-page-manager(); } }
+        }
+        Flickable {
+            vertical-stretch: 1;
+            content-height: pcol.preferred-height;
+            pcol := VerticalLayout {
+                alignment: start;
+                spacing: 10px;
+                for p in Ed.pages: Rectangle {
+                    height: 150px;
+                    border-radius: Theme.radius;
+                    background: p.current ? Theme.accent-soft : pta.has-hover ? Theme.surface-2 : transparent;
+                    accessible-role: list-item;
+                    accessible-label: Tr.t1("desktop-editor-page-2", p.index + 1) + (p.bookmarked ? Tr.t("desktop-editor-avec-signet") : "");
+                    accessible-item-selected: p.current;
+                    accessible-action-default => { Ed.go-page(p.index); }
+                    pta := TouchArea { clicked => { Ed.go-page(p.index); } }
+                    HorizontalLayout {
+                        padding: 8px;
+                        spacing: 10px;
+                        Rectangle {
+                            width: 100px;
+                            background: #fdfcf8;
+                            border-width: p.current ? 2px : 1px;
+                            border-color: p.current ? Theme.accent : Theme.border;
+                            border-radius: 4px;
+                            if p.has-thumb: Image { x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px; source: p.thumb; image-fit: contain; }
+                            for k in (!p.has-thumb && (p.paper == 1 || p.paper == 2)) ? 9 : 0: Rectangle { x: 6px; y: 12px + k * 13px; width: parent.width - 12px; height: 1px; background: #c8daec; }
+                            for k in (!p.has-thumb && p.paper == 2) ? 7 : 0: Rectangle { x: 6px + k * 13px; y: 6px; width: 1px; height: parent.height - 12px; background: #c8daec; }
+                            for k in (!p.has-thumb && p.paper == 3) ? 40 : 0: Rectangle { x: 8px + mod(k, 6) * 15px; y: 10px + floor(k / 6) * 18px; width: 2px; height: 2px; background: #9ab; }
+                            if p.bookmarked: Image { source: Icons.bookmark; x: parent.width - 18px; y: 4px; width: 14px; colorize: Theme.danger; }
+                        }
+                        VerticalLayout {
+                            spacing: 2px;
+                            Text { text: Tr.t1("desktop-editor-page-2", p.index + 1); color: Theme.text; font-weight: 600; }
+                            Text { text: p.size; color: Theme.text-dim; font-size: Theme.font-s; }
+                            HorizontalLayout {
+                                alignment: start;
+                                IconButton { icon: Icons.up; label: Tr.t("desktop-editor-monter-page"); size: 28px; icon-size: 14px; enabled: p.index > 0; clicked => { Ed.move-page(p.index, p.index - 1); } }
+                                IconButton { icon: Icons.down; label: Tr.t("desktop-editor-descendre-page"); size: 28px; icon-size: 14px; enabled: p.index < Ed.pages.length - 1; clicked => { Ed.move-page(p.index, p.index + 1); } }
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                IconButton { icon: Icons.bookmark; label: Tr.t("ios-pages-signet-2"); checked: p.bookmarked; size: 28px; icon-size: 14px; clicked => { Ed.bookmark-page(p.index); } }
+                                IconButton { icon: Icons.copy; label: Tr.t("desktop-editor-dupliquer-page"); size: 28px; icon-size: 14px; clicked => { Ed.duplicate-page(p.index); } }
+                                IconButton { icon: Icons.rotate; label: Tr.t("desktop-editor-pivoter-page"); size: 28px; icon-size: 14px; clicked => { Ed.rotate-page(p.index, true); } }
+                                IconButton { icon: Icons.trash; label: Tr.t("ios-pages-supprimer-page"); size: 28px; icon-size: 14px; enabled: Ed.pages.length > 1; clicked => { Ed.delete-page(p.index); } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ écran
+
+
+// Cartes d'étude de la note : paquets, cartes, import / export, séance de révision.
+component StudyButton inherits Rectangle {
+    in property <string> text;
+    in property <string> hint;
+    in property <color> tint: Theme.accent;
+    callback clicked();
+    height: 52px;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius-s;
+    background: sbt.pressed ? tint.darker(0.2) : sbt.has-hover ? tint.darker(0.08) : tint;
+    accessible-role: button;
+    accessible-label: text + ", " + hint;
+    accessible-action-default => { clicked(); }
+    VerticalLayout {
+        alignment: center;
+        Text { text: text; color: white; font-weight: 700; horizontal-alignment: center; min-height: 20px; vertical-alignment: bottom; }
+        Text { text: hint; color: white.with-alpha(0.85); font-size: Theme.font-s; horizontal-alignment: center; }
+    }
+    sbt := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+
+// ------------------------------------------------------------------ audio (écran 26)
+
+// Frise de lecture : un segment par enregistrement, curseur rond, glisser pour parcourir.
+component AudioTimeline inherits Rectangle {
+    width: 300px;
+    height: 32px;
+    HorizontalLayout {
+        spacing: 8px;
+        Text { width: 40px; text: Au.position-text; font-size: Theme.font-s; color: Theme.text-dim; vertical-alignment: center; horizontal-alignment: right; }
+        track := Rectangle {
+            horizontal-stretch: 1;
+            accessible-role: slider;
+            accessible-label: Tr.t("web-audio-position-lecture");
+            accessible-value: Au.position-a11y;
+            accessible-value-minimum: 0;
+            accessible-value-maximum: 1;
+            for seg in Au.segments: Rectangle {
+                x: seg.start * track.width + 1px;
+                width: max(2px, (seg.end - seg.start) * track.width - 2px);
+                y: (track.height - 6px) / 2;
+                height: 6px;
+                border-radius: 3px;
+                background: Theme.accent-soft;
+            }
+            Rectangle { x: 0; width: Au.position * track.width; y: (track.height - 6px) / 2; height: 6px; border-radius: 3px; background: Theme.accent.with-alpha(0.6); }
+            Rectangle { x: Au.position * track.width - 7px; y: (track.height - 14px) / 2; width: 14px; height: 14px; border-radius: 7px; background: Theme.accent; drop-shadow-blur: 3px; drop-shadow-color: Theme.shadow; }
+            for seg in Au.segments: Rectangle {
+                x: seg.start * track.width;
+                width: (seg.end - seg.start) * track.width;
+                bubble := Rectangle {
+                    visible: seg-ta.has-hover;
+                    y: -26px;
+                    x: (parent.width - self.width) / 2;
+                    width: bubble-text.preferred-width + 12px;
+                    height: 20px;
+                    border-radius: 6px;
+                    background: Theme.text;
+                    bubble-text := Text { text: seg.label; color: Theme.surface; font-size: 11px; }
+                }
+                seg-ta := TouchArea { enabled: false; }
+            }
+            ta := TouchArea {
+                mouse-cursor: pointer;
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down) { Au.scrub(clamp(self.mouse-x / self.width, 0, 1)); }
+                    if (e.kind == PointerEventKind.up) { Au.scrub-end(); }
+                }
+                moved => { if (self.pressed) { Au.scrub(clamp(self.mouse-x / self.width, 0, 1)); } }
+            }
+        }
+        Text { width: 40px; text: Au.duration-text; font-size: Theme.font-s; color: Theme.text-dim; vertical-alignment: center; }
+    }
+}
+
+// Bouton Enregistrer / Arrêter avec minuteur et vumètre.
+component RecordPill inherits Rectangle {
+    property <bool> active: Au.rec-state >= 2;
+    height: 32px;
+    width: row.preferred-width + 20px;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: active ? Theme.danger : Theme.border;
+    background: active ? Theme.danger.with-alpha(0.10) : ta.has-hover && Au.can-record ? Theme.surface-2 : transparent;
+    opacity: Au.can-record || active ? 1 : 0.45;
+    accessible-role: button;
+    accessible-label: Au.rec-state == 4 ? Tr.t("desktop-editor-enregistrement-cours-ecriture") : active ? Tr.t1("desktop-editor-arreter-enregistrement", Au.elapsed) : Tr.t("desktop-editor-enregistrer-audio-r");
+    accessible-action-default => { if (active) { Au.stop(); } else if (Au.can-record) { Au.record(); } }
+    row := HorizontalLayout {
+        x: 10px;
+        spacing: 7px;
+        alignment: start;
+        Rectangle {
+            width: 12px;
+            Rectangle {
+                y: (parent.height - self.height) / 2;
+                width: 12px;
+                height: 12px;
+                border-radius: active ? 2px : 6px;
+                background: Theme.danger;
+            }
+        }
+        Text { text: Au.rec-state == 4 ? Tr.t("ios-bar-ecriture") : active ? Au.elapsed : Tr.t("calendar-record"); font-size: Theme.font-s; font-weight: active ? 700 : 400; color: Theme.text; vertical-alignment: center; }
+        if active: HorizontalLayout {
+            spacing: 2px;
+            alignment: center;
+            for i in [0, 1, 2, 3]: Rectangle {
+                width: 3px;
+                Rectangle {
+                    y: parent.height / 2 + 6px - self.height;
+                    width: 3px;
+                    height: 4px + i * 2px;
+                    border-radius: 1px;
+                    background: i < Au.level-bars && Au.rec-state == 2 ? Theme.danger : Theme.border;
+                }
+            }
+        }
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { if (root.active) { Au.stop(); } else if (Au.can-record) { Au.record(); } } }
+}
+
+// Contrôles audio de la barre supérieure (Desktop : [Lecture] [frise] [Enregistrer]).
+component AudioBar inherits HorizontalLayout {
+    spacing: 4px;
+    if Au.can-play: IconButton { y: 9px; icon: Au.play-state == 1 ? Icons.pause : Icons.play; label: Au.play-state == 1 ? Tr.t("desktop-editor-mettre-pause-espace") : Tr.t("desktop-editor-lire-audio-espace"); clicked => { Au.toggle-play(); } }
+    if Au.play-state != 0: AudioTimeline { y: 10px; }
+    if Au.available: RecordPill { y: 10px; }
+    if Au.available && Au.rec-state == 0: SourceButton { y: 10px; }
+    if Au.rec-state >= 2 && Au.has-system-level: MeterPair { height: 52px; }
+    if Au.rec-state == 2 || Au.rec-state == 3: IconButton { y: 9px; icon: Au.rec-state == 3 ? Icons.mic : Icons.pause; label: Au.rec-state == 3 ? Tr.t("web-audio-reprendre-enregistrement") : Tr.t("web-audio-mettre-enregistrement-pause"); checked: Au.rec-state == 3; clicked => { Au.pause-resume(); } }
+    if Au.can-play || Au.rec-state != 0 || Ed.audio-missing: IconButton { y: 9px; icon: Icons.waves; label: Tr.t("web-audio-enregistrements"); checked: Au.panel; clicked => { Au.toggle-panel(); } }
+}
+
+component SpeedChip inherits Rectangle {
+    in property <float> value;
+    in property <string> text;
+    height: 28px;
+    width: t.preferred-width + 16px;
+    border-radius: 14px;
+    background: abs(Au.speed - value) < 0.01 ? Theme.accent : ta.has-hover ? Theme.surface-2 : Theme.surface;
+    border-width: 1px;
+    border-color: Theme.border;
+    accessible-role: button;
+    accessible-label: Tr.t1("desktop-editor-vitesse-2", text);
+    accessible-checked: abs(Au.speed - value) < 0.01;
+    accessible-action-default => { Au.set-speed(value); }
+    t := Text { text: root.text; font-size: Theme.font-s; color: abs(Au.speed - value) < 0.01 ? Theme.on-accent : Theme.text; }
+    ta := TouchArea { clicked => { Au.set-speed(value); } }
+}
+
+// Panneau « Enregistrements » : lecture, réglage du son, liste et montage.
+component AudioPanel inherits Rectangle {
+    background: Theme.sidebar;
+    accessible-role: complementary;
+    accessible-label: Tr.t("web-audio-enregistrements");
+    property <string> rename-id;
+    property <string> rename-text;
+    Rectangle { x: 0; width: 1px; background: Theme.border; }
+    ScrollView {
+        VerticalLayout {
+            padding: 12px;
+            spacing: 10px;
+            alignment: start;
+            HorizontalLayout {
+                Text { text: Tr.t("web-audio-enregistrements"); font-size: Theme.font-l; font-weight: 700; color: Theme.text; horizontal-stretch: 1; vertical-alignment: center; }
+                IconButton { icon: Icons.close; label: Tr.t("common-close"); clicked => { Au.toggle-panel(); } }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                Pill { text: Tr.t("web-audio-enregistrements"); on: Au.panel-tab == 0; clicked => { Au.panel-tab = 0; } }
+                Pill { text: Tr.t("web-transcribe-transcription"); on: Au.panel-tab == 1; clicked => { Au.panel-tab = 1; } }
+            }
+            if Au.panel-tab == 0: VerticalLayout {
+                spacing: 10px;
+                alignment: start;
+                if Au.rec-state != 0: Text { text: (Au.rec-state == 3 ? Tr.t("desktop-editor-pause") : Tr.t("desktop-editor-enregistrement")) + Au.elapsed + (Au.device != "" ? " · " + Au.device : ""); color: Theme.danger; font-size: Theme.font-s; }
+                if Ed.audio-missing: HorizontalLayout {
+                    spacing: 6px;
+                    Image { source: Icons.cloud; width: 16px; colorize: Theme.text-dim; }
+                    Text { text: Tr.t("desktop-editor-telechargement-enregistrement"); color: Theme.text-dim; font-size: Theme.font-s; vertical-alignment: center; }
+                }
+                // Lecture.
+                if Au.can-play: VerticalLayout {
+                    spacing: 8px;
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 10px;
+                        IconButton { icon: Icons.back10; label: Tr.t("ios-audio-reculer-10-secondes"); clicked => { Au.skip(-10000); } }
+                        IconButton { icon: Au.play-state == 1 ? Icons.pause : Icons.play; label: Au.play-state == 1 ? Tr.t("desktop-editor-mettre-pause") : Tr.t("desktop-editor-lire-audio"); size: 44px; icon-size: 22px; checked: Au.play-state == 1; clicked => { Au.toggle-play(); } }
+                        IconButton { icon: Icons.fwd10; label: Tr.t("ios-audio-avancer-10-secondes"); clicked => { Au.skip(10000); } }
+                    }
+                    AudioTimeline { width: 296px; }
+                    SectionTitle { text: Tr.t("desktop-editor-vitesse"); }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        SpeedChip { value: 0.7; text: Tr.t("desktop-editor-0-7"); }
+                        SpeedChip { value: 1.0; text: Tr.t("desktop-editor-normale"); }
+                        SpeedChip { value: 1.25; text: Tr.t("desktop-editor-1-25"); }
+                        SpeedChip { value: 1.5; text: Tr.t("desktop-editor-1-5"); }
+                        SpeedChip { value: 2.0; text: Tr.t("desktop-editor-2"); }
+                    }
+                    SectionTitle { text: Tr.t("desktop-editor-reglage-son"); }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text { text: Tr.t("desktop-editor-amplification-voix"); color: Theme.text; font-size: Theme.font-s; vertical-alignment: center; width: 150px; }
+                        Slider { label: Tr.t("desktop-editor-amplification-voix"); minimum: 0; maximum: 1; value: Au.boost; changed(v) => { Au.set-boost(v); } }
+                    }
+                    for label[i] in [Tr.t("desktop-editor-graves"), Tr.t("desktop-editor-bas-mediums"), Tr.t("desktop-editor-mediums"), Tr.t("desktop-editor-aigus"), Tr.t("desktop-editor-brillance")]: HorizontalLayout {
+                        spacing: 8px;
+                        Text { text: label; color: Theme.text; font-size: Theme.font-s; vertical-alignment: center; width: 90px; }
+                        Slider { label: label; minimum: -12; maximum: 12; step: 1; value: Au.eq[i]; changed(v) => { Au.set-eq(i, v); } }
+                        Text { text: Tr.t1("desktop-audio-extra-db", round(Au.eq[i])); color: Theme.text-dim; font-size: 11px; vertical-alignment: center; width: 40px; }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        TextButton { text: Tr.t("desktop-editor-egaliseur-neutre"); clicked => { Au.reset-eq(); } }
+                        TextButton { text: Au.replay-hidden ? Tr.t("ios-audio-montrer-encre-venir") : Tr.t("ios-audio-masquer-encre-venir"); clicked => { Au.set-replay-hidden(!Au.replay-hidden); } }
+                    }
+                }
+                if Au.sys-permission != 4 || Au.sources != 0: SourcesSection { }
+                if Au.inputs.length > 0 && Au.rec-state == 0: VerticalLayout {
+                    spacing: 4px;
+                    SectionTitle { text: Tr.t("desktop-editor-microphone"); }
+                    for name in Au.inputs: Rectangle {
+                        height: 28px;
+                        border-radius: 6px;
+                        background: Au.device == name ? Theme.accent-soft : in-ta.has-hover ? Theme.surface-2 : transparent;
+                        accessible-role: button;
+                        accessible-label: Tr.t1("desktop-editor-microphone-2", name);
+                        accessible-checked: Au.device == name;
+                        Text { x: 8px; text: name; color: Theme.text; font-size: Theme.font-s; }
+                        in-ta := TouchArea { clicked => { Au.select-input(name); } }
+                    }
+                }
+                Rectangle { height: 1px; background: Theme.border; }
+                if Au.recordings.length == 0 && Au.rec-state == 0: Text { text: Tr.t("desktop-editor-aucun-enregistrement-bouton-enregistrer-barre"); wrap: word-wrap; color: Theme.text-dim; font-size: Theme.font-s; }
+                for r in Au.recordings: VerticalLayout {
+                    spacing: 4px;
+                    Rectangle {
+                        height: 40px;
+                        border-radius: 8px;
+                        background: r.playing ? Theme.accent-soft : row-ta.has-hover ? Theme.surface-2 : transparent;
+                        accessible-role: list-item;
+                        accessible-label: r.name + ", " + r.duration;
+                        accessible-action-default => { Au.play-rec(r.id); }
+                        row-ta := TouchArea { clicked => { Au.play-rec(r.id); } double-clicked => { root.rename-id = r.id; root.rename-text = r.name; } }
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            spacing: 2px;
+                            if root.rename-id != r.id: Text { text: r.name; color: Theme.text; font-weight: r.playing ? 700 : 400; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                            if root.rename-id == r.id: LineEdit {
+                                horizontal-stretch: 1;
+                                text <=> root.rename-text;
+                                accepted => { Au.rename(r.id, root.rename-text); root.rename-id = ""; }
+                            }
+                            Text { text: r.duration; color: Theme.text-dim; font-size: Theme.font-s; vertical-alignment: center; width: 44px; }
+                            IconButton { icon: Icons.up; label: Tr.t("desktop-editor-monter"); size: 28px; icon-size: 14px; clicked => { Au.move(r.id, -1); } }
+                            IconButton { icon: Icons.down; label: Tr.t("desktop-editor-descendre"); size: 28px; icon-size: 14px; clicked => { Au.move(r.id, 1); } }
+                            IconButton { icon: Icons.scissors; label: Tr.t("desktop-editor-modifier-extrait"); size: 28px; icon-size: 14px; checked: Au.editing == r.id; clicked => { Au.editing = Au.editing == r.id ? "" : r.id; Au.trim-a = 0; Au.trim-b = 1; } }
+                            IconButton { icon: Icons.trash; label: Tr.t("account-delete-confirm"); size: 28px; icon-size: 14px; clicked => { Au.delete(r.id); } }
+                        }
+                    }
+                    if Au.editing == r.id: VerticalLayout {
+                        padding-left: 8px;
+                        spacing: 6px;
+                        Text { text: Tr.t("desktop-editor-rogner-faites-glisser-debut-fin"); color: Theme.text-dim; font-size: Theme.font-s; }
+                        HorizontalLayout { spacing: 6px; Text { text: Tr.t("desktop-editor-debut"); width: 40px; font-size: Theme.font-s; color: Theme.text; vertical-alignment: center; } Slider { label: Tr.t("desktop-editor-debut-extrait"); minimum: 0; maximum: 1; value: Au.trim-a; changed(v) => { Au.trim-a = min(v, Au.trim-b - 0.02); } } }
+                        HorizontalLayout { spacing: 6px; Text { text: Tr.t("desktop-editor-fin"); width: 40px; font-size: Theme.font-s; color: Theme.text; vertical-alignment: center; } Slider { label: Tr.t("desktop-editor-fin-extrait"); minimum: 0; maximum: 1; value: Au.trim-b; changed(v) => { Au.trim-b = max(v, Au.trim-a + 0.02); } } }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            TextButton { text: Tr.t("ios-menu-rogner"); primary: true; clicked => { Au.trim(r.id, Au.trim-a, Au.trim-b); Au.editing = ""; } }
+                            TextButton { text: Tr.t("desktop-editor-scinder-ici"); clicked => { Au.split(r.id); } }
+                            TextButton { text: Tr.t("ios-common-renommer"); clicked => { root.rename-id = r.id; root.rename-text = r.name; } }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            TextButton { text: Tr.t("desktop-editor-exporter-ogg"); clicked => { Au.export(r.id, 0); } }
+                            TextButton { text: Tr.t("desktop-editor-wav"); clicked => { Au.export(r.id, 1); } }
+                            TextButton { text: Tr.t("desktop-editor-m4a"); clicked => { Au.export(r.id, 2); } }
+                        }
+                    }
+                }
+                if Au.recordings.length >= 2: TextButton { text: Tr.t("desktop-editor-fusionner-enregistrements"); clicked => { Au.merge(); } }
+            }
+            // Transcription (fonction `transcribe`, whisper.cpp sur l'appareil).
+            if Au.panel-tab == 1: TranscriptPane { }
+        }
+    }
+}
+
+// Rideau du premier enregistrement : 3 → 2 → 1.
+component CountdownCurtain inherits Rectangle {
+    background: Theme.scrim;
+    TouchArea { clicked => { Au.skip-countdown(); } }
+    card := Rectangle {
+        width: min(640px, root.width - 48px);
+        height: col.preferred-height;
+        border-radius: 16px;
+        background: Theme.surface;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: Theme.shadow;
+        accessible-role: groupbox;
+        accessible-label: Tr.t1("desktop-editor-enregistrement-commence-2", Au.countdown);
+        col := VerticalLayout {
+            padding: 28px;
+            spacing: 12px;
+            alignment: center;
+            Image { source: Icons.mic; width: 32px; height: 32px; colorize: Theme.danger; horizontal-alignment: center; }
+            Text { text: Tr.t("desktop-editor-enregistrement-commence"); horizontal-alignment: center; color: Theme.text; font-size: Theme.font-l; }
+            Text { text: Au.countdown; horizontal-alignment: center; color: Theme.danger; font-size: 72px; font-weight: 800; }
+            TextButton { text: Tr.t("desktop-editor-demarrer-maintenant"); primary: true; clicked => { Au.skip-countdown(); } }
+        }
+    }
+}
+
+component StudyPanel inherits Rectangle {
+    background: Theme.sidebar;
+    accessible-role: complementary;
+    accessible-label: Tr.t("ios-study-cartes-etude");
+    property <string> new-deck;
+    Rectangle { x: 0; width: 1px; background: Theme.border; }
+    VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+        HorizontalLayout {
+            Text { text: Eng.rv-active ? Tr.t("ios-study-revision") : Tr.t("ios-study-cartes-etude"); font-size: Theme.font-l; font-weight: 700; color: Theme.text; horizontal-stretch: 1; vertical-alignment: center; }
+            IconButton { icon: Icons.close; label: Tr.t("web-study-fermer-cartes-etude"); clicked => { Eng.study-toggle(); } }
+        }
+        // --- Séance de révision.
+        if Eng.rv-active: VerticalLayout {
+            spacing: 10px;
+            vertical-stretch: 1;
+            Text { text: Eng.rv-deck-name + " · " + (Eng.rv-finished ? Tr.t("desktop-editor-terminee") : Tr.t1("desktop-editor-restante-s", Eng.rv-remaining)) + " · " + Tr.t1("desktop-editor-vue-s", Eng.rv-done); color: Theme.text-dim; font-size: Theme.font-s; }
+            Rectangle {
+                vertical-stretch: 1;
+                min-height: 220px;
+                border-radius: 14px;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: Theme.border;
+                drop-shadow-blur: 10px;
+                drop-shadow-color: Theme.shadow;
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 12px;
+                    alignment: center;
+                    if Eng.rv-finished: Text { text: Tr.t("desktop-editor-seance-terminee-cartes-reviendront-leur"); wrap: word-wrap; horizontal-alignment: center; color: Theme.text; font-size: Theme.font-l; }
+                    if !Eng.rv-finished: Text { text: Eng.rv-front; wrap: word-wrap; horizontal-alignment: center; color: Theme.text; font-size: 20px; font-weight: 600; }
+                    if !Eng.rv-finished && Eng.rv-revealed: Rectangle { height: 1px; background: Theme.border; }
+                    if !Eng.rv-finished && Eng.rv-revealed: Text { text: Eng.rv-back; wrap: word-wrap; horizontal-alignment: center; color: Theme.text; font-size: 17px; }
+                }
+            }
+            if !Eng.rv-finished && !Eng.rv-revealed: TextButton { text: Tr.t("ios-study-afficher-reponse"); primary: true; clicked => { Eng.study-reveal(); } }
+            if !Eng.rv-finished && Eng.rv-revealed: HorizontalLayout {
+                spacing: 6px;
+                StudyButton { text: Tr.t("ios-study-revoir"); hint: Eng.rv-previews[0]; tint: #c4513f; clicked => { Eng.study-rate(0); } }
+                StudyButton { text: Tr.t("ios-study-difficile"); hint: Eng.rv-previews[1]; tint: #b8862a; clicked => { Eng.study-rate(1); } }
+                StudyButton { text: Tr.t("ios-study-bien"); hint: Eng.rv-previews[2]; tint: Theme.accent; clicked => { Eng.study-rate(2); } }
+                StudyButton { text: Tr.t("ios-study-facile"); hint: Eng.rv-previews[3]; tint: #3f7fc4; clicked => { Eng.study-rate(3); } }
+            }
+            TextButton { text: Eng.rv-finished ? Tr.t("common-close") : Tr.t("desktop-editor-arreter-seance"); clicked => { Eng.study-end(); } }
+        }
+        // --- Paquets et cartes.
+        if !Eng.rv-active: VerticalLayout {
+            spacing: 8px;
+            vertical-stretch: 1;
+            SectionTitle { text: Tr.t("desktop-editor-paquets"); }
+            for d in Eng.decks: Rectangle {
+                height: 52px;
+                border-radius: Theme.radius-s;
+                background: Eng.deck == d.id ? Theme.accent-soft : dta.has-hover ? Theme.surface-2 : transparent;
+                accessible-role: list-item;
+                accessible-label: Tr.t2("desktop-editor-cartes-2", d.name, d.cards);
+                accessible-item-selected: Eng.deck == d.id;
+                accessible-action-default => { Eng.study-select(d.id); }
+                dta := TouchArea { clicked => { Eng.study-select(d.id); } }
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 6px;
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        Text { text: d.name; color: Theme.text; font-weight: 600; overflow: elide; min-height: 20px; vertical-alignment: bottom; }
+                        Text { text: Tr.t1("desktop-editor-carte-s", d.cards); color: Theme.text-dim; font-size: Theme.font-s; }
+                    }
+                    Text { text: d.new; color: #3f7fc4; font-weight: 700; vertical-alignment: center; accessible-label: Tr.t1("desktop-editor-nouvelle-s", d.new); }
+                    Text { text: d.learning; color: #c4513f; font-weight: 700; vertical-alignment: center; accessible-label: Tr.t1("desktop-editor-cours-apprentissage", d.learning); }
+                    Text { text: d.review; color: Theme.accent; font-weight: 700; vertical-alignment: center; accessible-label: Tr.t1("desktop-editor-revoir", d.review); }
+                }
+            }
+            if Eng.decks.length == 0: Text { text: Tr.t("desktop-editor-aucun-paquet-creez-importez-fichier"); wrap: word-wrap; color: Theme.text-dim; font-size: Theme.font-s; }
+            HorizontalLayout {
+                spacing: 6px;
+                deck-in := LineEdit { placeholder-text: Tr.t("ios-study-nouveau-paquet"); text <=> root.new-deck; accepted => { if (root.new-deck != "") { Eng.study-new-deck(root.new-deck); root.new-deck = ""; } } }
+                TextButton { text: Tr.t("ios-study-creer"); clicked => { if (root.new-deck != "") { Eng.study-new-deck(root.new-deck); root.new-deck = ""; } } }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                TextButton { text: Tr.t("ios-library-importer"); clicked => { Eng.study-import(); } }
+                TextButton { text: Tr.t("desktop-editor-exporter-csv"); clicked => { Eng.study-export(); } }
+                Rectangle { horizontal-stretch: 1; }
+                if Eng.deck != "": IconButton { icon: Icons.trash; label: Tr.t("ios-study-supprimer-paquet"); clicked => { Eng.study-delete-deck(Eng.deck); } }
+            }
+            if Eng.deck != "": Rectangle { height: 1px; background: Theme.border; }
+            if Eng.deck != "": TextButton { text: Tr.t("desktop-editor-reviser-paquet"); primary: true; clicked => { Eng.study-start(); } }
+            if Eng.deck != "": SectionTitle { text: Tr.t("desktop-editor-cartes"); }
+            if Eng.deck != "": Flickable {
+                vertical-stretch: 1;
+                min-height: 120px;
+                content-height: clist.preferred-height;
+                clist := VerticalLayout {
+                    alignment: start;
+                    spacing: 4px;
+                    for c in Eng.cards: Rectangle {
+                        height: 48px;
+                        border-radius: Theme.radius-s;
+                        background: Theme.surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        opacity: c.suspended ? 0.5 : 1.0;
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 4px;
+                            VerticalLayout {
+                                alignment: center;
+                                horizontal-stretch: 1;
+                                Text { text: c.front; color: Theme.text; font-weight: 600; overflow: elide; min-height: 20px; vertical-alignment: bottom; }
+                                Text { text: c.back; color: Theme.text-dim; font-size: Theme.font-s; overflow: elide; }
+                            }
+                            IconButton { icon: Icons.trash; label: Tr.t1("desktop-editor-supprimer-carte", c.front); size: 28px; icon-size: 14px; y: 10px; clicked => { Eng.study-delete-card(c.id); } }
+                        }
+                    }
+                }
+            }
+            if Eng.deck != "": VerticalLayout {
+                spacing: 4px;
+                LineEdit { placeholder-text: Tr.t("desktop-editor-recto-terme-question"); text <=> Eng.new-front; }
+                LineEdit { placeholder-text: Tr.t("desktop-editor-verso-definition-reponse"); text <=> Eng.new-back; accepted => { if (Eng.new-front != "") { Eng.study-add-card(Eng.new-front, Eng.new-back); } } }
+                TextButton { text: Tr.t("web-study-ajouter-carte"); clicked => { if (Eng.new-front != "") { Eng.study-add-card(Eng.new-front, Eng.new-back); } } }
+            }
+        }
+    }
+}
+
+export component EditorScreen inherits Rectangle {
+    out property <length> pane-a-w: pane-a.width;
+    out property <length> pane-a-h: pane-a.height;
+    out property <length> pane-b-w: Ed.split ? pane-b.width : 0px;
+    out property <length> pane-b-h: Ed.split ? pane-b.height : 0px;
+    property <length> tb-x: 60px;
+    property <length> tb-y: 8px;
+    property <bool> tb-drag;
+    property <float> split-frac: 0.5;
+    background: Theme.bg;
+
+    // Position ancrée : liaison (suit la taille de la boîte à outils et de la zone), libre
+    // seulement pendant le glisser.
+    property <length> dock-x: Ed.dock == 2 ? 8px : Ed.dock == 3 ? body.width - toolbox.width - 8px : (body.width - toolbox.width) / 2;
+    property <length> dock-y: Ed.dock == 0 ? 8px : Ed.dock == 1 ? body.height - toolbox.height - 64px : max(8px, (body.height - toolbox.height) / 2);
+    function snap-toolbox() {
+        if (tb-x < 30px) { Ed.set-dock(2); } else if (tb-x + toolbox.width > body.width - 30px) { Ed.set-dock(3); } else if (tb-y + toolbox.height > body.height - 90px) { Ed.set-dock(1); } else { Ed.set-dock(0); }
+    }
+
+    VerticalLayout {
+        // Barre supérieure (masquée en mode concentration).
+        Rectangle {
+            height: Ui.focus-mode ? 0px : 52px;
+            visible: !Ui.focus-mode;
+            background: Theme.surface;
+            accessible-role: groupbox;
+            accessible-label: Tr.t("desktop-editor-barre-superieure-note");
+            HorizontalLayout {
+                padding-left: 6px;
+                padding-right: 10px;
+                spacing: 4px;
+                IconButton { icon: Icons.back; label: Tr.t("web-editor-retour-bibliotheque"); y: 9px; clicked => { Ed.back(); } }
+                IconButton { icon: Icons.layers; label: Tr.t("ios-editor-gestionnaire-pages"); checked: Ed.page-manager; y: 9px; clicked => { Ed.toggle-page-manager(); } }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    title-in := TextInput {
+                        x: 6px;
+                        width: min(parent.width - 12px, 460px);
+                        text: Ed.title;
+                        font-size: 16px;
+                        font-weight: 700;
+                        color: Theme.text;
+                        single-line: true;
+                        vertical-alignment: center;
+                        accessible-label: Tr.t("web-editor-titre-note");
+                        accepted => { Ed.set-title(self.text); }
+                        changed has-focus => { if (!self.has-focus) { Ed.set-title(self.text); } }
+                    }
+                }
+                // Synchronisation : état (désactivée, en ligne, hors ligne…) ; ouvre les réglages.
+                sync-pill := Rectangle {
+                    y: 12px;
+                    height: 28px;
+                    width: sync-row.preferred-width + 16px;
+                    border-radius: 14px;
+                    background: sync-ta.has-hover ? Theme.surface-2 : transparent;
+                    accessible-role: button;
+                    accessible-label: Eng.sync-label + (Eng.sync-pending > 0 ? Tr.t1("desktop-editor-modification-s-attente", Eng.sync-pending) : "");
+                    accessible-action-default => { Ui.action("settings:sync"); }
+                    sync-row := HorizontalLayout {
+                        x: 8px;
+                        spacing: 6px;
+                        alignment: start;
+                        Image { y: 6px; width: 16px; height: 16px; source: Eng.sync-status == 2 ? Icons.cloud : Icons.cloud-off; colorize: Eng.sync-status == 2 ? Theme.accent : Eng.sync-status >= 3 ? Theme.danger : Theme.text-dim; }
+                        Text { text: Eng.sync-status == 0 ? Tr.t("desktop-editor-local") : Eng.sync-pending > 0 ? Eng.sync-label + " · " + Eng.sync-pending : Eng.sync-label; font-size: Theme.font-s; color: Theme.text-dim; vertical-alignment: center; }
+                    }
+                    sync-ta := TouchArea { mouse-cursor: pointer; clicked => { Ui.action("settings:sync"); } }
+                }
+                AudioBar { }
+                IconButton { icon: Icons.sparkles; label: Tr.t("desktop-app-etude-ia"); tooltip: Ai.enabled ? Tr.t("desktop-editor-synthese-quiz-fiches") : Tr.t("desktop-editor-etude-ia-serveur-non-configure"); checked: Ai.learn-open; y: 9px; clicked => { Ai.toggle-learn(); } }
+                IconButton { icon: Icons.chat; label: Tr.t("desktop-learn-discussion"); tooltip: Ai.enabled ? Tr.t("desktop-learn-discuter-avec-notes") : Tr.t("desktop-editor-discussion-serveur-non-configure"); checked: Ai.chat-open; y: 9px; clicked => { Ai.toggle-chat(); } }
+                IconButton { icon: Icons.cards; label: Tr.t("ios-study-cartes-etude"); checked: Eng.study-open; y: 9px; clicked => { Eng.study-toggle(); } }
+                IconButton { icon: Icons.undo; label: Tr.t("common-cancel"); enabled: Ed.can-undo && !Eng.read-only; y: 9px; clicked => { Ed.undo(); } }
+                IconButton { icon: Icons.redo; label: Tr.t("ios-editor-retablir"); enabled: Ed.can-redo; y: 9px; clicked => { Ed.redo(); } }
+                Rectangle { width: 9px; Separator { vertical: true; width: 1px; height: 24px; } }
+                IconButton { icon: Icons.search; label: Tr.t("desktop-editor-changer-note-k"); y: 9px; clicked => { Ui.action("switcher"); } }
+                IconButton { icon: Icons.split; label: Tr.t("desktop-editor-vue-partagee-deux-notes"); checked: Ed.split; y: 9px; clicked => { Ed.toggle-split(); } }
+                if Ed.split: IconButton { icon: Icons.swap; label: Tr.t("desktop-editor-intervertir-notes"); y: 9px; clicked => { Ed.action("swap-panes"); } }
+                IconButton { icon: Icons.present; label: Ed.presenting ? Tr.t("ios-editor-arreter-presentation") : Tr.t("web-editor-presenter-autre-ecran"); checked: Ed.presenting; y: 9px; clicked => { Ed.action("present"); } }
+                IconButton { icon: Icons.focus; label: Tr.t("desktop-editor-mode-concentration"); y: 9px; clicked => { Ed.action("focus-mode"); } }
+                IconButton { icon: Icons.sparkles; label: Tr.t("desktop-editor-statistiques-rendu"); checked: Ed.show-stats; y: 9px; clicked => { Ed.show-stats = !Ed.show-stats; } }
+                IconButton { icon: Icons.share; label: Tr.t("desktop-editor-partager-bientot-disponible"); enabled: false; y: 9px; }
+                IconButton { icon: Icons.more; label: Tr.t("ios-editor-options-note"); checked: Ed.popover == "options"; y: 9px; clicked => { Ed.open-popover("options", root.width - 260px, 52px); } }
+            }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
+        }
+        // Onglets des notes ouvertes dans la fenêtre.
+        Rectangle {
+            height: Ed.tabs.length > 1 && !Ui.focus-mode ? 34px : 0px;
+            visible: Ed.tabs.length > 1 && !Ui.focus-mode;
+            background: Theme.sidebar;
+            accessible-role: tab-list;
+            accessible-label: Tr.t("web-editor-notes-ouvertes");
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                padding-top: 4px;
+                spacing: 2px;
+                alignment: start;
+                for t in Ed.tabs: Rectangle {
+                    width: min(220px, max(120px, tl.preferred-width + 44px));
+                    border-radius: 8px;
+                    background: t.active ? Theme.surface : tab-ta.has-hover ? Theme.surface-2 : transparent;
+                    border-width: t.active ? 1px : 0px;
+                    border-color: Theme.border;
+                    accessible-role: tab;
+                    accessible-label: t.title;
+                    accessible-item-selected: t.active;
+                    accessible-action-default => { Ed.tab-select(t.id); }
+                    tab-ta := TouchArea { clicked => { Ed.tab-select(t.id); } }
+                    tl := Text {
+                        x: 12px;
+                        width: parent.width - 40px;
+                        text: t.title;
+                        color: t.active ? Theme.text : Theme.text-dim;
+                        font-weight: t.active ? 600 : 400;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+                    IconButton { x: parent.width - 28px; y: (parent.height - 24px) / 2; icon: Icons.close; label: Tr.t1("desktop-editor-fermer-onglet", t.title); size: 24px; icon-size: 12px; clicked => { Ed.tab-close(t.id); } }
+                }
+            }
+        }
+        if Eng.read-only: Rectangle {
+            height: 30px;
+            background: Theme.danger.with-alpha(0.12);
+            accessible-role: text;
+            accessible-label: Tr.t("web-editor-lecture-seule");
+            Text { text: Tr.t("desktop-editor-lecture-seule-acces-ecriture-note"); color: Theme.text; font-size: Theme.font-s; }
+        }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            if Ed.page-manager: PageManager { width: 260px; }
+            body := Rectangle {
+                horizontal-stretch: 1;
+                pane-a := PagePane {
+                    pane: 0;
+                    x: 0;
+                    y: 0;
+                    height: body.height;
+                    width: Ed.split ? (body.width - 8px) * split-frac : body.width;
+                    texture: Ed.page-a;
+                    title: Ed.title-a;
+                    focused: Ed.focused-pane == 0;
+                }
+                if Ed.split: Rectangle {
+                    x: pane-a.width;
+                    width: 8px;
+                    height: body.height;
+                    background: dta.has-hover || dta.pressed ? Theme.accent-soft : Theme.border;
+                    accessible-role: slider;
+                    accessible-label: Tr.t("desktop-editor-separateur-vue-partagee");
+                    accessible-value: round(split-frac * 100) + " %";
+                    accessible-action-increment => { split-frac = min(0.85, split-frac + 0.05); }
+                    accessible-action-decrement => { split-frac = max(0.15, split-frac - 0.05); }
+                    Rectangle { width: 3px; height: 36px; border-radius: 1.5px; background: Theme.text-dim; }
+                    dta := TouchArea {
+                        mouse-cursor: col-resize;
+                        moved => { split-frac = clamp(split-frac + (self.mouse-x - self.pressed-x) / (body.width - 8px), 0.15, 0.85); }
+                    }
+                }
+                pane-b := PagePane {
+                    pane: 1;
+                    visible: Ed.split;
+                    x: pane-a.width + 8px;
+                    y: 0;
+                    height: body.height;
+                    width: Ed.split ? body.width - pane-a.width - 8px : 0px;
+                    texture: Ed.page-b;
+                    title: Ed.title-b;
+                    focused: Ed.focused-pane == 1;
+                }
+                // Clic hors popover : fermeture.
+                if Ed.popover != "": TouchArea { clicked => { Ed.close-popover(); } }
+                toolbox := Toolbox {
+                    visible: !Ui.focus-mode;
+                    vertical: Ed.dock >= 2;
+                    avail: Ed.dock >= 2 ? body.height - 16px : body.width - 16px;
+                    x: tb-drag ? tb-x : dock-x;
+                    y: tb-drag ? tb-y : dock-y;
+                    animate x, y { duration: tb-drag ? 0ms : 160ms; easing: ease-out; }
+                    drag-by(dx, dy) => {
+                        if (!tb-drag) { tb-x = dock-x; tb-y = dock-y; tb-drag = true; }
+                        tb-x += dx;
+                        tb-y += dy;
+                    }
+                    drag-ended => { root.snap-toolbox(); tb-drag = false; }
+                }
+                // Navigateur de pages (masqué 2,5 s après la dernière activité).
+                if Ed.navigator-visible && Ed.pages.length > 0: Rectangle {
+                    x: (body.width - self.width) / 2;
+                    y: body.height - 52px;
+                    width: nav.preferred-width + 8px;
+                    height: 40px;
+                    border-radius: 20px;
+                    background: Theme.surface;
+                    drop-shadow-blur: 10px;
+                    drop-shadow-color: Theme.shadow;
+                    accessible-role: groupbox;
+                    accessible-label: Tr.t("desktop-editor-navigateur-pages");
+                    nav := HorizontalLayout {
+                        padding-left: 4px;
+                        padding-right: 4px;
+                        spacing: 4px;
+                        IconButton { icon: Icons.back; label: Tr.t("ios-shortcut-page-precedente"); size: 32px; y: 4px; enabled: Ed.current-page > 0; clicked => { Ed.page-step(-1); } }
+                        page-in := LineEdit {
+                            width: 56px;
+                            y: 2px;
+                            horizontal-alignment: center;
+                            text: Ed.current-page + 1;
+                            input-type: number;
+                            accessible-label: Tr.t("desktop-editor-page");
+                            accepted(t) => { Ed.go-page(t.to-float() - 1); }
+                        }
+                        Text { text: "/ " + Ed.pages.length; color: Theme.text-dim; vertical-alignment: center; }
+                        IconButton { icon: Icons.chevron-right; label: Tr.t("ios-shortcut-page-suivante"); size: 32px; y: 4px; enabled: Ed.current-page < Ed.pages.length - 1; clicked => { Ed.page-step(1); } }
+                    }
+                }
+                // Barre de zoom (− % +), 44 px.
+                Rectangle {
+                    x: body.width - self.width - 12px;
+                    y: body.height - 56px;
+                    width: zrow.preferred-width + 8px;
+                    height: 44px;
+                    border-radius: 22px;
+                    background: Theme.surface;
+                    drop-shadow-blur: 10px;
+                    drop-shadow-color: Theme.shadow;
+                    accessible-role: groupbox;
+                    accessible-label: Tr.t("web-editor-zoom");
+                    zrow := HorizontalLayout {
+                        padding-left: 4px;
+                        padding-right: 4px;
+                        IconButton { icon: Icons.minus; label: Tr.t("ios-shortcut-zoom-arriere"); size: 36px; y: 4px; enabled: Ed.can-zoom-out; clicked => { Ed.zoom-step(-1); } }
+                        Rectangle {
+                            width: 64px;
+                            border-radius: 8px;
+                            background: zta.has-hover ? Theme.surface-2 : transparent;
+                            accessible-role: button;
+                            accessible-label: Tr.t1("desktop-editor-zoom", Ed.zoom-label);
+                            Text { text: Ed.zoom-label; color: Theme.text; font-weight: 600; }
+                            zta := TouchArea { clicked => { Ed.open-popover("zoom", body.width - 220px, body.height - 320px); } }
+                        }
+                        IconButton { icon: Icons.plus; label: Tr.t("ios-shortcut-zoom-avant"); size: 36px; y: 4px; enabled: Ed.can-zoom-in; clicked => { Ed.zoom-step(1); } }
+                    }
+                }
+                if Ed.selection-menu && !Ed.cropping: Rectangle {
+                    x: clamp(Ed.sel-x, 8px, body.width - self.width - 8px);
+                    y: clamp(Ed.sel-y, 8px, body.height - self.height - 8px);
+                    width: srow.preferred-width + 8px;
+                    height: 42px;
+                    border-radius: 10px;
+                    background: Theme.surface;
+                    drop-shadow-blur: 12px;
+                    drop-shadow-color: Theme.shadow;
+                    accessible-role: groupbox;
+                    accessible-label: Tr.t("desktop-editor-menu-selection");
+                    srow := HorizontalLayout {
+                        padding: 3px;
+                        IconButton { icon: Icons.scissors; label: Tr.t("ios-menu-couper"); size: 34px; clicked => { Ed.sel-cut(); } }
+                        IconButton { icon: Icons.copy; label: Tr.t("ios-menu-copier"); size: 34px; clicked => { Ed.sel-copy(); } }
+                        IconButton { icon: Icons.files; label: Tr.t("ios-common-dupliquer"); size: 34px; clicked => { Ed.sel-duplicate(); } }
+                        IconButton { icon: Icons.trash; label: Tr.t("account-delete-confirm"); size: 34px; clicked => { Ed.sel-delete(); } }
+                        Rectangle { width: 9px; Separator { vertical: true; width: 1px; height: 22px; } }
+                        IconButton { icon: Icons.group; label: Tr.t("ios-menu-grouper"); size: 34px; clicked => { Ed.sel-action("group"); } }
+                        IconButton { icon: Icons.ungroup; label: Tr.t("ios-menu-degrouper"); size: 34px; clicked => { Ed.sel-action("ungroup"); } }
+                        IconButton { icon: Icons.front; label: Tr.t("ios-menu-premier-plan"); size: 34px; clicked => { Ed.sel-action("front"); } }
+                        IconButton { icon: Icons.back-layer; label: Tr.t("ios-menu-arriere-plan"); size: 34px; clicked => { Ed.sel-action("back"); } }
+                        IconButton { icon: Icons.lock; label: Tr.t("ios-menu-verrouiller"); size: 34px; clicked => { Ed.sel-action("lock"); } }
+                        if Ed.sel-image: Rectangle { width: 9px; Separator { vertical: true; width: 1px; height: 22px; } }
+                        if Ed.sel-image: IconButton { icon: Icons.crop; label: Tr.t("ios-menu-rogner"); size: 34px; clicked => { Ed.sel-action("crop"); } }
+                        if Ed.sel-image: IconButton { icon: Icons.rotate; label: Tr.t("web-editor-pivoter-quart-tour"); size: 34px; clicked => { Ed.sel-action("rotate-cw"); } }
+                        if Ed.sel-image: IconButton { icon: Icons.flip-h; label: Tr.t("ios-menu-miroir-horizontal"); size: 34px; clicked => { Ed.sel-action("flip-h"); } }
+                        if Ed.sel-image: IconButton { icon: Icons.flip-v; label: Tr.t("ios-menu-miroir-vertical"); size: 34px; clicked => { Ed.sel-action("flip-v"); } }
+                        if Ed.sel-image: IconButton { icon: Icons.image-ink; label: Tr.t("web-editor-convertir-encre"); size: 34px; clicked => { Ed.action("image-block-to-ink"); } }
+                        if Ed.sel-graph: Rectangle { width: 9px; Separator { vertical: true; width: 1px; height: 22px; } }
+                        if Ed.sel-graph: IconButton { icon: Icons.graph; label: Tr.t("desktop-recognize-modifier-graphe"); size: 34px; clicked => { Ed.sel-action("graph-edit"); } }
+                        if Ed.sel-graph: IconButton { icon: Icons.rotate; label: Tr.t("web-editor-pivoter-quart-tour"); size: 34px; clicked => { Ed.sel-action("graph-rotate"); } }
+                        if !Ed.sel-image && !Ed.sel-graph: IconButton { icon: Icons.sticker; label: Tr.t("web-editor-enregistrer-comme-autocollant"); size: 34px; clicked => { Ed.action("save-sticker"); } }
+                        // Conversions (fonction `recognize`) : grisées tant qu'elle est absente.
+                        if !Ed.sel-image && !Ed.sel-graph: Rectangle { width: 9px; Separator { vertical: true; width: 1px; height: 22px; } }
+                        if !Ed.sel-image && !Ed.sel-graph: IconButton { icon: Icons.ink-text; label: Tr.t("web-editor-convertir-texte"); tooltip: Ui.feat-recognize ? "" : Tr.t("desktop-editor-convertir-texte-indisponible-version"); enabled: Ui.feat-recognize; size: 34px; clicked => { Ed.sel-action("convert-text"); } }
+                        if !Ed.sel-image && !Ed.sel-graph: IconButton { icon: Icons.latex; label: Tr.t("desktop-editor-convertir-latex"); tooltip: Ui.feat-recognize ? "" : Tr.t("desktop-editor-convertir-latex-indisponible-version"); enabled: Ui.feat-recognize; size: 34px; clicked => { Ed.sel-action("convert-latex"); } }
+                        if !Ed.sel-image && !Ed.sel-graph: IconButton { icon: Icons.graph; label: Tr.t("desktop-editor-convertir-graphe"); tooltip: Ui.feat-recognize ? "" : Tr.t("desktop-editor-convertir-graphe-indisponible-version"); enabled: Ui.feat-recognize; size: 34px; clicked => { Ed.sel-action("convert-graph"); } }
+                        Rectangle { width: 9px; Separator { vertical: true; width: 1px; height: 22px; } }
+                        for c[i] in Ed.compact-palette: Rectangle {
+                            width: i < 8 ? 24px : 0px;
+                            visible: i < 8;
+                            Swatch { swatch: c; size: 18px; label: Tr.t("desktop-editor-recolorer"); clicked => { Ed.sel-color(c); } }
+                        }
+                    }
+                }
+                // Rognage : poignées dessinées par le canevas, actions ici.
+                if Ed.cropping: Rectangle {
+                    x: clamp(Ed.sel-x, 8px, body.width - self.width - 8px);
+                    y: clamp(Ed.sel-y, 8px, body.height - self.height - 8px);
+                    width: crow.preferred-width + 8px;
+                    height: 42px;
+                    border-radius: 10px;
+                    background: Theme.surface;
+                    drop-shadow-blur: 12px;
+                    drop-shadow-color: Theme.shadow;
+                    accessible-role: groupbox;
+                    accessible-label: Tr.t("web-editor-rognage-image");
+                    crow := HorizontalLayout {
+                        padding: 3px;
+                        spacing: 2px;
+                        TextButton { text: Tr.t("ios-study-terminer"); primary: true; clicked => { Ed.sel-action("crop-done"); } }
+                        TextButton { text: Tr.t("web-editor-reinitialiser"); clicked => { Ed.sel-action("crop-reset"); } }
+                        TextButton { text: Tr.t("common-cancel"); clicked => { Ed.sel-action("crop-cancel"); } }
+                    }
+                }
+                if Ed.text-editing != "": TextBar {
+                    x: clamp(Ed.tbar-x, 8px, body.width - self.width - 8px);
+                    // Sous la boîte à outils ancrée en haut.
+                    y: max(Ed.dock == 0 ? 60px : 8px, Ed.tbar-y - 48px);
+                }
+                if Ed.text-editing != "" && Ed.slash-open: Pop {
+                    title: Tr.t("web-find-commandes");
+                    x: clamp(Ed.caret-x + (Ed.text-pane == 1 ? pane-a.width + 8px : 0px), 8px, body.width - self.width - 8px);
+                    y: min(Ed.caret-y + Ed.caret-h + 6px, max(8px, body.height - self.height - 8px));
+                    for item[i] in Ed.slash-items: MenuRow { text: item; checked: i == Ed.slash-active; clicked => { Ed.text-format(9, i, #000); } }
+                }
+                if Ed.link-open: Pop {
+                    title: Tr.t("web-find-lien");
+                    x: clamp(Ed.tbar-x, 8px, body.width - self.width - 8px);
+                    y: max(8px, Ed.tbar-y - 6px);
+                    width: 340px;
+                    Text { text: Tr.t("web-find-adresse"); font-size: Theme.font-s; color: Theme.text-dim; }
+                    LineEdit { text <=> Ed.link-url; placeholder-text: Tr.t("desktop-editor-https"); accessible-label: Tr.t("desktop-editor-adresse-lien"); init => { self.focus(); self.select-all(); } accepted => { Ed.link-apply(Ed.link-url, Ed.link-text); } }
+                    Text { text: Tr.t("desktop-editor-texte-affiche"); font-size: Theme.font-s; color: Theme.text-dim; }
+                    LineEdit { text <=> Ed.link-text; accessible-label: Tr.t("desktop-editor-texte-lien"); }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: end;
+                        TextButton { text: Tr.t("ios-common-retirer"); clicked => { Ed.link-remove(); } }
+                        TextButton { text: Tr.t("common-cancel"); clicked => { Ed.link-open = false; Ed.text-focus-request += 1; } }
+                        TextButton { text: Tr.t("web-find-appliquer"); primary: true; clicked => { Ed.link-apply(Ed.link-url, Ed.link-text); } }
+                    }
+                }
+                if Ed.find-open: Rectangle {
+                    x: body.width - self.width - 12px;
+                    y: 60px;
+                    width: min(560px, body.width - 24px);
+                    height: fcol.preferred-height;
+                    border-radius: 12px;
+                    background: Theme.surface;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    drop-shadow-blur: 16px;
+                    drop-shadow-color: Theme.shadow;
+                    accessible-role: groupbox;
+                    accessible-label: Tr.t("ios-features-rechercher-note");
+                    TouchArea { }
+                    fcol := VerticalLayout {
+                        padding: 8px;
+                        spacing: 6px;
+                        HorizontalLayout {
+                            spacing: 6px;
+                            fq := LineEdit {
+                                text <=> Ed.find-query;
+                                placeholder-text: Tr.t("ios-features-rechercher-note");
+                                accessible-label: Tr.t("ios-features-rechercher");
+                                property <int> fr: Ed.find-focus-request;
+                                changed fr => { self.focus(); self.select-all(); }
+                                init => { self.focus(); }
+                                edited(t) => { Ed.find(t, Ed.find-case, Ed.find-word); }
+                                accepted(t) => { Ed.find-step(1); }
+                            }
+                            Text { text: Ed.find-status; vertical-alignment: center; color: Theme.text-dim; font-size: Theme.font-s; min-width: 64px; }
+                            IconButton { icon: Icons.up; label: Tr.t("web-find-occurrence-precedente"); size: 30px; icon-size: 14px; clicked => { Ed.find-step(-1); } }
+                            IconButton { icon: Icons.down; label: Tr.t("web-find-occurrence-suivante"); size: 30px; icon-size: 14px; clicked => { Ed.find-step(1); } }
+                            IconButton { icon: Icons.close; label: Tr.t("web-find-fermer-recherche"); size: 30px; icon-size: 14px; clicked => { Ed.find-close(); } }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            LineEdit { text <=> Ed.find-replace; placeholder-text: Tr.t("web-find-remplacer-3"); accessible-label: Tr.t("web-find-remplacer-3"); }
+                            TextButton { text: Tr.t("web-find-remplacer-2"); clicked => { Ed.find-replace-one(Ed.find-replace); } }
+                            TextButton { text: Tr.t("desktop-editor-tout"); clicked => { Ed.find-replace-all(Ed.find-replace); } }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            Pill { text: Tr.t("web-find-aa"); on: Ed.find-case; clicked => { Ed.find-case = !Ed.find-case; Ed.find(Ed.find-query, Ed.find-case, Ed.find-word); } }
+                            Pill { text: Tr.t("web-find-mot-entier"); on: Ed.find-word; clicked => { Ed.find-word = !Ed.find-word; Ed.find(Ed.find-query, Ed.find-case, Ed.find-word); } }
+                        }
+                    }
+                }
+                if Ed.math-open: Pop {
+                    title: Ed.math-id == "" ? Tr.t("desktop-editor-nouvelle-formule") : Tr.t("ios-editor-formule");
+                    x: max(8px, (body.width - self.width) / 2);
+                    y: 70px;
+                    width: 420px;
+                    Text { text: Tr.t("desktop-editor-latex-apercu-direct-page"); font-size: Theme.font-s; color: Theme.text-dim; }
+                    LineEdit {
+                        text <=> Ed.math-latex;
+                        placeholder-text: "\\frac{a}{b}, x^2, \\sqrt{2}…";
+                        accessible-label: Tr.t("desktop-editor-source-latex-formule");
+                        init => { self.focus(); }
+                        edited(t) => { Ed.math-edit(t, false); }
+                        accepted(t) => { Ed.math-edit(t, true); }
+                    }
+                    if Ed.math-error != "": Text { text: Ed.math-error; color: Theme.danger; font-size: Theme.font-s; wrap: word-wrap; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: end;
+                        TextButton { text: Tr.t("common-close"); clicked => { Ed.math-close(); } }
+                        TextButton { text: Ed.math-id == "" ? Tr.t("tool-insert") : Tr.t("common-ok"); primary: true; clicked => { Ed.math-edit(Ed.math-latex, true); } }
+                    }
+                }
+                if Ed.popover == "table": Pop {
+                    title: Tr.t("ios-editor-tableau");
+                    x: clamp(Ed.pop-x, 8px, body.width - self.width - 8px);
+                    y: Ed.pop-y;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text { text: Tr.t("web-pages-lignes"); vertical-alignment: center; color: Theme.text-dim; min-width: 70px; }
+                        IconButton { icon: Icons.minus; label: Tr.t("desktop-editor-moins-lignes"); size: 28px; enabled: Ed.table-rows > 1; clicked => { Ed.table-rows -= 1; } }
+                        Text { text: Ed.table-rows; vertical-alignment: center; color: Theme.text; min-width: 20px; horizontal-alignment: center; }
+                        IconButton { icon: Icons.plus; label: Tr.t("desktop-editor-plus-lignes"); size: 28px; enabled: Ed.table-rows < 20; clicked => { Ed.table-rows += 1; } }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text { text: Tr.t("desktop-editor-colonnes"); vertical-alignment: center; color: Theme.text-dim; min-width: 70px; }
+                        IconButton { icon: Icons.minus; label: Tr.t("desktop-editor-moins-colonnes"); size: 28px; enabled: Ed.table-cols > 1; clicked => { Ed.table-cols -= 1; } }
+                        Text { text: Ed.table-cols; vertical-alignment: center; color: Theme.text; min-width: 20px; horizontal-alignment: center; }
+                        IconButton { icon: Icons.plus; label: Tr.t("desktop-editor-plus-colonnes"); size: 28px; enabled: Ed.table-cols < 10; clicked => { Ed.table-cols += 1; } }
+                    }
+                    // Aperçu de la grille.
+                    Rectangle {
+                        height: 64px;
+                        for r in Ed.table-rows: Rectangle {
+                            y: r * (64px / Ed.table-rows);
+                            height: 1px;
+                            background: Theme.border;
+                        }
+                        for c in Ed.table-cols: Rectangle {
+                            x: c * (parent.width / Ed.table-cols);
+                            width: 1px;
+                            background: Theme.border;
+                        }
+                        border-width: 1px;
+                        border-color: Theme.text-dim;
+                    }
+                    TextButton { text: Tr.t("desktop-editor-inserer-tableau"); primary: true; clicked => { Ed.insert-table(Ed.table-rows, Ed.table-cols); } }
+                }
+                if Ed.banner != "": Rectangle {
+                    x: (body.width - self.width) / 2;
+                    y: 64px;
+                    width: min(body.width - 40px, btxt.preferred-width + 40px);
+                    height: 40px;
+                    border-radius: 8px;
+                    background: #333a;
+                    btxt := Text { text: Ed.banner; color: white; }
+                }
+                if Ui.focus-mode: Rectangle {
+                    x: body.width - self.width - 12px;
+                    y: 10px;
+                    width: fx.preferred-width + 8px;
+                    height: 36px;
+                    border-radius: 18px;
+                    background: Theme.surface.with-alpha(fta.has-hover ? 0.98 : 0.7);
+                    drop-shadow-blur: 8px;
+                    drop-shadow-color: Theme.shadow;
+                    fx := HorizontalLayout {
+                        padding-left: 6px;
+                        padding-right: 12px;
+                        spacing: 6px;
+                        Image { source: Icons.focus; width: 18px; colorize: Theme.text-dim; }
+                        Text { text: Tr.t("desktop-editor-quitter-concentration-echap"); color: Theme.text-dim; font-size: Theme.font-s; vertical-alignment: center; }
+                    }
+                    fta := TouchArea { clicked => { Ed.action("focus-mode"); } }
+                }
+                if Ed.eyedropper: Rectangle {
+                    x: (body.width - self.width) / 2;
+                    y: 64px;
+                    width: eyt.preferred-width + 40px;
+                    height: 36px;
+                    border-radius: 18px;
+                    background: #222c;
+                    eyt := Text { text: Tr.t("desktop-editor-pipette-cliquez-couleur-prendre-echap"); color: white; font-size: Theme.font-s; min-height: 18px; vertical-alignment: center; }
+                }
+                if Ed.show-stats && Ed.stats != "": Rectangle {
+                    x: 10px;
+                    y: body.height - self.height - 64px;
+                    width: st.preferred-width + 16px;
+                    height: st.preferred-height + 10px;
+                    border-radius: 6px;
+                    background: #000000aa;
+                    st := Text { text: Ed.stats; color: #e8fff8; font-size: 11px; font-family: "Menlo"; }
+                }
+                // Popovers (un seul à la fois, géré par nb-app).
+                if Ed.popover == "style": StylePanel { x: clamp(Ed.pop-x, 8px, body.width - self.width - 8px); y: clamp(Ed.pop-y, 8px, max(8px, body.height - self.height - 8px)); }
+                if Ed.popover == "eraser": EraserPanel { x: clamp(Ed.pop-x, 8px, body.width - self.width - 8px); y: Ed.pop-y; }
+                if Ed.popover == "select": SelectPanel { x: clamp(Ed.pop-x, 8px, body.width - self.width - 8px); y: Ed.pop-y; }
+                if Ed.popover == "shapes": ShapesPanel { x: clamp(Ed.pop-x, 8px, body.width - self.width - 8px); y: Ed.pop-y; }
+                if Ed.popover == "insert": Pop {
+                    title: Tr.t("tool-insert");
+                    x: clamp(Ed.pop-x, 8px, body.width - self.width - 8px);
+                    y: Ed.pop-y;
+                    MenuRow { text: Tr.t("desktop-editor-document-pdf"); clicked => { Ed.close-popover(); Ed.open-popover("import-pdf", 0, 0); } }
+                    MenuRow { text: Tr.t("ios-editor-page-vierge"); clicked => { Ed.close-popover(); Ed.add-page(Ed.current-page); } }
+                    MenuRow { text: Tr.t("desktop-editor-image"); clicked => { Ed.close-popover(); Ed.open-popover("import-image", 0, 0); } }
+                    MenuRow { text: Tr.t("desktop-editor-graphe"); clicked => { Ed.close-popover(); Ed.sel-action("graph-new"); } }
+                    MenuRow { text: Tr.t("desktop-editor-tableau"); clicked => { Ed.open-popover("table", Ed.pop-x, Ed.pop-y); } }
+                    MenuRow { text: Tr.t("desktop-editor-formule"); clicked => { Ed.close-popover(); Ed.math-id = ""; Ed.math-latex = "\\frac{a}{b}"; Ed.math-error = ""; Ed.math-open = true; } }
+                    MenuRow { text: Tr.t("desktop-editor-image-encre"); clicked => { Ed.close-popover(); Ed.action("image-to-ink"); } }
+                    MenuRow { text: Tr.t("desktop-editor-page-depuis-modele"); clicked => { Ed.close-popover(); Ui.action("template-insert-page"); } }
+                    MenuRow { text: Tr.t("desktop-editor-autocollant"); clicked => { Ed.action("stickers"); } }
+                }
+                if Ed.popover == "more-tools": Pop {
+                    title: Tr.t("desktop-editor-autres-outils");
+                    x: clamp(Ed.pop-x, 8px, body.width - self.width - 8px);
+                    y: clamp(Ed.pop-y, 8px, max(8px, body.height - self.height - 8px));
+                    VerticalLayout {
+                        spacing: 0px;
+                        for t[i] in Ed.tools: Rectangle {
+                            height: i >= toolbox.shown ? 36px : 0px;
+                            visible: i >= toolbox.shown;
+                            min-width: 200px;
+                            border-radius: Theme.radius-s;
+                            background: mt-ta.has-hover ? Theme.surface-2 : Ed.active-tool == t.id ? Theme.accent-soft : transparent;
+                            accessible-role: button;
+                            accessible-label: t.label;
+                            accessible-action-default => { Ed.tool-tapped(t.id, toolbox.x + toolbox.width - 60px, toolbox.y); }
+                            HorizontalLayout {
+                                padding-left: 8px;
+                                spacing: 10px;
+                                Image { source: t.icon; width: 20px; colorize: t.inks ? t.color.with-alpha(1) : Theme.text; }
+                                Text { text: t.label; color: Theme.text; vertical-alignment: center; }
+                            }
+                            mt-ta := TouchArea { clicked => { Ed.tool-tapped(t.id, toolbox.x + toolbox.width - 60px, toolbox.y); } }
+                        }
+                    }
+                }
+                if Ed.popover == "stickers": Pop {
+                    title: Tr.t("ios-features-autocollants");
+                    x: clamp(Ed.pop-x, 8px, body.width - self.width - 8px);
+                    y: clamp(Ed.pop-y, 8px, max(8px, body.height - self.height - 8px));
+                    if Ed.stickers.length == 0: Text {
+                        text: Tr.t("desktop-editor-aucun-autocollant-selectionnez-traits-lasso");
+                        color: Theme.text-dim;
+                        font-size: Theme.font-s;
+                    }
+                    Rectangle {
+                        width: 4 * 92px;
+                        height: ceil(Ed.stickers.length / 4) * 104px;
+                        for st[i] in Ed.stickers: Rectangle {
+                            x: mod(i, 4) * 92px;
+                            y: floor(i / 4) * 104px;
+                            width: 86px;
+                            height: 98px;
+                            border-radius: Theme.radius-s;
+                            background: st-ta.has-hover ? Theme.surface-2 : transparent;
+                            accessible-role: button;
+                            accessible-label: Tr.t1("desktop-editor-autocollant-2", st.name);
+                            accessible-action-default => { Ed.action("sticker:" + st.id); }
+                            Rectangle {
+                                x: 6px;
+                                y: 4px;
+                                width: 74px;
+                                height: 70px;
+                                border-radius: 6px;
+                                background: #fdfcf8;
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                if st.has-thumb: Image { source: st.thumb; width: parent.width - 6px; height: parent.height - 6px; image-fit: contain; }
+                                if !st.has-thumb: Image { source: Icons.sticker; width: 28px; colorize: Theme.text-dim; }
+                            }
+                            Text { y: 78px; x: 4px; width: parent.width - 8px; text: st.name; font-size: Theme.font-s; color: Theme.text; overflow: elide; horizontal-alignment: center; }
+                            st-ta := TouchArea { clicked => { Ed.action("sticker:" + st.id); } }
+                        }
+                    }
+                }
+                if Ed.popover == "zoom": Pop {
+                    title: Tr.t("web-editor-zoom");
+                    x: body.width - self.width - 12px;
+                    y: body.height - self.height - 64px;
+                    for p in [10, 25, 50, 75, 100, 200, 300, 400, 500]: MenuRow { text: p + " %"; checked: Ed.zoom-label == p + " %"; clicked => { Ed.zoom-set(p); } }
+                    MenuRow { text: Tr.t("desktop-editor-reinitialiser-0"); clicked => { Ed.zoom-reset(); } }
+                }
+                if Ed.popover == "options": Pop {
+                    title: Tr.t("ios-editor-options-note");
+                    x: body.width - self.width - 12px;
+                    y: 8px;
+                    MenuRow { text: Tr.t("ios-editor-papier-format"); clicked => { Ed.close-popover(); Ui.modal = "paper"; } }
+                    MenuRow { text: Tr.t("desktop-editor-langue-ecriture"); clicked => { Ed.close-popover(); Ed.action("settings:recognition"); } }
+                    SectionTitle { text: Tr.t("desktop-editor-disposition"); }
+                    MenuRow { text: Tr.t("web-editor-paginee"); checked: Ed.layout == 0; clicked => { Ed.set-layout(0); } }
+                    MenuRow { text: Tr.t("web-editor-sans-pages"); checked: Ed.layout == 1; clicked => { Ed.set-layout(1); } }
+                    MenuRow { text: Tr.t("web-editor-tableau-blanc"); checked: Ed.layout == 2; clicked => { Ed.set-layout(2); } }
+                    Separator { }
+                    MenuRow { text: Tr.t("desktop-library-exporter"); clicked => { Ed.close-popover(); Ed.export-note(); } }
+                    MenuRow { text: Tr.t("desktop-editor-completer-mes-notes-ia"); clicked => { Ed.close-popover(); Ai.learn-open = false; Ai.toggle-learn(); Ai.start(6); } }
+                    MenuRow { text: Tr.t("desktop-editor-imprimer-p"); clicked => { Ed.close-popover(); Ui.action("print"); } }
+                    MenuRow { text: Tr.t("web-editor-presenter-autre-ecran"); checked: Ed.presenting; clicked => { Ed.close-popover(); Ed.action("present"); } }
+                    if Ed.presenting: MenuRow { text: Tr.t("desktop-editor-recopie-note-gauche"); checked: Ed.present-mode == 0; clicked => { Ed.action("present-left"); } }
+                    if Ed.presenting: MenuRow { text: Tr.t("desktop-editor-recopie-note-droite"); checked: Ed.present-mode == 1; clicked => { Ed.action("present-right"); } }
+                    MenuRow { text: Tr.t("desktop-editor-mode-concentration"); clicked => { Ed.close-popover(); Ed.action("focus-mode"); } }
+                    MenuRow { text: Tr.t("desktop-editor-reglages-application"); clicked => { Ed.close-popover(); Ui.open-settings(); } }
+                }
+                // Sous-titres en direct pendant l'enregistrement.
+                if Au.tr-live && Au.live-captions && Au.rec-state >= 2: CaptionStrip { strip-width: min(640px, body.width - 48px); x: (body.width - self.width) / 2; y: body.height - self.height - 72px; }
+            }
+            if Eng.study-open: StudyPanel { width: 340px; }
+            if Ai.learn-open: LearnPanel { width: 380px; }
+            if Ai.chat-open: ChatPanel { width: 380px; }
+            if Au.panel: AudioPanel { width: 340px; }
+        }
+    }
+    if Au.rec-state == 1: CountdownCurtain { }
+    if Au.tr-model-dialog: ModelDialog { }
+}

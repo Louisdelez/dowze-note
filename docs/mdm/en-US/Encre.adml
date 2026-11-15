@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>Encre</displayName>
+  <description>Encre policies</description>
+  <resources>
+    <stringTable>
+      <string id="SUPPORTED_Encre_1_0">Encre 1.0 or later</string>
+      <string id="Cat_Encre">Encre</string>
+      <string id="Cat_Account">Account</string>
+      <string id="Cat_Features">Features</string>
+      <string id="Cat_Sharing">Sharing</string>
+      <string id="Cat_Data">Data and exports</string>
+      <string id="Cat_App">Application</string>
+      <string id="AiFeaturesAllowed">Allow AI features</string>
+      <string id="AiFeaturesAllowed_Help">Learn, chat, summaries, Finish my notes, AI transcription and syllabus import. Disabled: these features are hidden. Not configured: allowed.</string>
+      <string id="LinkSharingAllowed">Allow link sharing</string>
+      <string id="LinkSharingAllowed_Help">Share notes with a link. Not configured: allowed.</string>
+      <string id="LiveCollaborationAllowed">Allow live collaboration</string>
+      <string id="LiveCollaborationAllowed_Help">Edit notes together in real time. Not configured: allowed.</string>
+      <string id="NoteGalleryAllowed">Allow the note gallery</string>
+      <string id="NoteGalleryAllowed_Help">Browse and publish to the public note gallery. Not configured: allowed.</string>
+      <string id="GifLibraryAllowed">Allow the GIF library</string>
+      <string id="GifLibraryAllowed_Help">Insert animated images from the GIF library. Not configured: allowed.</string>
+      <string id="PhotoLibraryAllowed">Allow the photo library</string>
+      <string id="PhotoLibraryAllowed_Help">Insert images from the photo library. Not configured: allowed.</string>
+      <string id="CameraAllowed">Allow the camera</string>
+      <string id="CameraAllowed_Help">Take photos and scan documents. Not configured: allowed.</string>
+      <string id="WebClipAllowed">Allow web clips and YouTube import</string>
+      <string id="WebClipAllowed_Help">Import web pages and YouTube videos. Not configured: allowed.</string>
+      <string id="CalendarAllowed">Allow calendar integration</string>
+      <string id="CalendarAllowed_Help">Connect a calendar and import syllabi. Not configured: allowed.</string>
+      <string id="LockedFoldersAllowed">Allow locked folders</string>
+      <string id="LockedFoldersAllowed_Help">Protect folders with a password. Not configured: allowed.</string>
+      <string id="CloudSyncAllowed">Allow cloud sync</string>
+      <string id="CloudSyncAllowed_Help">Synchronise notes with the Encre server. Disabled: notes stay on the device. Not configured: allowed.</string>
+      <string id="ThirdPartyBackupAllowed">Allow third-party backup</string>
+      <string id="ThirdPartyBackupAllowed_Help">Automatic backup to a third-party storage service. Not configured: allowed.</string>
+      <string id="ExportsAllowed">Allow exports</string>
+      <string id="ExportsAllowed_Help">Disabled: no export or file sharing at all. Not configured: allowed.</string>
+      <string id="RequireSso">Require single sign-on</string>
+      <string id="RequireSso_Help">Sign in only through the organisation's single sign-on.</string>
+      <string id="PurchasesAllowed">Allow in-app purchases</string>
+      <string id="PurchasesAllowed_Help">Disabled: no purchase buttons or payment links (student devices). Not configured: allowed.</string>
+      <string id="AutoUpdateEnabled">Enable automatic updates</string>
+      <string id="AutoUpdateEnabled_Help">Desktop app downloads and installs updates automatically. Not configured: allowed.</string>
+      <string id="TelemetryAllowed">Allow telemetry</string>
+      <string id="TelemetryAllowed_Help">Send anonymous diagnostics and crash reports. Not configured: allowed.</string>
+      <string id="LicenseKey">Licence key</string>
+      <string id="LicenseKey_Help">Deployment key of an organisation licence, activated after sign-in.</string>
+      <string id="ServerUrl">Server URL</string>
+      <string id="ServerUrl_Help">Base URL (https) of a self-hosted Encre server.</string>
+      <string id="AllowedAccountDomains">Allowed account domains</string>
+      <string id="AllowedAccountDomains_Help">Sign-in is limited to addresses in these domains (one per line).</string>
+      <string id="AllowedExportDestinations">Allowed export destinations</string>
+      <string id="AllowedExportDestinations_Help">One per line: google_drive, dropbox, onedrive, box, webdav, email, airdrop, open_in, files, print.</string>
+      <string id="GoogleDriveAllowedDomains">Google Drive: allowed domains</string>
+      <string id="GoogleDriveAllowedDomains_Help">Google accounts allowed for Drive exports (address domain).</string>
+      <string id="OneDriveAllowedDomains">OneDrive: allowed domains</string>
+      <string id="OneDriveAllowedDomains_Help">Microsoft accounts allowed for OneDrive exports.</string>
+      <string id="BoxAllowedDomains">Box: allowed domains</string>
+      <string id="BoxAllowedDomains_Help">Box accounts allowed for exports.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="LicenseKey">
+        <textBox refId="LicenseKey_Text">
+          <label>Licence key</label>
+        </textBox>
+      </presentation>
+      <presentation id="ServerUrl">
+        <textBox refId="ServerUrl_Text">
+          <label>Server URL</label>
+        </textBox>
+      </presentation>
+      <presentation id="AllowedAccountDomains">
+        <listBox refId="AllowedAccountDomains_List">Allowed account domains</listBox>
+      </presentation>
+      <presentation id="AllowedExportDestinations">
+        <listBox refId="AllowedExportDestinations_List">Allowed export destinations</listBox>
+      </presentation>
+      <presentation id="GoogleDriveAllowedDomains">
+        <listBox refId="GoogleDriveAllowedDomains_List">Google Drive: allowed domains</listBox>
+      </presentation>
+      <presentation id="OneDriveAllowedDomains">
+        <listBox refId="OneDriveAllowedDomains_List">OneDrive: allowed domains</listBox>
+      </presentation>
+      <presentation id="BoxAllowedDomains">
+        <listBox refId="BoxAllowedDomains_List">Box: allowed domains</listBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

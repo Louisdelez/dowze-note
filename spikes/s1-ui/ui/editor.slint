@@ -1,0 +1,696 @@
+import { Theme, Icons } from "theme.slint";
+import { IconButton, TextButton, Separator, Swatch } from "widgets.slint";
+import { Editor, Tool, Preset, TextBox, Dialogs, DialogKind } from "state.slint";
+
+// ---------------------------------------------------------------- toolbox
+
+component ToolCell inherits Rectangle {
+    in property <Tool> tool;
+    in property <bool> active;
+    callback clicked(length, length);
+    width: tool.hidden ? 0px : 40px;
+    height: tool.hidden ? 0px : 40px;
+    visible: !tool.hidden;
+    btn := IconButton {
+        icon: tool.icon;
+        label: tool.label;
+        checked: root.active;
+        size: 36px;
+        icon-size: 20px;
+        clicked => { root.clicked(root.absolute-position.x, root.absolute-position.y); }
+    }
+    // Colour underline for inking tools.
+    if tool.kind == "pen" || tool.kind == "pencil" || tool.kind == "highlighter": Rectangle {
+        y: parent.height - 5px;
+        width: 16px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: tool.color;
+    }
+}
+
+component TrayCell inherits Rectangle {
+    in property <Preset> preset;
+    in property <[float]> widths;
+    in property <int> index;
+    callback clicked();
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    background: ta.has-hover ? Theme.surface-2 : transparent;
+    accessible-role: button;
+    accessible-label: "Style favori " + (index + 1);
+    accessible-action-default => { clicked(); }
+    Rectangle {
+        property <length> d: clamp(widths[preset.width-index] * 1.6px, 5px, 20px);
+        width: d;
+        height: d;
+        border-radius: d / 2;
+        background: preset.color;
+        border-width: 1px;
+        border-color: Theme.border;
+    }
+    ContextMenuArea {
+        Menu {
+            MenuItem { title: "Retirer du plateau"; activated => { Editor.remove-preset(index); } }
+        }
+        ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    }
+}
+
+component Grip inherits Rectangle {
+    in property <bool> vertical;
+    callback drag-by(length, length);
+    callback started();
+    callback ended();
+    width: vertical ? 40px : 18px;
+    height: vertical ? 18px : 40px;
+    accessible-role: none;
+    Image {
+        source: Icons.grip;
+        width: 14px;
+        colorize: Theme.text-dim;
+        transform-rotation: vertical ? 90deg : 0deg;
+    }
+    TouchArea {
+        mouse-cursor: grab;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) { root.started(); }
+            if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) { root.ended(); }
+        }
+        moved => { root.drag-by(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y); }
+    }
+}
+
+export component Toolbox inherits Rectangle {
+    in property <bool> vertical;
+    callback tool-clicked(int, length, length);
+    callback drag-by(length, length);
+    callback drag-started();
+    callback drag-ended();
+    background: Theme.surface;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-blur: 14px;
+    drop-shadow-color: Theme.shadow;
+    drop-shadow-offset-y: 3px;
+    accessible-role: groupbox;
+    accessible-label: "Boîte à outils";
+    property <length> run: 18px + Editor.visible-tool-count * 40px + 9px + Editor.presets.length * 30px + 36px + 8px;
+    width: vertical ? 48px : run;
+    height: vertical ? run : 48px;
+
+    if !vertical: HorizontalLayout {
+        padding: 4px;
+        spacing: 0px;
+        Grip { vertical: false; drag-by(dx, dy) => { root.drag-by(dx, dy); } started => { root.drag-started(); } ended => { root.drag-ended(); } }
+        for t[i] in Editor.tools: ToolCell {
+            tool: t;
+            active: Editor.active-tool == i;
+            clicked(x, y) => { root.tool-clicked(i, x, y); }
+        }
+        Rectangle { width: 9px; Separator { vertical: true; width: 1px; height: 24px; } }
+        for p[i] in Editor.presets: TrayCell {
+            preset: p;
+            index: i;
+            widths: Editor.widths;
+            y: 5px;
+            clicked => { Editor.apply-preset(i); }
+        }
+        IconButton {
+            icon: Icons.customise;
+            label: "Personnaliser la boîte à outils";
+            size: 36px;
+            y: 2px;
+            clicked => { Dialogs.open = DialogKind.customise; }
+        }
+    }
+    if vertical: VerticalLayout {
+        padding: 4px;
+        spacing: 0px;
+        Grip { vertical: true; drag-by(dx, dy) => { root.drag-by(dx, dy); } started => { root.drag-started(); } ended => { root.drag-ended(); } }
+        for t[i] in Editor.tools: ToolCell {
+            tool: t;
+            active: Editor.active-tool == i;
+            clicked(x, y) => { root.tool-clicked(i, x, y); }
+        }
+        Rectangle { height: 9px; Separator { vertical: false; width: 24px; height: 1px; } }
+        for p[i] in Editor.presets: TrayCell {
+            preset: p;
+            index: i;
+            widths: Editor.widths;
+            x: 5px;
+            clicked => { Editor.apply-preset(i); }
+        }
+        IconButton {
+            icon: Icons.customise;
+            label: "Personnaliser la boîte à outils";
+            size: 36px;
+            x: 2px;
+            clicked => { Dialogs.open = DialogKind.customise; }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- pen popover
+
+component WidthSlider inherits Rectangle {
+    in-out property <int> value;
+    in property <[string]> labels;
+    callback changed(int);
+    property <int> steps: 14;
+    property <length> step-w: (self.width - 20px) / (steps - 1);
+    height: 44px;
+    accessible-role: slider;
+    accessible-label: "Épaisseur";
+    accessible-value: labels[value];
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 13;
+    accessible-value-step: 1;
+    accessible-action-increment => { set(value + 1); }
+    accessible-action-decrement => { set(value - 1); }
+    function set(v: int) {
+        if (clamp(v, 0, 13) != value) {
+            value = clamp(v, 0, 13);
+            changed(value);
+        }
+    }
+    Rectangle {
+        x: 10px;
+        y: 12px;
+        width: parent.width - 20px;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.surface-2;
+    }
+    Rectangle {
+        x: 10px;
+        y: 12px;
+        width: value * step-w;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.accent;
+    }
+    for l[i] in labels: Text {
+        x: 10px + i * step-w - 10px;
+        y: 26px;
+        width: 20px;
+        text: l;
+        font-size: 9px;
+        horizontal-alignment: center;
+        color: i == value ? Theme.accent : Theme.text-dim;
+    }
+    for l[i] in labels: Rectangle {
+        x: 10px + i * step-w - 1px;
+        y: 10px;
+        width: 2px;
+        height: 8px;
+        background: i <= value ? Theme.accent : Theme.border;
+    }
+    knob := Rectangle {
+        x: 10px + value * step-w - 9px;
+        y: 5px;
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: Theme.surface;
+        border-width: fs.has-focus ? 3px : 2px;
+        border-color: Theme.accent;
+        drop-shadow-blur: 4px;
+        drop-shadow-color: Theme.shadow;
+        animate x { duration: 60ms; }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) {
+                fs.focus();
+                root.set(round((self.mouse-x - 10px) / step-w));
+            }
+        }
+        moved => { root.set(round((self.mouse-x - 10px) / step-w)); }
+    }
+    fs := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow || e.text == Key.DownArrow) { root.set(value - 1); return accept; }
+            if (e.text == Key.RightArrow || e.text == Key.UpArrow) { root.set(value + 1); return accept; }
+            return reject;
+        }
+    }
+}
+
+export component PenPanel inherits Rectangle {
+    in property <Tool> tool;
+    property <length> cell: 24px;
+    width: col.preferred-width;
+    height: col.preferred-height;
+    background: Theme.surface;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-blur: 22px;
+    drop-shadow-color: Theme.shadow;
+    drop-shadow-offset-y: 6px;
+    accessible-role: groupbox;
+    accessible-label: "Options de " + tool.label;
+    TouchArea { }  // keep clicks inside the popover
+    col := VerticalLayout {
+        padding: 14px;
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 4px;
+            Text {
+                text: tool.label;
+                font-size: Theme.font-m;
+                font-weight: 700;
+                color: Theme.text;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            for s[i] in ["Pression", "Fixe", "Tirets", "Points"]: Rectangle {
+                width: 64px;
+                height: 26px;
+                border-radius: 13px;
+                background: tool.style == i ? Theme.accent-soft : sta.has-hover ? Theme.surface-2 : transparent;
+                border-width: 1px;
+                border-color: tool.style == i ? Theme.accent : Theme.border;
+                accessible-role: radio-button;
+                accessible-label: "Style " + s;
+                accessible-checked: tool.style == i;
+                accessible-action-default => { Editor.set-style(i); }
+                Text { text: s; font-size: 11px; color: tool.style == i ? Theme.accent : Theme.text; }
+                sta := TouchArea { clicked => { Editor.set-style(i); } }
+            }
+        }
+        Rectangle {
+            width: 14 * cell;
+            height: 5 * cell;
+            accessible-role: radio-group;
+            accessible-label: "Couleurs (14 teintes × 5 nuances)";
+            for c[i] in Editor.palette: Swatch {
+                x: mod(i, 14) * cell + 1px;
+                y: floor(i / 14) * cell + 1px;
+                size: cell - 2px;
+                swatch: c;
+                selected: c == tool.color;
+                label: "Couleur " + (mod(i, 14) + 1) + ", nuance " + (floor(i / 14) + 1);
+                clicked => { Editor.set-color(c); }
+            }
+        }
+        Text { text: "Épaisseur"; font-size: Theme.font-s; color: Theme.text-dim; }
+        WidthSlider {
+            value: tool.width-index;
+            labels: Editor.width-labels;
+            changed(v) => { Editor.set-width(v); }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            Rectangle {
+                horizontal-stretch: 1;
+                height: 34px;
+                border-radius: Theme.radius-s;
+                background: Theme.surface-2;
+                Rectangle {
+                    width: parent.width - 30px;
+                    height: clamp(Editor.widths[tool.width-index] * 1px, 1px, 28px);
+                    border-radius: self.height / 2;
+                    background: tool.color;
+                    opacity: tool.kind == "highlighter" ? 0.42 : 1.0;
+                }
+            }
+            TextButton {
+                text: "Ajouter au plateau";
+                has-icon: true;
+                icon: Icons.plus;
+                clicked => { Editor.add-preset(); }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- page
+
+export component PagePane inherits Rectangle {
+    in property <int> pane;
+    in property <image> texture;
+    in property <string> tool-kind;
+    in property <string> title;
+    in property <bool> show-title;
+    background: Theme.surface-2;
+    clip: true;
+    accessible-role: image;
+    accessible-label: "Page de la note " + title;
+    img := Image {
+        source: root.texture;
+        width: parent.width;
+        height: parent.height;
+        image-fit: fill;
+        accessible-role: none;
+    }
+    ContextMenuArea {
+        Menu {
+            MenuItem { title: "Coller"; enabled: false; }
+            MenuItem { title: "Insérer une page"; enabled: false; }
+            MenuSeparator { }
+            MenuItem { title: "Effacer la page"; activated => { Editor.clear-page(pane); } }
+        }
+        ta := TouchArea {
+            mouse-cursor: tool-kind == "text" ? MouseCursor.text : tool-kind == "hand" ? MouseCursor.grab : MouseCursor.crosshair;
+            pointer-event(e) => {
+                if (e.button != PointerEventButton.left && e.button != PointerEventButton.other) { return; }
+                if (e.kind == PointerEventKind.down) {
+                    if (tool-kind == "text") {
+                        Editor.add-text-box(pane, self.mouse-x, self.mouse-y);
+                    } else {
+                        Editor.pointer(pane, 0, self.mouse-x, self.mouse-y);
+                    }
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    Editor.pointer(pane, 2, self.mouse-x, self.mouse-y);
+                }
+            }
+            moved => { Editor.pointer(pane, 1, self.mouse-x, self.mouse-y); }
+        }
+    }
+    for tb[i] in Editor.text-boxes: Rectangle {
+        visible: tb.pane == root.pane;
+        x: tb.x;
+        y: tb.y;
+        width: tb.w;
+        height: max(32px, ti.preferred-height + 10px);
+        border-radius: 4px;
+        border-width: ti.has-focus ? 2px : 1px;
+        border-color: ti.has-focus ? Theme.accent : Theme.border;
+        background: ti.has-focus ? Theme.surface.with-alpha(0.6) : transparent;
+        ti := TextInput {
+            x: 5px;
+            y: 5px;
+            width: parent.width - 10px;
+            text: tb.text;
+            wrap: word-wrap;
+            single-line: false;
+            font-size: 17px;
+            color: Theme.text;
+            selection-background-color: Theme.accent-soft;
+            accessible-label: "Zone de texte " + (i + 1);
+            edited => { Editor.text-edited(i, self.text); }
+        }
+        // New (empty, last) boxes take the keyboard focus one tick after creation.
+        Timer {
+            interval: 16ms;
+            running: i == Editor.text-boxes.length - 1 && tb.text == "" && !ti.has-focus;
+            triggered => { ti.focus(); self.running = false; }
+        }
+    }
+    if show-title: Rectangle {
+        x: 8px;
+        y: 8px;
+        width: tt.preferred-width + 16px;
+        height: 24px;
+        border-radius: 12px;
+        background: Theme.surface.with-alpha(0.85);
+        tt := Text { text: title; font-size: Theme.font-s; color: Theme.text-dim; }
+    }
+}
+
+// ---------------------------------------------------------------- customise sheet
+
+export component CustomiseList inherits Rectangle {
+    property <length> row-h: 44px;
+    property <int> drag-index: -1;
+    property <length> drag-dy;
+    property <int> target: drag-index < 0 ? -1 : clamp(round((drag-index * row-h + drag-dy) / row-h), 0, Editor.visible-tool-count - 1);
+    property <int> hidden-count: Editor.tools.length - Editor.visible-tool-count;
+    height: Editor.visible-tool-count * row-h + (hidden-count > 0 ? 34px + hidden-count * row-h : 0px);
+    accessible-role: list;
+    accessible-label: "Outils de la boîte à outils";
+    if drag-index >= 0: Rectangle {
+        y: (target > drag-index ? target + 1 : target) * row-h - 1px;
+        height: 2px;
+        background: Theme.accent;
+    }
+    if hidden-count > 0: Text {
+        y: Editor.visible-tool-count * row-h + 8px;
+        text: "OUTILS MASQUÉS";
+        font-size: Theme.font-s;
+        font-weight: 700;
+        color: Theme.text-dim;
+    }
+    for t[i] in Editor.tools: Rectangle {
+        property <bool> dragged: drag-index == i;
+        x: 0px;
+        y: t.hidden ? Editor.visible-tool-count * row-h + 34px + (i - Editor.visible-tool-count) * row-h : i * row-h + (dragged ? drag-dy : 0px);
+        width: parent.width;
+        height: row-h - 4px;
+        border-radius: Theme.radius-s;
+        background: dragged ? Theme.surface : Theme.surface-2;
+        drop-shadow-blur: dragged ? 12px : 0px;
+        drop-shadow-color: Theme.shadow;
+        z: dragged ? 10 : 0;
+        accessible-role: list-item;
+        accessible-label: t.label + (t.hidden ? " (masqué)" : "");
+        HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            spacing: 10px;
+            Rectangle {
+                width: 24px;
+                opacity: t.hidden ? 0.3 : 1.0;
+                accessible-role: button;
+                accessible-label: "Déplacer " + t.label + " (flèches haut/bas)";
+                accessible-action-increment => { if (i + 1 < Editor.visible-tool-count) { Editor.move-tool(i, i + 1); } }
+                accessible-action-decrement => { if (i > 0) { Editor.move-tool(i, i - 1); } }
+                Image { source: Icons.grip; width: 16px; colorize: Theme.text-dim; }
+                TouchArea {
+                    enabled: !t.hidden;
+                    mouse-cursor: grab;
+                    pointer-event(e) => {
+                        if (e.kind == PointerEventKind.down) { drag-index = i; drag-dy = 0px; }
+                        if (e.kind == PointerEventKind.up) {
+                            if (target >= 0 && target != i) { Editor.move-tool(i, target); }
+                            drag-index = -1;
+                            drag-dy = 0px;
+                        }
+                        if (e.kind == PointerEventKind.cancel) { drag-index = -1; drag-dy = 0px; }
+                    }
+                    moved => { drag-dy = self.mouse-y - self.pressed-y; }
+                }
+            }
+            Image { source: t.icon; width: 18px; colorize: t.kind == "pen" || t.kind == "pencil" || t.kind == "highlighter" ? t.color : Theme.text; }
+            Text { text: t.label; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+            if !t.hidden && (t.kind == "pen" || t.kind == "pencil" || t.kind == "highlighter" || t.kind == "eraser"): IconButton {
+                icon: Icons.copy;
+                label: "Dupliquer " + t.label;
+                size: 32px;
+                y: 4px;
+                clicked => { Editor.duplicate-tool(i); }
+            }
+            IconButton {
+                icon: t.hidden ? Icons.plus : Icons.eye-off;
+                label: t.hidden ? "Réafficher " + t.label : "Masquer " + t.label;
+                size: 32px;
+                y: 4px;
+                clicked => { Editor.set-tool-hidden(i, !t.hidden); }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- editor screen
+
+export component EditorScreen inherits Rectangle {
+    callback toggle-theme();
+    out property <length> pane-a-w: pane-a.width;
+    out property <length> pane-a-h: pane-a.height;
+    out property <length> pane-b-w: Editor.split ? pane-b.width : 0px;
+    out property <length> pane-b-h: Editor.split ? pane-b.height : 0px;
+    in property <bool> allow-split: true;
+    property <Tool> active: Editor.tools[Editor.active-tool];
+    // Toolbox placement: 0 = floating horizontal, 1 = docked left, 2 = docked right, 3 = docked bottom.
+    property <int> dock: 0;
+    property <length> tb-x: 220px;
+    property <length> tb-y: 8px;
+    property <bool> tb-dragging;
+    property <float> split-frac: 0.5;
+    property <length> pop-x;
+    property <length> pop-y;
+    background: Theme.bg;
+
+    function snap-toolbox() {
+        if (tb-x < 30px) {
+            dock = 1;
+        } else if (tb-x + toolbox.width > body.width - 30px) {
+            dock = 2;
+        } else if (tb-y + toolbox.height > body.height - 30px) {
+            dock = 3;
+        } else {
+            dock = 0;
+        }
+        if (dock == 1) { tb-x = 10px; tb-y = max(10px, (body.height - toolbox.height) / 2); }
+        if (dock == 2) { tb-x = body.width - toolbox.width - 10px; tb-y = max(10px, (body.height - toolbox.height) / 2); }
+        if (dock == 3) { tb-x = (body.width - toolbox.width) / 2; tb-y = body.height - toolbox.height - 10px; }
+        if (dock == 0) { tb-x = clamp(tb-x, 0px, body.width - toolbox.width); tb-y = clamp(tb-y, 0px, body.height - toolbox.height); }
+    }
+
+    VerticalLayout {
+        // Top bar
+        Rectangle {
+            height: 52px;
+            background: Theme.surface;
+            accessible-role: groupbox;
+            accessible-label: "Barre supérieure";
+            HorizontalLayout {
+                padding-left: 6px;
+                padding-right: 10px;
+                spacing: 4px;
+                IconButton {
+                    icon: Icons.back;
+                    label: "Retour à la bibliothèque";
+                    y: 9px;
+                    clicked => { Editor.back(); }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    title-in := TextInput {
+                        x: 6px;
+                        width: min(parent.width - 12px, 420px);
+                        text <=> Editor.title-a;
+                        font-size: 16px;
+                        font-weight: 700;
+                        color: Theme.text;
+                        single-line: true;
+                        vertical-alignment: center;
+                        accessible-label: "Titre de la note";
+                    }
+                }
+                IconButton { icon: Icons.undo; label: "Annuler"; enabled: Editor.can-undo; y: 9px; clicked => { Editor.undo(); } }
+                IconButton { icon: Icons.redo; label: "Rétablir"; enabled: Editor.can-redo; y: 9px; clicked => { Editor.redo(); } }
+                Rectangle { width: 9px; Separator { vertical: true; width: 1px; height: 24px; } }
+                if allow-split: IconButton { icon: Icons.split; label: "Vue partagée"; checked: Editor.split; y: 9px; clicked => { Editor.split = !Editor.split; } }
+                IconButton { icon: Theme.dark ? Icons.sun : Icons.moon; label: "Changer de thème"; y: 9px; clicked => { root.toggle-theme(); } }
+                IconButton { icon: Icons.sparkles; label: "Statistiques de rendu"; checked: Editor.show-stats; y: 9px; clicked => { Editor.show-stats = !Editor.show-stats; } }
+                IconButton { icon: Icons.share; label: "Partager"; y: 9px; clicked => { Dialogs.open = DialogKind.share; } }
+                Rectangle {
+                    width: rec-row.preferred-width + 8px;
+                    height: 34px;
+                    y: 9px;
+                    border-radius: 17px;
+                    background: Editor.recording ? Theme.danger.with-alpha(0.14) : rta.has-hover ? Theme.surface-2 : transparent;
+                    accessible-role: button;
+                    accessible-label: Editor.recording ? "Arrêter l'enregistrement" : "Enregistrer";
+                    accessible-checked: Editor.recording;
+                    accessible-action-default => { Editor.toggle-record(); }
+                    rec-row := HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 4px;
+                        spacing: 6px;
+                        Rectangle {
+                            width: 12px;
+                            height: 12px;
+                            y: 11px;
+                            border-radius: 6px;
+                            background: Theme.danger;
+                            // Continuous UI animation while recording (used by the frame-time measurement).
+                            opacity: Editor.recording ? 0.55 + 0.45 * sin(animation-tick() / 1000ms * 360deg) : 1.0;
+                        }
+                        Text {
+                            text: Editor.recording ? Editor.rec-time : "Enregistrer";
+                            color: Editor.recording ? Theme.danger : Theme.text;
+                            font-size: Theme.font-s;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                        }
+                    }
+                    rta := TouchArea { clicked => { Editor.toggle-record(); } }
+                }
+            }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
+        }
+        // Body
+        body := Rectangle {
+            vertical-stretch: 1;
+            pane-a := PagePane {
+                pane: 0;
+                x: 0px;
+                y: 0px;
+                height: body.height;
+                texture: Editor.page-a;
+                tool-kind: active.kind;
+                title: Editor.title-a;
+                show-title: Editor.split;
+                width: Editor.split ? (body.width - 8px) * split-frac : body.width;
+            }
+            if Editor.split: Rectangle {
+                x: pane-a.width;
+                y: 0px;
+                width: 8px;
+                height: body.height;
+                background: dta.has-hover || dta.pressed ? Theme.accent-soft : Theme.border;
+                accessible-role: slider;
+                accessible-label: "Séparateur de la vue partagée";
+                accessible-value: round(split-frac * 100) + " %";
+                accessible-action-increment => { split-frac = min(0.85, split-frac + 0.05); }
+                accessible-action-decrement => { split-frac = max(0.15, split-frac - 0.05); }
+                Rectangle { width: 3px; height: 36px; border-radius: 1.5px; background: Theme.text-dim; }
+                dta := TouchArea {
+                    mouse-cursor: col-resize;
+                    moved => {
+                        split-frac = clamp(split-frac + (self.mouse-x - self.pressed-x) / (body.width - 8px), 0.15, 0.85);
+                    }
+                }
+            }
+            pane-b := PagePane {
+                pane: 1;
+                visible: Editor.split;
+                x: pane-a.width + 8px;
+                y: 0px;
+                height: body.height;
+                texture: Editor.page-b;
+                tool-kind: active.kind;
+                title: Editor.title-b;
+                show-title: true;
+                width: Editor.split ? body.width - pane-a.width - 8px : 0px;
+            }
+            toolbox := Toolbox {
+                vertical: dock == 1 || dock == 2;
+                x: tb-x;
+                y: tb-y;
+                animate x, y { duration: tb-dragging ? 0ms : 180ms; easing: ease-out; }
+                drag-started => { tb-dragging = true; }
+                drag-by(dx, dy) => { tb-x += dx; tb-y += dy; }
+                drag-ended => { tb-dragging = false; root.snap-toolbox(); }
+                tool-clicked(i, x, y) => {
+                    if (Editor.active-tool == i && (Editor.tools[i].kind == "pen" || Editor.tools[i].kind == "pencil" || Editor.tools[i].kind == "highlighter")) {
+                        pop-x = clamp(x - 150px, 8px, root.width - 400px);
+                        pop-y = y + 46px > root.height - 330px ? max(8px, y - 330px) : y + 46px;
+                        if (dock == 1) { pop-x = x + 48px; pop-y = clamp(y - 100px, 8px, root.height - 330px); }
+                        if (dock == 2) { pop-x = x - 400px; pop-y = clamp(y - 100px, 8px, root.height - 330px); }
+                        pen-popup.show();
+                    }
+                    Editor.select-tool(i);
+                }
+            }
+            if Editor.show-stats && Editor.stats != "": Rectangle {
+                x: 10px;
+                y: parent.height - self.height - 10px;
+                width: st.preferred-width + 16px;
+                height: st.preferred-height + 10px;
+                border-radius: 6px;
+                background: #000000aa;
+                st := Text {
+                    text: Editor.stats;
+                    color: #e8fff8;
+                    font-size: 11px;
+                    font-family: "Menlo";
+                }
+            }
+        }
+    }
+    pen-popup := PopupWindow {
+        x: pop-x;
+        y: pop-y;
+        close-policy: close-on-click-outside;
+        PenPanel { tool: active; }
+    }
+}

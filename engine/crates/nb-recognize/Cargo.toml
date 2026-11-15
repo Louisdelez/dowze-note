@@ -1,0 +1,68 @@
+[package]
+name = "nb-recognize"
+description = "Encre : reconnaissance d'écriture en ligne (depuis les traits), OCR des PDF et images, maths manuscrites → LaTeX. Moteurs : Vision (Apple), Windows Ink, modèles ouverts (rten, Rust pur, wasm), emplacement commercial (MyScript)."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[features]
+default = []
+# Modèles ouverts ONNX exécutés par rten (Rust pur, wasm) : PaddleOCR PP-OCRv5 (OCR, repli
+# d'écriture ; Apache-2.0), Pix2Text MFR (maths ; MIT).
+onnx = ["dep:rten", "dep:rten-tensor"]
+# TrOCR (écriture, anglais) : RECHERCHE SEULEMENT (poids affinés sur IAM, non commercial).
+# Hors défaut ; en release, la construction exige ENCRE_ALLOW_RESEARCH_MODELS=1.
+trocr-research = ["onnx"]
+# OCR léger de repli par ocrs (Rust pur, wasm ; alphabet ASCII sans accents).
+ocrs = ["onnx", "dep:ocrs"]
+# Apple Vision (VNRecognizeTextRequest) sur macOS / iOS, via objc2. Sans effet ailleurs.
+vision = ["dep:objc2", "dep:objc2-foundation", "dep:objc2-vision", "dep:objc2-core-foundation"]
+# Windows Ink (InkAnalyzer / InkRecognizerContainer) via le crate `windows`. Sans effet ailleurs.
+windows-ink = ["dep:windows", "dep:windows-collections", "dep:windows-numerics"]
+# Générateur d'encre manuscrite de test (contours de polices → squelettes → traits) et bancs.
+synth = ["dep:skrifa", "dep:tiny-skia"]
+
+[dependencies]
+nb-model = { path = "../nb-model" }
+nb-ink = { path = "../nb-ink" }
+nb-search = { path = "../nb-search", default-features = false }
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true }
+png = { workspace = true }
+rten = { version = "0.28", optional = true, default-features = false, features = ["onnx_format"] }
+rten-tensor = { version = "0.28", optional = true }
+ocrs = { version = "0.14", optional = true, default-features = false, features = ["onnx"] }
+skrifa = { workspace = true, optional = true }
+tiny-skia = { workspace = true, optional = true }
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+objc2 = { version = "0.6", optional = true }
+objc2-foundation = { version = "0.3", optional = true, features = ["NSArray", "NSData", "NSDictionary", "NSError", "NSRange", "NSString", "NSValue"] }
+objc2-vision = { version = "0.3", optional = true, features = ["VNRequest", "VNRecognizeTextRequest", "VNRequestHandler", "VNObservation", "VNTypes", "objc2-core-foundation"] }
+objc2-core-foundation = { version = "0.3", optional = true, features = ["CFCGTypes"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", optional = true, features = ["Foundation", "Foundation_Collections", "Foundation_Numerics", "UI", "UI_Input_Inking", "UI_Input_Inking_Analysis"] }
+windows-collections = { version = "0.3", optional = true }
+windows-numerics = { version = "0.3", optional = true }
+
+[dev-dependencies]
+nb-model = { path = "../nb-model" }
+nb-plot = { path = "../nb-plot" }
+
+[[example]]
+name = "eval"
+required-features = ["synth"]
+
+[[example]]
+name = "page"
+required-features = ["synth"]
+
+[[example]]
+name = "rotation"
+required-features = ["synth", "onnx"]
+
+[[example]]
+name = "dump"
+required-features = ["synth"]

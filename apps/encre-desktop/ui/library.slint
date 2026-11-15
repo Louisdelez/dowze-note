@@ -1,0 +1,543 @@
+// Bibliothèque (docs/specs/ecrans/04-bibliotheque.md, 05-menu-note.md, 06-menu-dossier.md).
+import { Tr, Theme, Icons } from "theme.slint";
+import { IconButton, TextButton, Separator, SectionTitle, LineEdit } from "widgets.slint";
+import { Lib, Ui, SideRow, NoteCard, SnipPart, Ai } from "state.slint";
+import { ChatPanel } from "learn.slint";
+import { MenuRow } from "editor.slint";
+import { Cal, UpcomingBlock } from "calendar.slint";
+
+component SideRowView inherits Rectangle {
+    in property <SideRow> item;
+    property <bool> is-folder: item.kind >= 2;
+    height: item.kind == 1 ? 30px : item.kind == 4 ? 30px : 34px;
+    border-radius: Theme.radius-s;
+    background: drop.has-drag ? Theme.accent-soft : item.selected ? Theme.accent-soft : ta.has-hover ? Theme.surface-2 : transparent;
+    border-width: drop.has-drag ? 2px : 0px;
+    border-color: Theme.accent;
+    accessible-role: list-item;
+    accessible-label: item.kind == 4 ? Tr.t1("desktop-library-separateur", item.title) : item.kind >= 2 ? Tr.t2("desktop-library-dossier-notes", item.title, item.count) : item.title;
+    accessible-item-selected: item.selected;
+    accessible-expandable: item.has-children;
+    accessible-expanded: item.expanded;
+    accessible-action-default => { Lib.select-row(item.id); }
+    HorizontalLayout {
+        padding-left: 8px + item.depth * 14px;
+        padding-right: 6px;
+        spacing: 6px;
+        Rectangle {
+            width: 14px;
+            if item.has-children: Image {
+                source: item.expanded ? Icons.chevron-down : Icons.chevron-right;
+                width: 12px;
+                colorize: Theme.text-dim;
+                TouchArea { clicked => { Lib.toggle-row(item.id); } }
+            }
+        }
+        if item.kind == 0: Image {
+            source: item.id == "all" ? Icons.files : item.id == "recents" ? Icons.clock : item.id == "favorites" ? Icons.star : item.id == "trash" ? Icons.trash : item.id == "shared" ? Icons.shared : Icons.inbox;
+            width: 16px;
+            colorize: item.selected ? Theme.accent : Theme.text-dim;
+        }
+        if is-folder && item.emoji == "" && item.kind != 4: Rectangle {
+            width: 10px;
+            height: 10px;
+            y: (parent.height - self.height) / 2;
+            border-radius: item.kind == 3 ? 5px : 2px;
+            background: item.has-color ? item.color : Theme.text-dim;
+        }
+        if item.emoji != "": Text { text: item.emoji; vertical-alignment: center; }
+        if !item.renaming: Text {
+            text: item.kind == 4 || item.kind == 1 ? item.title.to-uppercase() : item.title;
+            color: item.kind == 4 || item.kind == 1 ? Theme.text-dim : Theme.text;
+            font-size: item.kind == 4 || item.kind == 1 ? Theme.font-s : Theme.font-m;
+            font-weight: item.kind == 4 || item.kind == 1 ? 700 : 400;
+            letter-spacing: item.kind == 4 || item.kind == 1 ? 0.6px : 0px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        if item.renaming: rename := LineEdit {
+            horizontal-stretch: 1;
+            text: item.title;
+            accessible-label: Tr.t("web-library-nom-dossier");
+            init => { self.focus(); self.select-all(); }
+            accepted(t) => { Lib.rename-folder(item.id, t); }
+        }
+        if (item.kind == 0 || item.selected) && item.count > 0 && !item.renaming: Text {
+            text: item.count;
+            color: Theme.text-dim;
+            font-size: Theme.font-s;
+            vertical-alignment: center;
+        }
+        if item.kind == 1: IconButton {
+            icon: Icons.folder-plus;
+            label: Tr.t("ios-library-nouveau-dossier");
+            size: 26px;
+            icon-size: 15px;
+            y: 2px;
+            clicked => { Lib.new-folder("", 2); }
+        }
+    }
+    ContextMenuArea {
+        enabled: is-folder && !item.renaming;
+        Menu {
+            MenuItem { title: Tr.t("ios-common-renommer"); activated => { Lib.begin-rename(item.id); } }
+            MenuItem { title: Tr.t("desktop-library-modifier-dossier"); activated => { Lib.edit-folder(item.id); } }
+            MenuItem { title: Tr.t("desktop-library-inserer-dossier"); enabled: item.depth < 5; activated => { Lib.new-folder(item.id, 2); } }
+            MenuItem { title: Tr.t("desktop-library-inserer-sujet"); enabled: item.depth < 5; activated => { Lib.new-folder(item.id, 3); } }
+            MenuSeparator { }
+            MenuItem { title: Tr.t("ios-library-supprimer"); activated => { Lib.delete-folder(item.id); } }
+        }
+        drag := DragArea {
+            enabled: is-folder && !item.renaming;
+            allow-move: true;
+            data: Lib.note-transfer("folder:" + item.id);
+            ta := TouchArea {
+                enabled: item.kind != 1 && !item.renaming;
+                mouse-cursor: pointer;
+                clicked => { Lib.select-row(item.id); }
+                double-clicked => { if (is-folder) { Lib.begin-rename(item.id); } }
+            }
+        }
+    }
+    drop := DropArea {
+        enabled: is-folder || item.id == "unfiled";
+        can-drop(ev) => { return DragAction.move; }
+        dropped(ev) => {
+            if (is-folder) {
+                // Tiers supérieur = avant, central = dedans, inférieur = après.
+                Lib.drop-folder(Lib.transfer-id(ev.data), item.id, ev.position.y < self.height / 3 ? 0 : ev.position.y > self.height * 2 / 3 ? 2 : 1);
+            } else {
+                Lib.drop-note(Lib.transfer-id(ev.data), "");
+            }
+            return DragAction.move;
+        }
+    }
+}
+
+component Sidebar inherits Rectangle {
+    background: Theme.sidebar;
+    accessible-role: navigation;
+    accessible-label: Tr.t("desktop-library-barre-laterale-bibliotheque");
+    VerticalLayout {
+        padding: 10px;
+        spacing: 2px;
+        HorizontalLayout {
+            height: 44px;
+            spacing: 4px;
+            Text {
+                text: Tr.t("web-library-encre");
+                font-size: 20px;
+                font-weight: 800;
+                color: Theme.accent;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            IconButton {
+                icon: Ui.dark ? Icons.sun : Icons.moon;
+                label: Ui.dark ? Tr.t("web-library-theme-clair") : Tr.t("web-library-theme-sombre");
+                y: 5px;
+                clicked => { Ui.set-theme(!Ui.dark); }
+            }
+            IconButton {
+                icon: Icons.settings;
+                label: Tr.t("settings-title");
+                y: 5px;
+                clicked => { Ui.open-settings(); }
+            }
+        }
+        Flickable {
+            vertical-stretch: 1;
+            content-height: col.preferred-height;
+            col := VerticalLayout {
+                alignment: start;
+                spacing: 2px;
+                for r in Lib.rows: SideRowView { item: r; }
+            }
+        }
+    }
+}
+
+// Extrait de recherche : morceaux surlignés (termes trouvés) en sarcelle et gras.
+component SnippetLine inherits Rectangle {
+    in property <[SnipPart]> parts;
+    in property <string> source;
+    in property <TextHorizontalAlignment> align: left;
+    height: 18px;
+    clip: true;
+    accessible-role: text;
+    accessible-label: source;
+    HorizontalLayout {
+        alignment: align == TextHorizontalAlignment.center ? center : start;
+        spacing: 0px;
+        if source != "": Text { text: source + " · "; font-size: Theme.font-s; color: Theme.text-dim; font-weight: 600; }
+        for p in parts: Text {
+            text: p.text;
+            font-size: Theme.font-s;
+            color: p.hl ? Theme.accent : Theme.text-dim;
+            font-weight: p.hl ? 700 : 400;
+        }
+    }
+}
+
+component Card inherits Rectangle {
+    in property <NoteCard> card;
+    in property <bool> list-mode;
+    border-radius: Theme.radius;
+    background: card.selected ? Theme.accent-soft : ta.has-hover ? Theme.surface-2 : transparent;
+    border-width: card.selected ? 2px : 0px;
+    border-color: Theme.accent;
+    opacity: drag.dragging ? 0.45 : 1.0;
+    accessible-role: list-item;
+    accessible-label: Tr.t2("desktop-library-note", card.title, card.date) + (card.favorite ? Tr.t("desktop-library-favorite") : "");
+    accessible-item-selected: card.selected;
+    accessible-action-default => { Lib.open-note(card.id); }
+    if !list-mode: VerticalLayout {
+        padding: 8px;
+        spacing: 4px;
+        Rectangle {
+            vertical-stretch: 1;
+            border-radius: 8px;
+            background: #fdfcf8;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-blur: 6px;
+            drop-shadow-color: Theme.shadow;
+            drop-shadow-offset-y: 2px;
+            clip: true;
+            if card.has-thumb: Image { source: card.thumb; width: parent.width; height: parent.height; image-fit: cover; image-rendering: smooth; }
+            if !card.has-thumb: Image { source: Icons.note; width: 32px; colorize: #c9c4b8; }
+            if card.favorite: Image { source: Icons.star; x: parent.width - 22px; y: 6px; width: 16px; colorize: #e0a21b; }
+            if Lib.select-mode: Image { source: card.selected ? Icons.check-square : Icons.square; x: 6px; y: 6px; width: 18px; colorize: Theme.accent; }
+        }
+        Text { text: card.title; color: Theme.text; font-size: Theme.font-m; font-weight: 600; horizontal-alignment: center; overflow: elide; min-height: 22px; vertical-alignment: center; }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 4px;
+            if card.has-folder-color: Rectangle { width: 8px; height: 8px; y: 4px; border-radius: 4px; background: card.folder-color; }
+            Text {
+                text: card.days-left >= 0 ? Tr.t1("desktop-library-supprimee-j-restants", card.days-left) : card.folder + " · " + card.date;
+                color: Theme.text-dim;
+                font-size: Theme.font-s;
+                overflow: elide;
+            }
+        }
+        if card.snippet.length > 0: SnippetLine { parts: card.snippet; align: center; }
+    }
+    if list-mode: HorizontalLayout {
+        padding: 6px;
+        padding-left: 10px;
+        spacing: 12px;
+        if Lib.select-mode: Image { source: card.selected ? Icons.check-square : Icons.square; width: 18px; colorize: Theme.accent; }
+        Rectangle {
+            width: 36px;
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: #fdfcf8;
+            clip: true;
+            if card.has-thumb: Image { source: card.thumb; width: parent.width; height: parent.height; image-fit: cover; }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text { text: card.title; color: Theme.text; font-size: Theme.font-m; font-weight: 600; overflow: elide; min-height: 22px; vertical-alignment: center; }
+            Text { text: card.folder + " · " + card.date; color: Theme.text-dim; font-size: Theme.font-s; }
+            if card.snippet.length > 0: SnippetLine { parts: card.snippet; source: card.snippet-source; }
+        }
+        if card.favorite: Image { source: Icons.star; width: 16px; colorize: #e0a21b; }
+        Text { text: card.pages > 1 ? Tr.t1("desktop-library-pages", card.pages) : Tr.t1("desktop-library-page", card.pages); color: Theme.text-dim; font-size: Theme.font-s; vertical-alignment: center; }
+    }
+    ContextMenuArea {
+        Menu {
+            MenuItem { title: Lib.is-trash ? Tr.t("ios-library-recuperer") : Tr.t("ios-library-ouvrir"); activated => { if (Lib.is-trash) { Lib.restore(card.id); } else { Lib.open-note(card.id); } } }
+            MenuItem { title: Tr.t("ios-common-ouvrir-nouvelle-fenetre"); enabled: !Lib.is-trash; activated => { Lib.open-note-window(card.id); } }
+            MenuSeparator { }
+            MenuItem { title: Tr.t("ios-common-renommer-2"); enabled: !Lib.is-trash; activated => { Lib.rename-note(card.id); } }
+            MenuItem { title: Tr.t("ios-common-dupliquer"); enabled: !Lib.is-trash; activated => { Lib.duplicate(card.id); } }
+            MenuItem { title: card.favorite ? Tr.t("web-library-retirer-favoris") : Tr.t("web-library-ajouter-favoris"); enabled: !Lib.is-trash; activated => { Lib.favorite(card.id); } }
+            MenuItem { title: Tr.t("desktop-library-deplacer-vers"); enabled: !Lib.is-trash; activated => { Lib.move(card.id); } }
+            MenuItem { title: Tr.t("desktop-library-exporter"); enabled: !Lib.is-trash; activated => { Lib.export(card.id); } }
+            MenuSeparator { }
+            MenuItem { title: Lib.is-trash ? Tr.t("ios-library-supprimer-definitivement-2") : Tr.t("ios-library-supprimer"); activated => { if (Lib.is-trash) { Lib.purge(card.id); } else { Lib.delete(card.id); } } }
+        }
+        drag := DragArea {
+            enabled: !Lib.is-trash;
+            allow-move: true;
+            data: Lib.note-transfer(card.id);
+            drag-image: card.thumb;
+            ta := TouchArea {
+                mouse-cursor: pointer;
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left) {
+                        Lib.card-clicked(card.id, e.modifiers.meta || e.modifiers.control || e.modifiers.shift);
+                    }
+                }
+                double-clicked => { if (!Lib.select-mode && !Lib.is-trash) { Lib.open-note(card.id); } }
+            }
+        }
+    }
+    // Menu au survol : bouton « ⋯ » après 400 ms de survol (le clic droit reste disponible).
+    property <bool> menu-hover;
+    property <bool> hovered: ta.has-hover || menu-hover;
+    property <bool> hover-ready;
+    changed hovered => { if (!hovered) { hover-ready = false; } }
+    Timer {
+        interval: 400ms;
+        running: root.hovered && !root.hover-ready && !Lib.select-mode;
+        triggered => { root.hover-ready = true; }
+    }
+    if root.hover-ready: Rectangle {
+        x: list-mode ? parent.width - 40px : parent.width - 42px;
+        y: list-mode ? (parent.height - 28px) / 2 : 14px;
+        width: 28px;
+        height: 28px;
+        border-radius: 14px;
+        background: mta.has-hover ? Theme.surface-2 : Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-blur: 6px;
+        drop-shadow-color: Theme.shadow;
+        accessible-role: button;
+        accessible-label: Tr.t1("desktop-library-menu-note", card.title);
+        accessible-action-default => { note-pop.show(); }
+        Image { source: Icons.more; width: 16px; colorize: Theme.text; }
+        mta := TouchArea { mouse-cursor: pointer; clicked => { note-pop.show(); } changed has-hover => { root.menu-hover = self.has-hover; } }
+    }
+    note-pop := PopupWindow {
+        x: list-mode ? parent.width - 250px : parent.width - 42px;
+        y: list-mode ? parent.height - 4px : 44px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.surface;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-blur: 18px;
+            drop-shadow-color: Theme.shadow;
+            VerticalLayout {
+                padding: 6px;
+                MenuRow { text: Lib.is-trash ? Tr.t("ios-library-recuperer") : Tr.t("ios-library-ouvrir"); clicked => { note-pop.close(); if (Lib.is-trash) { Lib.restore(card.id); } else { Lib.open-note(card.id); } } }
+                if !Lib.is-trash: MenuRow { text: Tr.t("ios-common-ouvrir-nouvelle-fenetre"); clicked => { note-pop.close(); Lib.open-note-window(card.id); } }
+                if !Lib.is-trash: MenuRow { text: Tr.t("ios-common-renommer-2"); clicked => { note-pop.close(); Lib.rename-note(card.id); } }
+                if !Lib.is-trash: MenuRow { text: Tr.t("ios-common-dupliquer"); clicked => { note-pop.close(); Lib.duplicate(card.id); } }
+                if !Lib.is-trash: MenuRow { text: card.favorite ? Tr.t("web-library-retirer-favoris") : Tr.t("web-library-ajouter-favoris"); clicked => { note-pop.close(); Lib.favorite(card.id); } }
+                if !Lib.is-trash: MenuRow { text: Tr.t("desktop-library-deplacer-vers"); clicked => { note-pop.close(); Lib.move(card.id); } }
+                if !Lib.is-trash: MenuRow { text: Tr.t("desktop-library-exporter"); clicked => { note-pop.close(); Lib.export(card.id); } }
+                MenuRow { text: Lib.is-trash ? Tr.t("ios-library-supprimer-definitivement-2") : Tr.t("ios-library-supprimer"); clicked => { note-pop.close(); if (Lib.is-trash) { Lib.purge(card.id); } else { Lib.delete(card.id); } } }
+            }
+        }
+    }
+}
+
+export component LibraryScreen inherits Rectangle {
+    background: Theme.bg;
+    property <bool> show-recents: search.has-focus && Lib.query == "" && Lib.recent-searches.length > 0;
+    HorizontalLayout {
+        Sidebar { width: 260px; }
+        Separator { vertical: true; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            accessible-role: main;
+            HorizontalLayout {
+                height: 64px;
+                padding-left: 24px;
+                padding-right: 16px;
+                spacing: 8px;
+                Text {
+                    text: Lib.title;
+                    font-size: 22px;
+                    font-weight: 700;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                search := LineEdit {
+                    width: 220px;
+                    y: 14px;
+                    placeholder-text: Tr.t("ios-features-rechercher");
+                    accessible-label: Tr.t("web-library-rechercher-notes-dossiers");
+                    text: Lib.query;
+                    edited(t) => { Lib.search(t); }
+                    accepted => { Lib.search-commit(); }
+                    key-pressed(e) => {
+                        if (e.text == Key.Escape) { Lib.search-close(); return accept; }
+                        return reject;
+                    }
+                }
+                IconButton { icon: Lib.grid ? Icons.list : Icons.grid; label: Lib.grid ? Tr.t("web-library-afficher-liste") : Tr.t("web-library-afficher-grille"); y: 15px; clicked => { Lib.set-grid(!Lib.grid); } }
+                sort-btn := IconButton { icon: Icons.sort; label: Tr.t("ios-library-trier-par"); y: 15px; clicked => { sort-menu.show(); } }
+                IconButton { icon: Icons.check-square; label: Lib.select-mode ? Tr.t("desktop-library-terminer-selection") : Tr.t("web-library-selectionner-notes"); checked: Lib.select-mode; y: 15px; clicked => { Lib.set-select-mode(!Lib.select-mode); } }
+                IconButton { icon: Icons.chat; label: Tr.t("desktop-library-discuter-avec-toute-bibliotheque"); tooltip: Ai.enabled ? Tr.t("desktop-learn-discuter-avec-notes") : Tr.t("desktop-editor-discussion-serveur-non-configure"); checked: Ai.chat-open; y: 15px; clicked => { Ai.toggle-chat(); } }
+                IconButton { icon: Icons.mic; label: Tr.t("desktop-library-nouvelle-note-avec-enregistrement"); tint: Theme.danger; y: 15px; clicked => { Lib.record-note(); } }
+                TextButton {
+                    text: Tr.t("desktop-library-nouveau");
+                    primary: true;
+                    has-icon: true;
+                    icon: Icons.plus;
+                    y: 15px;
+                    clicked => { Lib.new-note(); }
+                    ContextMenuArea {
+                        Menu {
+                            MenuItem { title: Tr.t("ios-library-nouvelle-note"); activated => { Lib.new-note(); } }
+                            MenuItem { title: Tr.t("web-library-nouveau-tableau-blanc"); activated => { Lib.new-whiteboard(); } }
+                            MenuItem { title: Tr.t("desktop-library-nouvelle-note-depuis-modele"); activated => { Ui.action("template-new-note"); } }
+                            MenuItem { title: Tr.t("ios-library-importer"); activated => { Lib.import(); } }
+                        }
+                    }
+                }
+                IconButton { icon: Icons.import; label: Tr.t("desktop-library-importer-fichier"); y: 15px; clicked => { Lib.import(); } }
+            }
+            if Lib.is-trash && Lib.cards.length > 0: HorizontalLayout {
+                padding-left: 24px;
+                padding-right: 16px;
+                height: 40px;
+                spacing: 8px;
+                Text { text: Tr.t("desktop-library-notes-sont-supprimees-definitivement-apres"); color: Theme.text-dim; vertical-alignment: center; horizontal-stretch: 1; }
+                TextButton { text: Tr.t("desktop-library-vider-corbeille"); danger: true; clicked => { Lib.empty-trash(); } }
+            }
+            if Lib.folder-results.length > 0: VerticalLayout {
+                padding-left: 24px;
+                padding-right: 24px;
+                SectionTitle { text: Tr.t("desktop-library-dossiers"); }
+                for r in Lib.folder-results: SideRowView { item: r; }
+            }
+            // Bloc « À venir » (calendrier, écran 49 §6) : collection « Toutes les notes ».
+            if Cal.enabled && Cal.show-home: HorizontalLayout {
+                padding-left: 24px;
+                padding-right: 24px;
+                padding-top: 4px;
+                UpcomingBlock { }
+            }
+            area := Flickable {
+                vertical-stretch: 1;
+                property <length> pad: 20px;
+                property <length> cell-w: Lib.grid ? 184px : self.width - 2 * pad;
+                property <bool> snips: Lib.query != "";
+                property <length> cell-h: Lib.grid ? (snips ? 262px : 240px) : (snips ? 78px : 58px);
+                property <int> cols: Lib.grid ? max(1, floor((self.width - 2 * pad) / cell-w)) : 1;
+                content-height: ceil(Lib.cards.length / cols) * cell-h + 2 * pad + 60px;
+                accessible-role: list;
+                accessible-label: Tr.t("plan-name-notes");
+                for n[i] in Lib.cards: Card {
+                    card: n;
+                    list-mode: !Lib.grid;
+                    x: pad + mod(i, cols) * cell-w;
+                    y: pad + floor(i / cols) * cell-h;
+                    width: cell-w - 8px;
+                    height: cell-h - 8px;
+                }
+                if Lib.cards.length == 0: VerticalLayout {
+                    y: 80px;
+                    width: parent.width;
+                    spacing: 12px;
+                    alignment: start;
+                    Image { source: Lib.is-trash ? Icons.trash : Icons.note; height: 48px; colorize: Theme.text-dim.with-alpha(0.5); }
+                    Text { text: Lib.empty-text; color: Theme.text-dim; font-size: Theme.font-l; horizontal-alignment: center; }
+                }
+            }
+            if Lib.select-mode: Rectangle {
+                height: 56px;
+                background: Theme.surface;
+                Rectangle { y: 0; height: 1px; background: Theme.border; }
+                HorizontalLayout {
+                    padding-left: 24px;
+                    padding-right: 16px;
+                    spacing: 8px;
+                    alignment: start;
+                    Text {
+                        text: Lib.selected-count == 0 ? Tr.t("desktop-library-aucune-note-selectionnee") : Lib.selected-count == 1 ? Tr.t("web-library-1-note-selectionnee") : Tr.t1("desktop-library-notes-selectionnees", Lib.selected-count);
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        width: 220px;
+                    }
+                    TextButton { y: 11px; text: Tr.t("ios-shortcut-tout-selectionner"); clicked => { Lib.select-all(); } }
+                    TextButton { y: 11px; text: Tr.t("desktop-library-tout-deselectionner"); clicked => { Lib.deselect-all(); } }
+                    Rectangle { width: 24px; }
+                    if !Lib.is-trash: TextButton { y: 11px; text: Tr.t("ios-common-dupliquer"); clicked => { Lib.duplicate(""); } }
+                    if !Lib.is-trash: TextButton { y: 11px; text: Tr.t("web-library-favori"); clicked => { Lib.favorite(""); } }
+                    if !Lib.is-trash: TextButton { y: 11px; text: Tr.t("web-library-deplacer-2"); clicked => { Lib.move(""); } }
+                    if !Lib.is-trash: TextButton { y: 11px; text: Tr.t("desktop-library-exporter"); clicked => { Lib.export(""); } }
+                    if Lib.is-trash: TextButton { y: 11px; text: Tr.t("ios-library-recuperer"); clicked => { Lib.restore(""); } }
+                    TextButton { y: 11px; text: Tr.t("account-delete-confirm"); danger: true; clicked => { if (Lib.is-trash) { Lib.purge(""); } else { Lib.delete(""); } } }
+                }
+            }
+        }
+        // Discussion sur toute la bibliothèque (écran 25).
+        if Ai.chat-open: ChatPanel { width: 380px; in-library: true; }
+    }
+    // Recherches récentes (5 au plus).
+    if show-recents: Rectangle {
+        x: search.absolute-position.x - root.absolute-position.x;
+        y: 56px;
+        width: 240px;
+        height: rec-col.preferred-height;
+        background: Theme.surface;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-blur: 14px;
+        drop-shadow-color: Theme.shadow;
+        rec-col := VerticalLayout {
+            padding: 6px;
+            Text { text: Tr.t("web-library-recherches-recentes"); font-size: Theme.font-s; color: Theme.text-dim; }
+            for q in Lib.recent-searches: Rectangle {
+                height: 30px;
+                border-radius: Theme.radius-s;
+                background: rta.has-hover ? Theme.surface-2 : transparent;
+                HorizontalLayout {
+                    padding-left: 8px;
+                    Image { source: Icons.clock; width: 14px; colorize: Theme.text-dim; }
+                    Text { text: "  " + q; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                    IconButton { icon: Icons.close; label: Tr.t1("desktop-calendar-retirer", q); size: 26px; icon-size: 12px; clicked => { Lib.remove-recent(q); } }
+                }
+                rta := TouchArea { clicked => { Lib.pick-recent(q); } }
+            }
+        }
+    }
+    sort-menu := PopupWindow {
+        x: root.width - 380px;
+        y: 56px;
+        width: 240px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.surface;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: Theme.shadow;
+        }
+        VerticalLayout {
+            padding: 6px;
+            Text { text: Tr.t("ios-library-trier-par"); font-size: Theme.font-s; color: Theme.text-dim; }
+            for item[i] in [Tr.t("web-dialogs-nom"), Tr.t("ios-library-date-modification"), Tr.t("ios-library-date-creation")]: Rectangle {
+                height: 32px;
+                border-radius: Theme.radius-s;
+                background: ita.has-hover ? Theme.surface-2 : transparent;
+                accessible-role: radio-button;
+                accessible-label: Tr.t1("desktop-library-trier", item);
+                accessible-checked: Lib.sort-key == i;
+                HorizontalLayout {
+                    padding-left: 10px;
+                    spacing: 8px;
+                    Image { source: Icons.check; width: 14px; colorize: Lib.sort-key == i ? Theme.accent : transparent; }
+                    Text { text: item; color: Theme.text; vertical-alignment: center; }
+                }
+                ita := TouchArea { clicked => { Lib.set-sort(i, Lib.sort-asc); sort-menu.close(); } }
+            }
+            Separator { }
+            Rectangle {
+                height: 32px;
+                border-radius: Theme.radius-s;
+                background: dta.has-hover ? Theme.surface-2 : transparent;
+                HorizontalLayout {
+                    padding-left: 32px;
+                    Text { text: Lib.sort-asc ? Tr.t("desktop-library-ordre-croissant") : Tr.t("desktop-library-ordre-decroissant"); color: Theme.text; vertical-alignment: center; }
+                }
+                dta := TouchArea { clicked => { Lib.set-sort(Lib.sort-key, !Lib.sort-asc); } }
+            }
+        }
+    }
+}

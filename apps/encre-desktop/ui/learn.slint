@@ -1,0 +1,560 @@
+// Panneaux IA (écrans 24 Étude, 25 Discussion, 28 Compléter mes notes) : la logique est dans
+// nb-app (`learn`) ; ces composants présentent le modèle de vue `Ai` et relaient les actions.
+import { Tr, Theme, Icons } from "theme.slint";
+import { IconButton, TextButton, Separator, SectionTitle, LineEdit } from "widgets.slint";
+import { Ai, AiJob, AiMsg, AiTool, Eng } from "state.slint";
+import { Bill } from "billing.slint";
+
+// Carte d'erreur (titre, explication, réessayer, offre supérieure).
+component AiError inherits Rectangle {
+    in property <string> title;
+    in property <string> detail;
+    in property <bool> retry;
+    in property <bool> upgrade;
+    in property <string> retry-text: Tr.t("ios-common-reessayer");
+    callback retried();
+    border-radius: Theme.radius-s;
+    background: Theme.danger.with-alpha(0.08);
+    border-width: 1px;
+    border-color: Theme.danger.with-alpha(0.35);
+    height: ecol.preferred-height;
+    accessible-role: groupbox;
+    accessible-label: title;
+    ecol := VerticalLayout {
+        padding: 10px;
+        spacing: 6px;
+        Text { text: root.title; color: Theme.danger; font-weight: 700; wrap: word-wrap; min-height: 20px; }
+        if root.detail != "": Text { text: root.detail; color: Theme.text; wrap: word-wrap; font-size: Theme.font-s; }
+        if root.upgrade: HorizontalLayout {
+            spacing: 8px;
+            Text { text: Tr.t("desktop-learn-passez-offre-superieure-continuer"); color: Theme.text-dim; wrap: word-wrap; font-size: Theme.font-s; horizontal-stretch: 1; vertical-alignment: center; }
+            if Bill.server: TextButton { text: Tr.t("ios-billing-voir-offres"); clicked => { Bill.act("upgrade", ""); } }
+        }
+        if root.retry: HorizontalLayout { alignment: start; TextButton { text: root.retry-text; clicked => { root.retried(); } } }
+    }
+}
+
+// Ligne d'état d'une génération (roue + libellé + texte reçu en flux).
+component Progress inherits VerticalLayout {
+    in property <string> status;
+    in property <string> partial;
+    callback cancelled();
+    spacing: 6px;
+    HorizontalLayout {
+        spacing: 8px;
+        Rectangle {
+            width: 14px;
+            height: 14px;
+            y: 3px;
+            border-radius: 7px;
+            border-width: 2px;
+            border-color: Theme.accent;
+            Rectangle { x: 5px; y: -1px; width: 4px; height: 4px; border-radius: 2px; background: Theme.surface; }
+        }
+        Text { text: root.status; color: Theme.text-dim; font-size: Theme.font-s; horizontal-stretch: 1; vertical-alignment: center; min-height: 20px; }
+        TextButton { text: Tr.t("common-cancel"); clicked => { root.cancelled(); } }
+    }
+    if root.partial != "": Text { text: root.partial + " …"; color: Theme.text; wrap: word-wrap; font-size: Theme.font-s; }
+}
+
+// Carte d'une fonction Étude.
+// Lien discret « Signaler cette réponse » (règles des boutiques sur l'IA générative).
+component ReportLink inherits Rectangle {
+    callback clicked();
+    height: 22px;
+    width: rl.preferred-width + 12px;
+    border-radius: 6px;
+    background: rta.has-hover ? Theme.surface-2 : transparent;
+    accessible-role: button;
+    accessible-label: Tr.t("report-button");
+    accessible-action-default => { root.clicked(); }
+    rl := Text { text: Tr.t("report-button"); font-size: Theme.font-s; color: Theme.text-dim; vertical-alignment: center; }
+    rta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component JobCard inherits Rectangle {
+    in property <string> title;
+    in property <string> blurb;
+    in property <image> icon: Icons.sparkles;
+    in property <AiJob> job;
+    in property <string> action: Tr.t("web-learn-generer");
+    in property <bool> available: true;
+    callback run();
+    callback cancel();
+    border-radius: Theme.radius;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: Theme.border;
+    height: col.preferred-height;
+    accessible-role: groupbox;
+    accessible-label: title;
+    col := VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 8px;
+            Image { source: root.icon; width: 18px; height: 18px; y: 2px; colorize: Theme.accent; }
+            Text { text: root.title; color: Theme.text; font-weight: 700; horizontal-stretch: 1; min-height: 22px; vertical-alignment: center; }
+            if root.job.state != 1 && root.job.state != 2 && root.available: TextButton { text: root.job.state == 3 ? Tr.t("web-learn-regenerer") : root.action; primary: root.job.state != 3; clicked => { root.run(); } }
+        }
+        if root.job.state == 0 || root.job.state == 5: Text { text: root.available ? root.blurb : Tr.t("desktop-learn-fonction-non-incluse-offre"); color: Theme.text-dim; wrap: word-wrap; font-size: Theme.font-s; }
+        if root.job.state == 1 || root.job.state == 2: Progress { status: root.job.status; partial: root.job.partial; cancelled => { root.cancel(); } }
+        if root.job.state == 4: AiError { title: root.job.err-title; detail: root.job.err-detail; retry: root.job.err-retry; upgrade: root.job.err-upgrade; retried => { root.run(); } }
+        @children
+        if root.job.state == 3 && root.job.job-id != "": HorizontalLayout {
+            alignment: end;
+            ReportLink { clicked => { Ai.report-open("job", root.job.job-id, -1); } }
+        }
+    }
+}
+
+component Bullet inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> mark: "•";
+    spacing: 6px;
+    Text { text: root.mark; color: Theme.accent; font-weight: 700; }
+    Text { text: root.text; color: Theme.text; wrap: word-wrap; horizontal-stretch: 1; }
+}
+
+// Panneau « Étude » d'une note.
+export component LearnPanel inherits Rectangle {
+    background: Theme.sidebar;
+    accessible-role: complementary;
+    accessible-label: Tr.t("plan-name-study");
+    Rectangle { x: 0; width: 1px; background: Theme.border; }
+    VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 6px;
+            Text { text: Ai.quiz-active ? Tr.t("web-learn-quiz") : Tr.t("plan-name-study"); font-size: Theme.font-l; font-weight: 700; color: Theme.text; horizontal-stretch: 1; vertical-alignment: center; min-height: 26px; }
+            if Ai.badge != "": Rectangle {
+                height: 24px;
+                y: 5px;
+                width: bt.preferred-width + 16px;
+                border-radius: 12px;
+                background: Ai.exhausted ? Theme.danger.with-alpha(0.12) : Theme.accent-soft;
+                accessible-role: text;
+                accessible-label: Tr.t1("desktop-learn-usage-ia", Ai.badge);
+                bt := Text { text: Ai.badge; font-size: Theme.font-s; color: Ai.exhausted ? Theme.danger : Theme.accent; font-weight: 600; }
+            }
+            IconButton { icon: Icons.close; label: Tr.t("desktop-learn-fermer-etude"); clicked => { Ai.toggle-learn(); } }
+        }
+        // --- Serveur non configuré.
+        if !Ai.enabled: VerticalLayout {
+            spacing: 10px;
+            AiError { title: Tr.t("ai-error-server-missing-title"); detail: Tr.t("desktop-learn-fonctions-etude-ia-passent-serveur"); }
+            HorizontalLayout { alignment: start; TextButton { text: Tr.t("desktop-learn-ouvrir-reglages"); primary: true; clicked => { Ai.open-settings(); } } }
+        }
+        // --- Quiz.
+        if Ai.enabled && Ai.quiz-active: VerticalLayout {
+            spacing: 10px;
+            vertical-stretch: 1;
+            if !Ai.quiz-finished: VerticalLayout {
+                spacing: 10px;
+                Text { text: Tr.t2("desktop-learn-question", Ai.quiz-index + 1, Ai.quiz-total); color: Theme.text-dim; font-size: Theme.font-s; min-height: 18px; }
+                Rectangle {
+                    height: 6px;
+                    border-radius: 3px;
+                    background: Theme.surface-2;
+                    Rectangle { x: 0; width: parent.width * (Ai.quiz-index + (Ai.quiz-chosen >= 0 ? 1 : 0)) / max(1, Ai.quiz-total); border-radius: 3px; background: Theme.accent; }
+                }
+                Text { text: Ai.quiz-question; color: Theme.text; font-size: 16px; font-weight: 600; wrap: word-wrap; }
+                for c[i] in Ai.quiz-choices: Rectangle {
+                    property <bool> answered: Ai.quiz-chosen >= 0;
+                    property <bool> good: answered && i == Ai.quiz-answer;
+                    property <bool> bad: answered && i == Ai.quiz-chosen && i != Ai.quiz-answer;
+                    height: max(40px, ctext.preferred-height + 18px);
+                    border-radius: Theme.radius-s;
+                    background: good ? #2e9e6b22 : bad ? Theme.danger.with-alpha(0.12) : cta.has-hover && !answered ? Theme.surface-2 : Theme.surface;
+                    border-width: good || bad ? 2px : 1px;
+                    border-color: good ? #2e9e6b : bad ? Theme.danger : Theme.border;
+                    accessible-role: button;
+                    accessible-label: c + (good ? Tr.t("desktop-learn-bonne-reponse") : bad ? Tr.t("desktop-learn-reponse-incorrecte") : "");
+                    accessible-action-default => { Ai.quiz-choose(i); }
+                    cta := TouchArea { mouse-cursor: answered ? default : pointer; clicked => { if (!answered) { Ai.quiz-choose(i); } } }
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 8px;
+                        ctext := Text { text: c; color: Theme.text; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
+                        if good: Image { source: Icons.check; width: 16px; colorize: #2e9e6b; }
+                        if bad: Image { source: Icons.close; width: 16px; colorize: Theme.danger; }
+                    }
+                }
+                if Ai.quiz-chosen >= 0 && Ai.quiz-explanation != "": Text { text: Ai.quiz-explanation; color: Theme.text-dim; wrap: word-wrap; font-size: Theme.font-s; }
+                if Ai.quiz-chosen >= 0 && Ai.quiz-extra == "": HorizontalLayout {
+                    alignment: start;
+                    TextButton { text: Ai.quiz-explaining ? Tr.t("desktop-learn-explication-cours") : Tr.t("ios-learn-explique-moi"); icon: Icons.sparkles; has-icon: true; clicked => { if (!Ai.quiz-explaining) { Ai.quiz-explain(); } } }
+                }
+                if Ai.quiz-extra != "": Rectangle {
+                    height: xcol.preferred-height;
+                    border-radius: Theme.radius-s;
+                    background: Theme.accent-soft;
+                    xcol := VerticalLayout {
+                        padding: 10px;
+                        spacing: 4px;
+                        SectionTitle { text: Tr.t("desktop-learn-explication"); }
+                        Text { text: Ai.quiz-extra; color: Theme.text; wrap: word-wrap; }
+                    }
+                }
+                Rectangle { vertical-stretch: 1; }
+                HorizontalLayout {
+                    spacing: 6px;
+                    TextButton { text: Tr.t("desktop-learn-precedent"); clicked => { Ai.quiz-prev(); } }
+                    Rectangle { horizontal-stretch: 1; }
+                    if Ai.quiz-chosen < 0: TextButton { text: Tr.t("ios-learn-passer"); clicked => { Ai.quiz-skip(); } }
+                    if Ai.quiz-chosen >= 0: TextButton { text: Tr.t("desktop-learn-continuer"); primary: true; clicked => { Ai.quiz-next(); } }
+                }
+            }
+            if Ai.quiz-finished: VerticalLayout {
+                spacing: 10px;
+                alignment: start;
+                Text { text: Ai.quiz-score == 100 ? Tr.t("desktop-learn-parfait") : Ai.quiz-score >= 60 ? Tr.t("desktop-learn-bien-joue") : Tr.t("desktop-learn-continuez-reviser"); color: Theme.text; font-size: 20px; font-weight: 700; min-height: 28px; }
+                Text { text: Tr.t1("desktop-learn-score", Ai.quiz-score); color: Theme.accent; font-size: 28px; font-weight: 700; min-height: 36px; }
+                Text { text: Tr.t3("desktop-learn-juste-s-fausse-s-passee", Ai.quiz-correct, Ai.quiz-incorrect, Ai.quiz-skipped); color: Theme.text-dim; }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    TextButton { text: Tr.t("ios-learn-recommencer"); primary: true; clicked => { Ai.quiz-restart(); } }
+                    TextButton { text: Tr.t("ios-learn-fermer-quiz"); clicked => { Ai.quiz-close(); } }
+                }
+            }
+            if !Ai.quiz-finished: HorizontalLayout { alignment: start; TextButton { text: Tr.t("ios-learn-fermer-quiz"); clicked => { Ai.quiz-close(); } } }
+        }
+        // --- Accueil du panneau : cartes.
+        if Ai.enabled && !Ai.quiz-active: Flickable {
+            vertical-stretch: 1;
+            content-height: cards.preferred-height;
+            cards := VerticalLayout {
+                alignment: start;
+                spacing: 10px;
+                JobCard {
+                    title: Tr.t("template-summary");
+                    blurb: Tr.t("desktop-learn-resume-note-ses-points-cles");
+                    job: Ai.jobs[0];
+                    available: Ai.can-summaries;
+                    run => { Ai.start(0); }
+                    cancel => { Ai.cancel(0); }
+                    if Ai.jobs[0].state != 1 && Ai.jobs[0].state != 2: HorizontalLayout {
+                        spacing: 4px;
+                        alignment: start;
+                        for l[i] in [Tr.t("desktop-learn-courte"), Tr.t("web-settings-moyenne"), Tr.t("desktop-learn-longue")]: Rectangle {
+                            height: 26px;
+                            width: lt.preferred-width + 18px;
+                            border-radius: 13px;
+                            background: Ai.summary-length == i ? Theme.accent-soft : Theme.surface-2;
+                            accessible-role: radio-button;
+                            accessible-label: Tr.t1("desktop-learn-synthese", l);
+                            accessible-checked: Ai.summary-length == i;
+                            accessible-action-default => { Ai.summary-length = i; }
+                            lt := Text { text: l; font-size: Theme.font-s; color: Ai.summary-length == i ? Theme.accent : Theme.text-dim; }
+                            TouchArea { mouse-cursor: pointer; clicked => { Ai.summary-length = i; } }
+                        }
+                    }
+                    if Ai.jobs[0].state == 3: VerticalLayout {
+                        spacing: 6px;
+                        Text { text: Ai.jobs[0].markdown; color: Theme.text; wrap: word-wrap; }
+                        if Ai.jobs[0].points.length > 0: SectionTitle { text: Tr.t("desktop-learn-points-cles"); }
+                        for p in Ai.jobs[0].points: Bullet { text: p; }
+                        if Ai.jobs[0].actions.length > 0: SectionTitle { text: Tr.t("desktop-learn-faire"); }
+                        for a in Ai.jobs[0].actions: Bullet { text: a; mark: "☐"; }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            TextButton { text: Tr.t("web-learn-inserer-note"); primary: true; clicked => { Ai.insert(0, false); } }
+                            TextButton { text: Tr.t("ios-menu-copier"); icon: Icons.copy; has-icon: true; clicked => { Ai.copy(0); } }
+                        }
+                    }
+                }
+                JobCard {
+                    title: Tr.t("web-learn-quiz");
+                    icon: Icons.check-square;
+                    blurb: Tr.t("desktop-learn-questions-choix-multiple-vous-tester");
+                    action: Tr.t("web-learn-creer-quiz");
+                    job: Ai.jobs[3];
+                    available: Ai.can-study;
+                    run => { Ai.start(3); }
+                    cancel => { Ai.cancel(3); }
+                    if Ai.jobs[3].state == 3: HorizontalLayout {
+                        spacing: 8px;
+                        Text { text: Tr.t1("desktop-learn-questions-pretes", Ai.jobs[3].questions); color: Theme.text-dim; vertical-alignment: center; horizontal-stretch: 1; }
+                        TextButton { text: Tr.t("web-app-commencer"); primary: true; clicked => { Ai.quiz-start(); } }
+                    }
+                }
+                JobCard {
+                    title: Tr.t("ios-learn-fiches");
+                    icon: Icons.cards;
+                    blurb: Tr.t("desktop-learn-fiches-recto-verso-generees-depuis");
+                    action: Tr.t("web-learn-creer-fiches");
+                    job: Ai.jobs[4];
+                    available: Ai.can-study;
+                    run => { Ai.start(4); }
+                    cancel => { Ai.cancel(4); }
+                    if Ai.jobs[4].state == 3: VerticalLayout {
+                        spacing: 6px;
+                        Text {
+                            text: Ai.jobs[4].added ? Tr.t2("desktop-learn-paquet-fiches-ajoute-note-il", Ai.jobs[4].deck, Ai.jobs[4].cards) : Tr.t1("desktop-learn-fiches-generees-note-lecture-seule", Ai.jobs[4].cards);
+                            color: Theme.text;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout { alignment: start; TextButton { text: Tr.t("desktop-learn-ouvrir-cartes-etude"); clicked => { Ai.open-cards(); } } }
+                    }
+                }
+                JobCard {
+                    title: Tr.t("ios-learn-completer-mes-notes");
+                    icon: Icons.waves;
+                    blurb: Tr.t("desktop-learn-reunit-notes-transcription-enregistrement-notes");
+                    action: Tr.t("desktop-learn-completer");
+                    job: Ai.jobs[6];
+                    available: Ai.can-summaries;
+                    run => { Ai.start(6); }
+                    cancel => { Ai.cancel(6); }
+                    if Ai.jobs[6].state == 3: VerticalLayout {
+                        spacing: 6px;
+                        Text { text: Ai.jobs[6].markdown; color: Theme.text; wrap: word-wrap; font-size: Theme.font-s; }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            TextButton { text: Tr.t("web-learn-inserer-note"); primary: true; clicked => { Ai.insert(6, false); } }
+                            TextButton { text: Tr.t("ios-menu-copier"); clicked => { Ai.copy(6); } }
+                        }
+                    }
+                    if Ai.jobs[6].state == 3 && Ai.jobs[6].err-code == "note_changed": AiError {
+                        title: Ai.jobs[6].err-title;
+                        detail: Ai.jobs[6].err-detail;
+                        retry: true;
+                        retry-text: Tr.t("desktop-learn-inserer-quand-meme");
+                        retried => { Ai.insert(6, true); }
+                    }
+                }
+                Rectangle {
+                    height: chatcard.preferred-height;
+                    border-radius: Theme.radius;
+                    background: Theme.accent-soft;
+                    accessible-role: button;
+                    accessible-label: Tr.t("desktop-learn-discuter-avec-notes");
+                    accessible-action-default => { Ai.toggle-chat(); }
+                    TouchArea { mouse-cursor: pointer; clicked => { Ai.toggle-chat(); } }
+                    chatcard := HorizontalLayout {
+                        padding: 12px;
+                        spacing: 10px;
+                        Image { source: Icons.chat; width: 18px; colorize: Theme.accent; }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            Text { text: Tr.t("desktop-learn-discuter-avec-notes"); color: Theme.text; font-weight: 700; min-height: 20px; }
+                            Text { text: Tr.t("desktop-learn-posez-question-note-toute-bibliotheque"); color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Bulle d'un message.
+component Bubble inherits Rectangle {
+    in property <AiMsg> msg;
+    height: bcol.preferred-height;
+    bcol := VerticalLayout {
+        spacing: 6px;
+        if root.msg.user: HorizontalLayout {
+            alignment: end;
+            Rectangle {
+                width: min(290px, ut.preferred-width + 24px);
+                height: ut.preferred-height + 16px;
+                border-radius: 12px;
+                background: Theme.accent-soft;
+                accessible-role: text;
+                accessible-label: Tr.t1("desktop-learn-vous", root.msg.text);
+                ut := Text { x: 12px; width: parent.width - 24px; text: root.msg.text + (root.msg.attachments > 0 ? "\n" + Tr.t1("desktop-learn-image-s-jointe-s", root.msg.attachments) : ""); color: Theme.text; wrap: word-wrap; }
+            }
+        }
+        if !root.msg.user && root.msg.searched: Text { text: Tr.t("web-learn-recherche-notes"); color: Theme.text-dim; font-size: Theme.font-s; font-italic: true; }
+        if !root.msg.user && (root.msg.text != "" || root.msg.streaming): Text {
+            text: root.msg.text + (root.msg.streaming ? " ▍" : "") + (root.msg.cancelled ? Tr.t("desktop-learn-interrompu") : "");
+            color: Theme.text;
+            wrap: word-wrap;
+            accessible-role: text;
+            accessible-label: Tr.t1("desktop-learn-assistant", root.msg.text);
+        }
+        for t in root.msg.tools: Rectangle {
+            height: tcol.preferred-height;
+            border-radius: Theme.radius-s;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: t.state == 0 ? Theme.accent : Theme.border;
+            accessible-role: groupbox;
+            accessible-label: t.prompt;
+            tcol := VerticalLayout {
+                padding: 10px;
+                spacing: 8px;
+                Text { text: t.prompt; color: t.state == 0 ? Theme.text : Theme.text-dim; wrap: word-wrap; font-weight: t.state == 0 ? 600 : 400; }
+                if t.state == 0: HorizontalLayout {
+                    spacing: 6px;
+                    alignment: end;
+                    TextButton { text: Tr.t("ios-learn-refuser"); clicked => { Ai.chat-tool(t.id, false); } }
+                    TextButton { text: Tr.t("ios-learn-autoriser"); primary: true; clicked => { Ai.chat-tool(t.id, true); } }
+                }
+                if t.state == 1: Text { text: Tr.t("desktop-learn-cours"); color: Theme.text-dim; font-size: Theme.font-s; }
+                if t.state >= 2: Text { text: t.outcome; color: t.state == 2 ? Theme.accent : Theme.text-dim; font-size: Theme.font-s; }
+            }
+        }
+        if !root.msg.user && root.msg.citations > 0: Text { text: Tr.t1("desktop-learn-sources-note-s-citee-s", root.msg.citations); color: Theme.text-dim; font-size: Theme.font-s; }
+        if !root.msg.user && !root.msg.streaming && root.msg.turn >= 0 && root.msg.text != "": HorizontalLayout {
+            alignment: end;
+            ReportLink { clicked => { Ai.report-open("chat", "", root.msg.turn); } }
+        }
+        if root.msg.err != "": HorizontalLayout {
+            spacing: 6px;
+            Text { text: root.msg.err; color: Theme.danger; font-size: Theme.font-s; wrap: word-wrap; horizontal-stretch: 1; vertical-alignment: center; }
+            if root.msg.err-retry: TextButton { text: Tr.t("desktop-learn-renvoyer"); clicked => { Ai.chat-retry(); } }
+        }
+    }
+}
+
+// Panneau « Discussion » (note ouverte ou toute la bibliothèque).
+export component ChatPanel inherits Rectangle {
+    in property <bool> in-library;
+    background: Theme.sidebar;
+    accessible-role: complementary;
+    accessible-label: Tr.t("desktop-learn-discussion");
+    Rectangle { x: 0; width: 1px; background: Theme.border; }
+    VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 4px;
+            Text { text: Tr.t("desktop-learn-discussion"); font-size: Theme.font-l; font-weight: 700; color: Theme.text; horizontal-stretch: 1; vertical-alignment: center; min-height: 26px; }
+            IconButton { icon: Icons.list; label: Tr.t("desktop-learn-conversations"); checked: Ai.threads-open; clicked => { Ai.chat-threads(); } }
+            IconButton { icon: Icons.plus; label: Tr.t("ai-new-conversation"); clicked => { Ai.chat-new(); } }
+            IconButton { icon: Icons.close; label: Tr.t("desktop-learn-fermer-discussion"); clicked => { Ai.toggle-chat(); } }
+        }
+        if !root.in-library: HorizontalLayout {
+            spacing: 4px;
+            alignment: start;
+            for s[i] in [Tr.t("web-learn-note"), Tr.t("desktop-learn-toute-bibliotheque")]: Rectangle {
+                property <bool> on: (i == 1) == Ai.chat-library;
+                height: 28px;
+                width: st.preferred-width + 20px;
+                border-radius: 14px;
+                background: on ? Theme.accent-soft : Theme.surface-2;
+                accessible-role: radio-button;
+                accessible-label: s;
+                accessible-checked: on;
+                accessible-action-default => { Ai.chat-scope(i == 1); }
+                st := Text { text: s; font-size: Theme.font-s; color: on ? Theme.accent : Theme.text-dim; font-weight: on ? 600 : 400; }
+                TouchArea { mouse-cursor: pointer; clicked => { Ai.chat-scope(i == 1); } }
+            }
+        }
+        if !Ai.enabled: VerticalLayout {
+            spacing: 8px;
+            AiError { title: Tr.t("ai-error-server-missing-title"); detail: Tr.t("desktop-learn-discussion-passe-serveur-encre-indiquez"); }
+            HorizontalLayout { alignment: start; TextButton { text: Tr.t("desktop-learn-ouvrir-reglages"); primary: true; clicked => { Ai.open-settings(); } } }
+        }
+        // Liste des conversations.
+        if Ai.enabled && Ai.threads-open: Rectangle {
+            height: min(220px, tlist.preferred-height + 12px);
+            border-radius: Theme.radius-s;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            Flickable {
+                content-height: tlist.preferred-height;
+                tlist := VerticalLayout {
+                    padding: 6px;
+                    alignment: start;
+                    if Ai.threads.length == 0: Text { text: Tr.t("desktop-learn-aucune-conversation"); color: Theme.text-dim; font-size: Theme.font-s; }
+                    for t in Ai.threads: Rectangle {
+                        height: 32px;
+                        border-radius: Theme.radius-s;
+                        background: t.current ? Theme.accent-soft : tta.has-hover ? Theme.surface-2 : transparent;
+                        accessible-role: list-item;
+                        accessible-label: t.title;
+                        accessible-item-selected: t.current;
+                        accessible-action-default => { Ai.chat-select(t.id); }
+                        tta := TouchArea { clicked => { Ai.chat-select(t.id); } }
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            spacing: 4px;
+                            Image { source: t.note ? Icons.note : Icons.files; width: 14px; colorize: Theme.text-dim; }
+                            Text { text: t.title; color: Theme.text; overflow: elide; horizontal-stretch: 1; vertical-alignment: center; font-weight: t.current ? 700 : 400; }
+                            IconButton { icon: Icons.trash; label: Tr.t("desktop-learn-supprimer-conversation"); size: 28px; icon-size: 14px; clicked => { Ai.chat-delete(t.id); } }
+                        }
+                    }
+                }
+            }
+        }
+        // Messages.
+        if Ai.enabled: msgs := Flickable {
+            vertical-stretch: 1;
+            content-height: mcol.preferred-height;
+            changed content-height => { self.content-y = min(0px, self.height - self.content-height); }
+            mcol := VerticalLayout {
+                alignment: start;
+                spacing: 12px;
+                if Ai.messages.length == 0: VerticalLayout {
+                    spacing: 6px;
+                    padding-top: 30px;
+                    Image { source: Icons.chat; height: 32px; colorize: Theme.accent; }
+                    Text { text: Ai.chat-library || root.in-library ? Tr.t("desktop-learn-posez-question-toute-bibliotheque") : Tr.t("desktop-learn-posez-question-note"); color: Theme.text-dim; horizontal-alignment: center; wrap: word-wrap; }
+                    Text { text: Tr.t("desktop-learn-assistant-repond-partir-notes-demande"); color: Theme.text-dim; font-size: Theme.font-s; horizontal-alignment: center; wrap: word-wrap; }
+                }
+                for m in Ai.messages: Bubble { msg: m; }
+            }
+        }
+        if Ai.enabled && Ai.chat-status-text != "": Text { text: Ai.chat-status-text; color: Theme.text-dim; font-size: Theme.font-s; font-italic: true; }
+        if Ai.enabled && Ai.index-status != "" && (Ai.chat-library || root.in-library) && Ai.messages.length == 0: Text { text: Ai.index-status; color: Theme.text-dim; font-size: Theme.font-s; }
+        if Ai.enabled && Ai.quota-blocked: AiError { title: Tr.t("desktop-learn-limite-usage-ia-atteinte"); detail: Tr.t("desktop-learn-quota-discussions-epuise-periode"); upgrade: true; }
+        // Pièces jointes.
+        if Ai.enabled && Ai.attachments.length > 0: HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            for a[i] in Ai.attachments: Rectangle {
+                width: 64px;
+                height: 52px;
+                border-radius: Theme.radius-s;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: a.state == 2 ? Theme.danger : Theme.border;
+                accessible-role: list-item;
+                accessible-label: a.name + (a.state == 0 ? Tr.t("desktop-learn-envoi-cours") : a.state == 2 ? Tr.t("desktop-learn-echec") : "");
+                Image { source: Icons.image; width: 18px; y: 8px; colorize: Theme.text-dim; }
+                Text { y: 30px; width: parent.width - 6px; x: 3px; text: a.state == 0 ? Tr.t("desktop-learn-envoi") : a.name; font-size: 10px; color: Theme.text-dim; overflow: elide; horizontal-alignment: center; }
+                Rectangle {
+                    x: parent.width - 18px;
+                    y: 2px;
+                    width: 16px;
+                    height: 16px;
+                    border-radius: 8px;
+                    background: Theme.surface-2;
+                    accessible-role: button;
+                    accessible-label: Tr.t1("desktop-learn-retirer", a.name);
+                    accessible-action-default => { Ai.chat-remove(i); }
+                    Text { text: "×"; font-size: 11px; color: Theme.text; }
+                    TouchArea { mouse-cursor: pointer; clicked => { Ai.chat-remove(i); } }
+                }
+            }
+            Text { text: Ai.attachments.length + " / 4"; color: Theme.text-dim; font-size: Theme.font-s; vertical-alignment: center; }
+        }
+        // Composeur.
+        if Ai.enabled: HorizontalLayout {
+            spacing: 6px;
+            IconButton { icon: Icons.image; label: Tr.t("desktop-learn-joindre-image-4-plus"); enabled: Ai.attachments.length < 4 && !Ai.quota-blocked; clicked => { Ai.chat-attach(); } }
+            LineEdit {
+                placeholder-text: Ai.quota-blocked ? Tr.t("desktop-learn-limite-usage-atteinte") : Tr.t("desktop-learn-demandez-notes");
+                text <=> Ai.draft;
+                enabled: !Ai.quota-blocked;
+                accepted => { if (Ai.can-send && Ai.draft != "") { Ai.chat-send(Ai.draft); } }
+            }
+            if Ai.chat-status == 1 || Ai.chat-status == 2: IconButton { icon: Icons.stop; label: Tr.t("desktop-learn-arreter-reponse"); clicked => { Ai.chat-cancel(); } }
+            if Ai.chat-status != 1 && Ai.chat-status != 2: IconButton {
+                icon: Icons.send;
+                label: Tr.t("report-send");
+                enabled: Ai.can-send && (Ai.draft != "" || Ai.attachments.length > 0);
+                tint: Theme.accent;
+                clicked => { Ai.chat-send(Ai.draft); }
+            }
+        }
+    }
+}

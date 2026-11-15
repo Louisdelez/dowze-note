@@ -1,0 +1,34 @@
+[package]
+name = "nb-render"
+description = "Rendu GPU d'Encre (wgpu) : tessellation lyon, papier, tuiles 512 px, couche de trait en direct, rendu hors écran PNG."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+# wgpu 30 exige Rust 1.87.
+rust-version = "1.87"
+
+[features]
+default = ["graph", "embedded-fonts"]
+# Graphes de fonctions : géométrie de nb-plot, étiquettes mises en page par nb-text (parley).
+graph = ["dep:nb-plot", "dep:nb-text"]
+# Polices des étiquettes incluses dans le binaire. Sans elle (Web), les étiquettes utilisent les
+# polices enregistrées à l'exécution (`nb_text::fonts`), le repli minimal en attendant.
+embedded-fonts = ["nb-text?/embedded-fonts"]
+
+[dependencies]
+nb-ink = { path = "../nb-ink" }
+nb-plot = { path = "../nb-plot", optional = true }
+nb-text = { path = "../nb-text", optional = true, default-features = false }
+nb-model = { path = "../nb-model" }
+wgpu = "30"
+lyon_tessellation = "1.0"
+bytemuck = { version = "1.25", features = ["derive"] }
+png = "0.18"
+log = "0.4"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wgpu = { version = "30", features = ["webgl"] }
+
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+pollster = "1"

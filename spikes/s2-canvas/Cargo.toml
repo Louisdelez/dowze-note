@@ -1,0 +1,61 @@
+[package]
+name = "s2-canvas"
+description = "Spike S2 : canevas wgpu + entrées stylet (macOS et web)."
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.87"
+publish = false
+
+# Espace de travail autonome (hors du workspace racine et du workspace engine).
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "s2-canvas"
+path = "src/main.rs"
+
+[dependencies]
+nb-ink = { path = "../../engine/crates/nb-ink" }
+nb-render = { path = "../../engine/crates/nb-render" }
+nb-model = { path = "../../engine/crates/nb-model" }
+winit = "0.30"
+log = "0.4"
+web-time = "1"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+pollster = "1"
+env_logger = { version = "0.11", default-features = false, features = ["auto-color", "humantime"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+console_error_panic_hook = "0.1"
+console_log = "1"
+web-sys = { version = "0.3", features = [
+  "Window", "Document", "Element", "HtmlElement", "HtmlCanvasElement", "PointerEvent", "MouseEvent",
+  "Event", "EventTarget", "AddEventListenerOptions", "Performance", "CssStyleDeclaration",
+  "WebGl2RenderingContext", "Navigator", "Location", "DomRect", "KeyboardEvent", "WheelEvent",
+] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSSet", "NSArray", "NSEnumerator", "NSValue"] }
+objc2-ui-kit = { version = "0.3", features = ["UITouch", "UIEvent", "UIView", "UIResponder", "objc2-core-foundation"] }
+objc2-core-foundation = { version = "0.3", features = ["CFCGTypes"] }
+
+[profile.release]
+opt-level = 3
+debug = 1
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = 0
+strip = true
+panic = "abort"

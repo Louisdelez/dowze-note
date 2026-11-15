@@ -1,0 +1,46 @@
+/target
+/dist
+**/*.rs.bk
+.DS_Store
+._*
+/apps/encre/target
+
+# Sorties brutes REA (centaines de Mo), conservées localement seulement
+/docs/rea/*-evidence.json
+/spikes/*/target
+/crates/*/target
+/engine/target*
+/engine/crates/nb-pdf/vendor/
+
+# Modèles de reconnaissance téléchargés (nb-recognize/fetch-models.sh) : jamais commités
+/engine/models/
+
+# Modèles whisper et audio de test de nb-transcribe (téléchargés / générés) : jamais commités
+/engine/crates/nb-transcribe/models/
+/engine/crates/nb-transcribe/testdata/
+
+# Dossiers de compilation, où qu'ils soient
+**/target/
+**/target-*/
+**/node_modules/
+# Données locales
+server/.pgdata/
+**/.pgdata/
+*.env
+.env*
+!.env.example
+**/*.keystore
+**/*.jks
+**/*.p12
+**/*.pem
+
+# Réglages locaux de l'assistant
+/.claude/
+
+# Analyse de l'application d'origine : reste en local, jamais publiée
+/docs/rea/
+/docs/specs/
+/docs/ANALYSE_REA.md
+/docs/FORMATS_NOTABILITY.md
+/docs/INVENTAIRE_FONCTIONS.md
+/docs/PLAN_PRODUCTION.md

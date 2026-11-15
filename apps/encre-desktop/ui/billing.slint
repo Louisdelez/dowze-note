@@ -1,0 +1,319 @@
+// Abonnement (écran 43) : feuille d'incitation aux portes de l'offre, réglages « Abonnement »,
+// activation après le paiement Stripe et confirmation « Bienvenue dans … ».
+// Rust (billing_ui.rs) remplit `Bill` depuis `BillingView` (nb-app) et relaie les gestes.
+// Présentation propre à Encre : cartes sobres, accent sarcelle, aucune reprise de visuel tiers.
+
+import { Tr, Theme, Icons } from "theme.slint";
+import { TextButton, Dialog, Separator, SectionTitle, LineEdit } from "widgets.slint";
+
+export struct BillPlan {
+    plan: string,
+    name: string,
+    price: string,
+    bullets: [string],
+    current: bool,
+    featured: bool,
+}
+
+export global Bill {
+    // Compte connecté (serveur Encre) : sinon pas de limite ni d'achat sur cet appareil.
+    in-out property <bool> server;
+    // Offre actuelle.
+    in-out property <string> plan-name: Tr.t("plan-name-free");
+    in-out property <string> plan-desc;
+    in-out property <bool> paid;
+    in-out property <string> renewal;
+    in-out property <bool> renewal-warning;
+    in-out property <int> manage: 0;          // 0 aucune, 1 portail, 2 Apple, 3 Google, 4 administrateur
+    in-out property <string> manage-text;
+    in-out property <bool> note-show;
+    in-out property <string> note-label;
+    in-out property <float> note-pct;
+    in-out property <bool> note-reached;
+    in-out property <bool> ai-show;
+    in-out property <string> ai-label;
+    in-out property <float> ai-pct;
+    in-out property <string> ai-legend;
+    in-out property <bool> show-upgrade;
+    in-out property <bool> can-purchase;
+    in-out property <bool> org-inactive;
+    in-out property <string> org-text;
+    // Parcours d'achat.
+    in-out property <int> purchase: 0;        // 0 repos, 1 ouverture, 2 vérification, 3 activation, 4 attente, 5 échec, 6 réussi
+    in-out property <string> purchase-text;
+    in-out property <string> busy-plan;
+    in-out property <bool> activation-slow;
+    // Modales : "", "paywall", "activating", "subscribed".
+    in-out property <string> modal;
+    in-out property <string> pw-title;
+    in-out property <string> pw-body;
+    in-out property <bool> pw-admin;
+    in-out property <bool> pw-upgrade: true;
+    in-out property <int> period: 1;          // 0 mensuel, 1 annuel
+    in-out property <[BillPlan]> plans;
+    in-out property <string> welcome-title;
+    in-out property <string> welcome-body;
+    in-out property <string> welcome-renewal;
+    in-out property <string> error;
+    in-out property <string> code;
+    callback act(string /* verbe */, string /* argument */);
+}
+
+// Jauge (limite de notes, usage de l'IA).
+component Gauge inherits VerticalLayout {
+    in property <string> label;
+    in property <float> pct;
+    in property <bool> warn;
+    in property <string> legend;
+    spacing: 4px;
+    HorizontalLayout {
+        Text { text: root.label; color: Theme.text; horizontal-stretch: 1; min-height: 20px; vertical-alignment: center; }
+    }
+    Rectangle {
+        height: 6px;
+        border-radius: 3px;
+        background: Theme.surface-2;
+        accessible-role: progress-indicator;
+        accessible-label: root.label;
+        accessible-value: round(root.pct * 100) + " %";
+        Rectangle {
+            x: 0;
+            width: parent.width * clamp(root.pct, 0, 1);
+            border-radius: 3px;
+            background: root.warn ? Theme.danger : Theme.accent;
+        }
+    }
+    if root.legend != "": Text { text: root.legend; color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; }
+}
+
+component PeriodToggle inherits Rectangle {
+    height: 34px;
+    width: row.preferred-width + 6px;
+    border-radius: 17px;
+    background: Theme.surface-2;
+    accessible-role: tab-list;
+    row := HorizontalLayout {
+        padding: 3px;
+        spacing: 2px;
+        for p[i] in [Tr.t("desktop-billing-mensuel"), Tr.t("desktop-billing-annuel")]: Rectangle {
+            width: t.preferred-width + 28px;
+            border-radius: 14px;
+            background: Bill.period == i ? Theme.surface : transparent;
+            drop-shadow-blur: Bill.period == i ? 4px : 0px;
+            drop-shadow-color: Theme.shadow;
+            accessible-role: tab;
+            accessible-label: p;
+            accessible-item-selected: Bill.period == i;
+            accessible-action-default => { Bill.act("period", i); }
+            t := Text { text: p; color: Bill.period == i ? Theme.accent : Theme.text-dim; font-weight: Bill.period == i ? 700 : 400; }
+            TouchArea { mouse-cursor: pointer; clicked => { Bill.act("period", i); } }
+        }
+    }
+}
+
+component PlanCard inherits Rectangle {
+    in property <BillPlan> plan;
+    min-width: 190px;
+    horizontal-stretch: 1;
+    // Hauteur minimale fixe : la hauteur des textes renvoyés à la ligne dépend de la largeur,
+    // que la boîte de dialogue ne connaît pas encore ; boutons alignés en bas.
+    min-height: 280px;
+    border-radius: Theme.radius;
+    background: Theme.surface;
+    border-width: plan.featured ? 2px : 1px;
+    border-color: plan.featured ? Theme.accent : Theme.border;
+    accessible-role: groupbox;
+    accessible-label: plan.name;
+    col := VerticalLayout {
+        padding: 16px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 6px;
+            Text { text: plan.name; font-size: Theme.font-l; font-weight: 700; color: Theme.text; min-height: 26px; vertical-alignment: center; horizontal-stretch: 1; }
+            if plan.featured: Rectangle {
+                width: ft.preferred-width + 14px;
+                height: 20px;
+                border-radius: 10px;
+                background: Theme.accent-soft;
+                ft := Text { text: Tr.t("desktop-billing-conseillee"); color: Theme.accent; font-size: Theme.font-s; font-weight: 700; }
+            }
+        }
+        Text { text: plan.price; color: Theme.text-dim; min-height: 20px; }
+        for b in plan.bullets: HorizontalLayout {
+            spacing: 6px;
+            Image { source: Icons.check; width: 14px; colorize: Theme.accent; y: 3px; }
+            Text { text: b; color: Theme.text; wrap: word-wrap; horizontal-stretch: 1; }
+        }
+        Rectangle { min-height: 4px; preferred-height: 4px; vertical-stretch: 1; }
+        if plan.current: Text { text: Tr.t("desktop-billing-offre"); color: Theme.accent; font-weight: 700; horizontal-alignment: center; min-height: 34px; vertical-alignment: center; }
+        if !plan.current: TextButton {
+            text: Bill.purchase == 1 && Bill.busy-plan == plan.plan ? Tr.t("web-billing-ouverture-paiement") : Tr.t1("desktop-billing-choisir", plan.name);
+            primary: plan.featured;
+            enabled: Bill.can-purchase && Bill.purchase != 1;
+            clicked => { Bill.act("buy", plan.plan); }
+        }
+    }
+}
+
+export component BillingModals inherits Rectangle {
+    // Feuille d'incitation (porte de l'offre ou « Passer à l'offre supérieure »).
+    if Bill.modal == "paywall": Dialog {
+        title: Bill.pw-title;
+        card-width: min(820px, root.width - 48px);
+        dismissed => { Bill.act("close", ""); }
+        // Place pour l'accent des capitales (É, À) : marge au-dessus de la première ligne.
+        Text { text: Bill.pw-body; color: Theme.text; wrap: word-wrap; min-height: self.preferred-height + 4px; vertical-alignment: bottom; }
+        if Bill.pw-admin: Rectangle {
+            height: at.preferred-height + 20px;
+            border-radius: Theme.radius-s;
+            background: Theme.surface-2;
+            at := Text { x: 12px; width: parent.width - 24px; text: Tr.t("desktop-billing-offre-geree-organisation-contactez-son"); wrap: word-wrap; color: Theme.text; }
+        }
+        if Bill.pw-upgrade && !Bill.pw-admin: VerticalLayout {
+            spacing: 14px;
+            HorizontalLayout {
+                alignment: center;
+                PeriodToggle { }
+            }
+            HorizontalLayout {
+                spacing: 12px;
+                for p in Bill.plans: PlanCard { plan: p; }
+            }
+            Text { text: Tr.t("desktop-billing-paiement-s-ouvre-navigateur-paiement"); color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; horizontal-alignment: center; }
+        }
+        if !Bill.server: Text { text: Tr.t("desktop-billing-connectez-compte-encre-reglages-synchronisation"); color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; }
+        if Bill.error != "": Text { text: Bill.error; color: Theme.danger; wrap: word-wrap; font-size: Theme.font-s; }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+            TextButton { text: Tr.t("common-later"); clicked => { Bill.act("close", ""); } }
+        }
+    }
+    // Retour du paiement : activation en attendant les droits.
+    if Bill.modal == "activating": Dialog {
+        title: Tr.t("billing-activating");
+        card-width: 420px;
+        dismissed => { }
+        HorizontalLayout {
+            spacing: 12px;
+            Rectangle {
+                width: 22px;
+                height: 22px;
+                border-radius: 11px;
+                border-width: 3px;
+                border-color: Theme.accent;
+                Rectangle {
+                    x: 14px;
+                    y: 2px;
+                    width: 6px;
+                    height: 6px;
+                    border-radius: 3px;
+                    background: Theme.surface;
+                }
+            }
+            Text { text: Bill.activation-slow ? Tr.t("desktop-billing-toujours-cours-paiement-bien-recu") : Tr.t("desktop-billing-instant-nous-confirmons-paiement"); color: Theme.text; wrap: word-wrap; horizontal-stretch: 1; vertical-alignment: center; }
+        }
+        if Bill.activation-slow: HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+            TextButton { text: Tr.t("ios-billing-actualiser"); clicked => { Bill.act("refresh", ""); } }
+            TextButton { text: Tr.t("common-close"); clicked => { Bill.act("dismiss", ""); } }
+        }
+    }
+    // Confirmation après achat (« Bienvenue dans … »).
+    if Bill.modal == "subscribed": Dialog {
+        title: Bill.welcome-title;
+        card-width: 480px;
+        dismissed => { Bill.act("dismiss", ""); }
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 56px;
+                height: 56px;
+                border-radius: 28px;
+                background: Theme.accent-soft;
+                Image { source: Icons.sparkles; width: 28px; colorize: Theme.accent; }
+            }
+        }
+        Text { text: Bill.welcome-body; color: Theme.text; wrap: word-wrap; horizontal-alignment: center; min-height: self.preferred-height + 4px; vertical-alignment: bottom; }
+        if Bill.welcome-renewal != "": Text { text: Bill.welcome-renewal; color: Theme.text-dim; font-size: Theme.font-s; horizontal-alignment: center; }
+        TextButton { text: Tr.t("web-app-commencer"); primary: true; clicked => { Bill.act("dismiss", ""); } }
+    }
+}
+
+// Réglages ▸ Abonnement.
+export component BillingSettings inherits VerticalLayout {
+    spacing: 10px;
+    alignment: start;
+    Text { text: Tr.t("ios-billing-abonnement"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+    if !Bill.server: Text { text: Tr.t("desktop-billing-abonnement-lie-compte-encre-sans"); wrap: word-wrap; color: Theme.text-dim; }
+    SectionTitle { text: Tr.t("desktop-billing-offre-actuelle"); }
+    Rectangle {
+        height: card.preferred-height;
+        border-radius: Theme.radius;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+        card := VerticalLayout {
+            padding: 14px;
+            spacing: 10px;
+            HorizontalLayout {
+                spacing: 8px;
+                Text { text: Bill.plan-name; font-size: Theme.font-l; font-weight: 700; color: Theme.text; min-height: 26px; vertical-alignment: center; horizontal-stretch: 1; }
+                if Bill.paid: Rectangle {
+                    width: pt.preferred-width + 14px;
+                    height: 20px;
+                    border-radius: 10px;
+                    background: Theme.accent-soft;
+                    pt := Text { text: Tr.t("desktop-billing-abonne"); color: Theme.accent; font-size: Theme.font-s; font-weight: 700; }
+                }
+            }
+            if Bill.plan-desc != "": Text { text: Bill.plan-desc; color: Theme.text-dim; wrap: word-wrap; }
+            if Bill.renewal != "": Text { text: Bill.renewal; color: Bill.renewal-warning ? Theme.danger : Theme.text; wrap: word-wrap; }
+            if Bill.note-show: Gauge { label: Bill.note-label; pct: Bill.note-pct; warn: Bill.note-reached; legend: Bill.note-reached ? "Vous avez atteint la limite de notes de votre offre : la création et l'import de notes sont bloqués, la lecture et l'export restent possibles." : ""; }
+            if Bill.ai-show: Gauge { label: Bill.ai-label; pct: Bill.ai-pct; warn: Bill.ai-pct >= 1.0; legend: Bill.ai-legend; }
+            if Bill.manage == 1: HorizontalLayout {
+                alignment: start;
+                TextButton { text: Tr.t("billing-manage"); has-icon: true; icon: Icons.chevron-right; clicked => { Bill.act("manage", ""); } }
+            }
+            if Bill.manage >= 2: Text { text: Bill.manage-text; color: Theme.text-dim; wrap: word-wrap; font-size: Theme.font-s; }
+            if Bill.org-inactive: Text { text: Bill.org-text; color: Theme.danger; wrap: word-wrap; }
+        }
+    }
+    if Bill.show-upgrade: Rectangle {
+        height: up.preferred-height;
+        border-radius: Theme.radius;
+        background: Theme.accent-soft;
+        up := VerticalLayout {
+            padding: 14px;
+            spacing: 8px;
+            HorizontalLayout {
+                spacing: 10px;
+                Image { source: Icons.sparkles; width: 20px; colorize: Theme.accent; }
+                Text { text: Tr.t("desktop-billing-allez-plus-loin-avec-notes"); font-weight: 700; color: Theme.text; min-height: 20px; vertical-alignment: center; horizontal-stretch: 1; }
+            }
+            Text { text: Tr.t("desktop-billing-notes-illimitees-synchronisation-resumes-quiz"); color: Theme.text-dim; wrap: word-wrap; font-size: Theme.font-s; }
+            HorizontalLayout {
+                alignment: start;
+                TextButton { text: Tr.t("billing-upgrade"); primary: true; enabled: Bill.server; clicked => { Bill.act("upgrade", ""); } }
+            }
+        }
+    }
+    if Bill.purchase == 5 && Bill.purchase-text != "": Text { text: Bill.purchase-text; color: Theme.danger; wrap: word-wrap; }
+    SectionTitle { text: Tr.t("desktop-billing-code-essai"); }
+    HorizontalLayout {
+        spacing: 8px;
+        LineEdit { placeholder-text: Tr.t("web-billing-code-cadeau-ou-promotionnel"); text <=> Bill.code; horizontal-stretch: 1; min-width: 120px; enabled: Bill.server; accepted(t) => { Bill.act("redeem", t); } }
+        TextButton { text: Tr.t("web-billing-utiliser"); enabled: Bill.server && Bill.code != ""; clicked => { Bill.act("redeem", Bill.code); } }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        if !Bill.paid: TextButton { text: Tr.t("billing-start-trial"); enabled: Bill.server; clicked => { Bill.act("trial", ""); } }
+        TextButton { text: Tr.t("desktop-billing-actualiser-mes-droits"); has-icon: true; icon: Icons.refresh; enabled: Bill.server; clicked => { Bill.act("refresh", ""); } }
+    }
+    Separator { }
+    SectionTitle { text: Tr.t("desktop-billing-questions-frequentes"); }
+    Text { text: Tr.t("desktop-billing-abonnement-suit-compte-encre-connectez"); color: Theme.text-dim; wrap: word-wrap; font-size: Theme.font-s; }
+    Text { text: Tr.t("desktop-billing-vous-avez-paye-mais-offre"); color: Theme.text-dim; wrap: word-wrap; font-size: Theme.font-s; }
+}

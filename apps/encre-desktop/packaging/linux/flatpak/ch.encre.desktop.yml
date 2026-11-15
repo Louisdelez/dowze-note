@@ -1,0 +1,66 @@
+# Manifeste Flatpak (Flathub) d'Encre.
+#
+#   flatpak-builder --user --install --force-clean build-dir ch.encre.desktop.yml
+#
+# Flathub construit hors ligne : générer les sources cargo vendues avant la soumission
+#   python3 flatpak-cargo-generator.py ../../../Cargo.lock -o cargo-sources.json
+# (outil de github.com/flatpak/flatpak-builder-tools, licence MIT). pdfium est téléchargé
+# comme source d'archive vérifiée par sha256 (à remplir à chaque montée de version).
+#
+# Mises à jour : par Flathub, pas par Velopack (l'app voit UpdateStatus::NotInstalled).
+# Ouverture de session : portail Background (encre-sys le choisit quand FLATPAK_ID est posé).
+app-id: ch.encre.desktop
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: encre
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri                      # wgpu (Vulkan / GL)
+  - --socket=pulseaudio               # micro et lecture (cpal → PulseAudio / PipeWire)
+  - --share=network                   # synchronisation, calendrier
+  - --talk-name=org.kde.StatusNotifierWatcher   # icône de zone de notification (ksni)
+  - --talk-name=org.freedesktop.ScreenSaver     # rester éveillé (repli)
+  - --system-talk-name=org.freedesktop.login1   # rester éveillé (logind Inhibit) — à justifier auprès de Flathub
+  - --env=PDFIUM_DYNAMIC_LIB_PATH=/app/lib
+  # Notifications, fichiers, ouverture de session : portails (pas de --filesystem large).
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/encre/cargo
+    CARGO_NET_OFFLINE: 'true'
+modules:
+  - name: pdfium
+    buildsystem: simple
+    build-commands:
+      - install -Dm644 lib/libpdfium.so /app/lib/libpdfium.so
+    sources:
+      - type: archive
+        only-arches: [x86_64]
+        url: https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F8125/pdfium-linux-x64.tgz
+        sha256: 0000000000000000000000000000000000000000000000000000000000000000  # À REMPLIR
+        strip-components: 0
+      - type: archive
+        only-arches: [aarch64]
+        url: https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F8125/pdfium-linux-arm64.tgz
+        sha256: 0000000000000000000000000000000000000000000000000000000000000000  # À REMPLIR
+        strip-components: 0
+  - name: encre
+    buildsystem: simple
+    build-commands:
+      - cargo --offline fetch --manifest-path apps/encre-desktop/Cargo.toml
+      - cargo --offline build --release --manifest-path apps/encre-desktop/Cargo.toml --target-dir target
+      - install -Dm755 target/release/encre /app/bin/encre
+      - install -Dm644 apps/encre-desktop/packaging/linux/ch.encre.desktop.desktop /app/share/applications/ch.encre.desktop.desktop
+      - install -Dm644 apps/encre-desktop/packaging/linux/ch.encre.desktop.mime.xml /app/share/mime/packages/ch.encre.desktop.xml
+      - sed -e "s/@VERSION@/0.1.0/" -e "s/@DATE@/2026-11-14/" apps/encre-desktop/packaging/linux/ch.encre.desktop.metainfo.xml > ch.encre.desktop.metainfo.xml
+      - install -Dm644 ch.encre.desktop.metainfo.xml /app/share/metainfo/ch.encre.desktop.metainfo.xml
+      - for s in 16 32 64 128 256 512; do install -Dm644 apps/encre/icons/icon-$s.png /app/share/icons/hicolor/${s}x${s}/apps/ch.encre.desktop.png; done
+    sources:
+      - type: dir
+        path: ../../../..          # racine du dépôt (Flathub : type git + tag)
+      - cargo-sources.json         # généré, voir plus haut

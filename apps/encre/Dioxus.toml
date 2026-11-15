@@ -1,0 +1,33 @@
+[application]
+name = "encre"
+asset_dir = "assets"
+public_dir = "public"
+
+[web.app]
+title = "Encre"
+
+[web.wasm_opt]
+level = "z"
+
+[permissions]
+microphone = { description = "Encre enregistre l'audio de vos cours et réunions pour le relier à vos notes." }
+photos = { description = "Encre insère vos photos et images dans vos notes." }
+speech = { description = "Encre transcrit vos enregistrements en texte." }
+
+[bundle]
+identifier = "ch.encre.app"
+publisher = "Encre"
+category = "Productivity"
+short_description = "Notes manuscrites, audio et PDF"
+long_description = "Encre : prise de notes manuscrites avec stylet, enregistrement audio synchronisé, annotation de PDF, papiers, cartes de révision et exports."
+copyright = "© 2026 Encre"
+icon = ["icons/icon-32.png", "icons/icon-128.png", "icons/icon-256.png", "icons/icon-512.png", "icons/icon-1024.png", "icons/icon.ico"]
+
+[bundle.macos]
+minimum_system_version = "11.0"
+
+[ios]
+deployment_target = "16.0"
+
+[android]
+min_sdk = 28

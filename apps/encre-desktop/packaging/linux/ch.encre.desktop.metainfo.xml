@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>ch.encre.desktop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Encre</name>
+  <summary>Notes manuscrites, PDF et enregistrements audio</summary>
+  <description>
+    <p>Encre réunit écriture au stylet, texte, PDF annotés et enregistrements audio
+      synchronisés avec l'encre.</p>
+  </description>
+  <launchable type="desktop-id">ch.encre.desktop.desktop</launchable>
+  <provides><binary>encre</binary></provides>
+  <categories><category>Office</category><category>Education</category></categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

@@ -1,0 +1,11 @@
+[package]
+name = "stylus-inject"
+description = "Outil de test : stylet virtuel (uinput, root) sur l'émulateur Android — traits à 120 Hz avec pression et inclinaison, pour vérifier la chaîne d'entrée d'Encre de bout en bout."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+libc = "0.2"

@@ -1,0 +1,12 @@
+[package]
+name = "nb-proto"
+description = "Encre : types de fil du protocole de synchronisation (partagés client / serveur)."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+nb-model = { path = "../nb-model" }
+serde = { workspace = true }
+postcard = { workspace = true }

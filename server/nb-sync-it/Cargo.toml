@@ -1,0 +1,30 @@
+# Tests de bout en bout : vrais clients `nb-sync` contre le binaire `encre-server`.
+# Espace de travail séparé (voir ../Cargo.toml) ; le serveur tourne dans un processus distinct.
+[workspace]
+
+[package]
+name = "encre-nb-sync-it"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+
+[dependencies]
+nb-model = { path = "../../engine/crates/nb-model" }
+nb-proto = { path = "../../engine/crates/nb-proto" }
+nb-sync = { path = "../../engine/crates/nb-sync" }
+nb-store = { path = "../../engine/crates/nb-store" }
+# Bout en bout avec le cœur applicatif (sans GPU, PDF, texte ni audio ; transport WebSocket natif ;
+# calendrier pour `notify calendar_changed`).
+nb-app = { path = "../../engine/crates/nb-app", default-features = false, features = ["sync-ws", "calendar"] }
+nb-ntb = { path = "../../engine/crates/nb-ntb" }
+nb-calendar = { path = "../../engine/crates/nb-calendar" }
+image = { version = "0.25", default-features = false, features = ["png"] }
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = "0.30"
+tokio-postgres = "0.7"
+futures = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4", "v7", "serde"] }
+rand = "0.8"

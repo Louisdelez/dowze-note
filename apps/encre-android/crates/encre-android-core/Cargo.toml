@@ -1,0 +1,12 @@
+[package]
+name = "encre-android-core"
+description = "Encre Android : logique sans JNI ni Slint, testée sur l'hôte (classes DEX et méthodes natives, manifeste, conversion des MotionEvent, arbre d'accessibilité AccessKit, langue, types MIME)."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+nb-ink = { path = "../../../../engine/crates/nb-ink" }
+accesskit = "0.25.2"

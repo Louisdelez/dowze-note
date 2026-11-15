@@ -1,0 +1,74 @@
+// Encre — visual identity for spike S1 (original design: warm paper neutrals,
+// teal "ink" accent, 10 px radii). Icons: Lucide (ISC), see assets/icons/LICENSE-lucide.txt.
+
+export global Theme {
+    in-out property <bool> dark: false;
+    out property <color> bg: dark ? #141619 : #f5f3ee;
+    out property <color> surface: dark ? #1e2125 : #ffffff;
+    out property <color> surface-2: dark ? #282c31 : #eeebe4;
+    out property <color> sidebar: dark ? #181a1e : #ebe7de;
+    out property <color> text: dark ? #ecebe7 : #1c1d1f;
+    out property <color> text-dim: dark ? #9a9fa6 : #6a6964;
+    out property <color> border: dark ? #353a40 : #dad5ca;
+    out property <color> accent: dark ? #45b8b0 : #1d8582;
+    out property <color> accent-soft: dark ? #45b8b033 : #1d858222;
+    out property <color> on-accent: #ffffff;
+    out property <color> danger: #d4473f;
+    out property <color> scrim: #00000066;
+    out property <color> shadow: dark ? #00000088 : #0000002a;
+    out property <length> radius: 10px;
+    out property <length> radius-s: 6px;
+    out property <duration> quick: 120ms;
+    out property <length> font-s: 12px;
+    out property <length> font-m: 14px;
+    out property <length> font-l: 18px;
+}
+
+export global Icons {
+    out property <image> back: @image-url("../assets/icons/chevron-left.svg");
+    out property <image> undo: @image-url("../assets/icons/undo-2.svg");
+    out property <image> redo: @image-url("../assets/icons/redo-2.svg");
+    out property <image> share: @image-url("../assets/icons/share.svg");
+    out property <image> mic: @image-url("../assets/icons/mic.svg");
+    out property <image> stop: @image-url("../assets/icons/circle-stop.svg");
+    out property <image> pen: @image-url("../assets/icons/pen-line.svg");
+    out property <image> pencil: @image-url("../assets/icons/pencil.svg");
+    out property <image> highlighter: @image-url("../assets/icons/highlighter.svg");
+    out property <image> eraser: @image-url("../assets/icons/eraser.svg");
+    out property <image> text: @image-url("../assets/icons/type.svg");
+    out property <image> lasso: @image-url("../assets/icons/lasso.svg");
+    out property <image> media: @image-url("../assets/icons/image.svg");
+    out property <image> hand: @image-url("../assets/icons/hand.svg");
+    out property <image> zoom: @image-url("../assets/icons/zoom-in.svg");
+    out property <image> ruler: @image-url("../assets/icons/ruler.svg");
+    out property <image> laser: @image-url("../assets/icons/wand-sparkles.svg");
+    out property <image> comment: @image-url("../assets/icons/message-square.svg");
+    out property <image> settings: @image-url("../assets/icons/settings.svg");
+    out property <image> plus: @image-url("../assets/icons/plus.svg");
+    out property <image> search: @image-url("../assets/icons/search.svg");
+    out property <image> sort: @image-url("../assets/icons/arrow-down-up.svg");
+    out property <image> grid: @image-url("../assets/icons/layout-grid.svg");
+    out property <image> list: @image-url("../assets/icons/list.svg");
+    out property <image> folder: @image-url("../assets/icons/folder.svg");
+    out property <image> note: @image-url("../assets/icons/notebook-pen.svg");
+    out property <image> sun: @image-url("../assets/icons/sun.svg");
+    out property <image> moon: @image-url("../assets/icons/moon.svg");
+    out property <image> split: @image-url("../assets/icons/columns-2.svg");
+    out property <image> grip: @image-url("../assets/icons/grip-vertical.svg");
+    out property <image> copy: @image-url("../assets/icons/copy.svg");
+    out property <image> eye: @image-url("../assets/icons/eye.svg");
+    out property <image> eye-off: @image-url("../assets/icons/eye-off.svg");
+    out property <image> trash: @image-url("../assets/icons/trash-2.svg");
+    out property <image> close: @image-url("../assets/icons/x.svg");
+    out property <image> more: @image-url("../assets/icons/ellipsis.svg");
+    out property <image> star: @image-url("../assets/icons/star.svg");
+    out property <image> home: @image-url("../assets/icons/house.svg");
+    out property <image> clock: @image-url("../assets/icons/clock.svg");
+    out property <image> sparkles: @image-url("../assets/icons/sparkles.svg");
+    out property <image> window: @image-url("../assets/icons/app-window.svg");
+    out property <image> check: @image-url("../assets/icons/check.svg");
+    out property <image> customise: @image-url("../assets/icons/sliders-horizontal.svg");
+    out property <image> palette: @image-url("../assets/icons/palette.svg");
+    out property <image> files: @image-url("../assets/icons/files.svg");
+    out property <image> inbox: @image-url("../assets/icons/inbox.svg");
+}

@@ -1,0 +1,15 @@
+[package]
+name = "encre-audio-worker"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Encre Web — encodage de l'enregistrement (session nb-audio : Opus pur Rust, Ogg) dans un Web Worker dédié."
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+nb-audio = { path = "../../../../engine/crates/nb-audio", default-features = false }
+wasm-bindgen = "=0.2.130"
+js-sys = "0.3"

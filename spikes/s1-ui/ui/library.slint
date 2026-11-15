@@ -1,0 +1,409 @@
+import { LineEdit } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { IconButton, TextButton, Separator } from "widgets.slint";
+import { Library, Subject, NoteItem, Dialogs, DialogKind } from "state.slint";
+
+component CollectionRow inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <bool> selected;
+    callback clicked();
+    height: 34px;
+    border-radius: Theme.radius-s;
+    background: selected ? Theme.accent-soft : ta.has-hover ? Theme.surface-2 : transparent;
+    accessible-role: list-item;
+    accessible-label: text;
+    accessible-item-selected: selected;
+    accessible-action-default => { clicked(); }
+    HorizontalLayout {
+        padding-left: 10px;
+        spacing: 10px;
+        Image { source: icon; width: 16px; colorize: selected ? Theme.accent : Theme.text-dim; }
+        Text { text: root.text; color: Theme.text; font-size: Theme.font-m; vertical-alignment: center; }
+    }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+component SubjectRow inherits Rectangle {
+    in property <Subject> subject;
+    in property <bool> selected;
+    height: subject.is-divider ? 30px : 36px;
+    border-radius: Theme.radius-s;
+    background: drop.has-drag ? Theme.accent-soft : selected ? Theme.accent-soft : ta.has-hover ? Theme.surface-2 : transparent;
+    border-width: drop.has-drag ? 2px : 0px;
+    border-color: Theme.accent;
+    accessible-role: list-item;
+    accessible-label: subject.is-divider ? "Séparateur " + subject.name : "Sujet " + subject.name + ", " + subject.count + " notes";
+    accessible-item-selected: selected;
+    accessible-expanded: subject.expanded;
+    accessible-expandable: subject.is-divider;
+    accessible-action-default => { if (subject.is-divider) { Library.toggle-subject(subject.id); } else { Library.select-subject(subject.id); } }
+    HorizontalLayout {
+        padding-left: 10px + subject.depth * 14px;
+        padding-right: 8px;
+        spacing: 8px;
+        if subject.is-divider: Text {
+            text: subject.expanded ? "▾" : "▸";
+            color: Theme.text-dim;
+            vertical-alignment: center;
+            width: 10px;
+        }
+        if !subject.is-divider: Rectangle {
+            width: 4px;
+            border-radius: 2px;
+            background: subject.color;
+            height: 20px;
+            y: (parent.height - self.height) / 2;
+        }
+        Text {
+            text: subject.emoji;
+            vertical-alignment: center;
+            font-size: Theme.font-m;
+            visible: subject.emoji != "";
+            width: subject.emoji != "" ? self.preferred-width : 0px;
+        }
+        Text {
+            text: subject.is-divider ? subject.name.to-uppercase() : subject.name;
+            color: subject.is-divider ? Theme.text-dim : Theme.text;
+            font-size: subject.is-divider ? Theme.font-s : Theme.font-m;
+            font-weight: subject.is-divider ? 700 : 400;
+            letter-spacing: subject.is-divider ? 0.6px : 0px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        if !subject.is-divider: Text {
+            text: subject.count;
+            color: Theme.text-dim;
+            font-size: Theme.font-s;
+            vertical-alignment: center;
+        }
+    }
+    ContextMenuArea {
+        Menu {
+            MenuItem { title: "Ouvrir"; activated => { Library.select-subject(subject.id); } }
+            MenuItem { title: "Renommer…"; enabled: false; }
+            MenuItem { title: "Couleur et emoji…"; enabled: false; }
+            MenuSeparator { }
+            MenuItem { title: "Supprimer"; enabled: false; }
+        }
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                if (subject.is-divider) { Library.toggle-subject(subject.id); } else { Library.select-subject(subject.id); }
+            }
+        }
+    }
+    drop := DropArea {
+        enabled: !subject.is-divider;
+        can-drop(ev) => { return DragAction.move; }
+        dropped(ev) => {
+            Library.note-dropped(Library.transfer-note-id(ev.data), subject.id);
+            return DragAction.move;
+        }
+    }
+}
+
+component Sidebar inherits Rectangle {
+    callback toggle-theme();
+    background: Theme.sidebar;
+    accessible-role: navigation;
+    accessible-label: "Barre latérale";
+    VerticalLayout {
+        padding: 10px;
+        spacing: 2px;
+        HorizontalLayout {
+            height: 44px;
+            spacing: 4px;
+            Text {
+                text: "Encre";
+                font-size: 20px;
+                font-weight: 800;
+                color: Theme.accent;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                accessible-role: text;
+            }
+            IconButton {
+                icon: Theme.dark ? Icons.sun : Icons.moon;
+                label: Theme.dark ? "Thème clair" : "Thème sombre";
+                clicked => { root.toggle-theme(); }
+                y: (parent.height - self.height) / 2;
+            }
+            IconButton {
+                icon: Icons.settings;
+                label: "Réglages et à propos";
+                clicked => { Dialogs.open = DialogKind.about; }
+                y: (parent.height - self.height) / 2;
+            }
+        }
+        CollectionRow { icon: Icons.home; text: "Accueil"; clicked => { Library.select-subject(-2); } selected: Library.selected-subject == -2; }
+        CollectionRow { icon: Icons.files; text: "Toutes les notes"; clicked => { Library.select-subject(-1); } selected: Library.selected-subject == -1; }
+        CollectionRow { icon: Icons.clock; text: "Récentes"; clicked => { Library.select-subject(-3); } selected: Library.selected-subject == -3; }
+        CollectionRow { icon: Icons.star; text: "Favoris"; clicked => { Library.select-subject(-4); } selected: Library.selected-subject == -4; }
+        CollectionRow { icon: Icons.inbox; text: "Non classées"; clicked => { Library.select-subject(-5); } selected: Library.selected-subject == -5; }
+        Rectangle { height: 10px; }
+        HorizontalLayout {
+            height: 30px;
+            padding-left: 10px;
+            Text {
+                text: "SUJETS";
+                font-size: Theme.font-s;
+                font-weight: 700;
+                letter-spacing: 0.8px;
+                color: Theme.text-dim;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            IconButton {
+                icon: Icons.plus;
+                label: "Nouveau sujet";
+                size: 28px;
+                icon-size: 16px;
+                clicked => { Dialogs.text = ""; Dialogs.open = DialogKind.new-subject; }
+            }
+        }
+        Flickable {
+            vertical-stretch: 1;
+            content-height: subj-col.preferred-height;
+            subj-col := VerticalLayout {
+                alignment: start;
+                spacing: 2px;
+                for s in Library.subjects: SubjectRow {
+                    subject: s;
+                    selected: Library.selected-subject == s.id;
+                }
+            }
+        }
+    }
+}
+
+component NoteCard inherits Rectangle {
+    in property <NoteItem> note;
+    in property <bool> list-mode;
+    border-radius: Theme.radius;
+    background: ta.has-hover ? Theme.surface-2 : transparent;
+    opacity: drag.dragging ? 0.45 : 1.0;
+    accessible-role: list-item;
+    accessible-label: "Note " + note.title + ", modifiée " + note.modified;
+    accessible-action-default => { Library.open-note(note.id); }
+    if !list-mode: VerticalLayout {
+        padding: 8px;
+        spacing: 6px;
+        Rectangle {
+            height: 170px;
+            border-radius: 8px;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-blur: 6px;
+            drop-shadow-color: Theme.shadow;
+            drop-shadow-offset-y: 2px;
+            clip: true;
+            Image { source: note.thumb; width: parent.width; height: parent.height; image-fit: cover; }
+            if note.favorite: Image {
+                source: Icons.star;
+                x: parent.width - 22px;
+                y: 6px;
+                width: 16px;
+                colorize: #e0a21b;
+            }
+        }
+        Text {
+            text: note.title;
+            color: Theme.text;
+            font-size: Theme.font-m;
+            font-weight: 600;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: note.subject + " · " + note.modified;
+            color: Theme.text-dim;
+            font-size: Theme.font-s;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    if list-mode: HorizontalLayout {
+        padding: 6px;
+        padding-left: 10px;
+        spacing: 12px;
+        Rectangle {
+            width: 40px;
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: Theme.border;
+            clip: true;
+            Image { source: note.thumb; width: parent.width; height: parent.height; image-fit: cover; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Text { text: note.title; color: Theme.text; font-size: Theme.font-m; font-weight: 600; }
+            Text { text: note.subject + " · " + note.modified; color: Theme.text-dim; font-size: Theme.font-s; }
+        }
+    }
+    ContextMenuArea {
+        Menu {
+            MenuItem { title: "Ouvrir"; activated => { Library.open-note(note.id); } }
+            MenuItem { title: "Ouvrir dans une nouvelle fenêtre"; activated => { Library.open-in-window(note.id); } }
+            MenuSeparator { }
+            MenuItem { title: "Renommer…"; activated => { Dialogs.note-id = note.id; Dialogs.text = note.title; Dialogs.open = DialogKind.rename-note; } }
+            MenuItem { title: "Dupliquer"; activated => { Library.duplicate-note(note.id); } }
+            MenuItem { title: note.favorite ? "Retirer des favoris" : "Ajouter aux favoris"; activated => { Library.favorite-note(note.id); } }
+            Menu {
+                title: "Déplacer vers";
+                MenuItem { title: "(glisser la note sur un sujet)"; enabled: false; }
+            }
+            MenuSeparator { }
+            MenuItem { title: "Supprimer…"; activated => { Dialogs.note-id = note.id; Dialogs.text = note.title; Dialogs.open = DialogKind.delete-note; } }
+        }
+        drag := DragArea {
+            allow-move: true;
+            data: Library.note-transfer(note.id);
+            drag-image: note.thumb;
+            drag-image-offset-x: 20;
+            drag-image-offset-y: 20;
+            ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { Library.open-note(note.id); }
+            }
+        }
+    }
+}
+
+export component LibraryScreen inherits Rectangle {
+    callback toggle-theme();
+    background: Theme.bg;
+    HorizontalLayout {
+        Sidebar {
+            width: 260px;
+            toggle-theme => { root.toggle-theme(); }
+        }
+        Separator { vertical: true; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            accessible-role: main;
+            HorizontalLayout {
+                height: 64px;
+                padding-left: 24px;
+                padding-right: 16px;
+                spacing: 8px;
+                Text {
+                    text: Library.selected-title;
+                    font-size: 22px;
+                    font-weight: 700;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                    accessible-role: text;
+                }
+                search := LineEdit {
+                    width: 240px;
+                    placeholder-text: "Rechercher";
+                    accessible-label: "Rechercher des notes";
+                    y: (parent.height - self.height) / 2;
+                    edited(t) => { Library.query = t; Library.search-changed(t); }
+                }
+                sort-btn := IconButton {
+                    icon: Icons.sort;
+                    label: "Trier";
+                    y: (parent.height - self.height) / 2;
+                    clicked => { sort-menu.show(); }
+                }
+                IconButton {
+                    icon: Library.grid-view ? Icons.list : Icons.grid;
+                    label: Library.grid-view ? "Afficher en liste" : "Afficher en grille";
+                    y: (parent.height - self.height) / 2;
+                    clicked => { Library.grid-view = !Library.grid-view; }
+                }
+                IconButton {
+                    icon: Icons.mic;
+                    label: "Nouvelle note avec enregistrement";
+                    tint: Theme.danger;
+                    y: (parent.height - self.height) / 2;
+                    clicked => { Library.record-note(); }
+                }
+                TextButton {
+                    text: "Nouvelle note";
+                    primary: true;
+                    has-icon: true;
+                    icon: Icons.plus;
+                    y: (parent.height - self.height) / 2;
+                    clicked => { Library.new-note(); }
+                }
+            }
+            grid-area := Flickable {
+                vertical-stretch: 1;
+                property <length> pad: 20px;
+                property <length> cell-w: Library.grid-view ? 184px : self.width - 2 * pad;
+                property <length> cell-h: Library.grid-view ? 236px : 60px;
+                property <int> cols: Library.grid-view ? max(1, floor((self.width - 2 * pad) / cell-w)) : 1;
+                content-height: ceil(Library.notes.length / cols) * cell-h + 2 * pad;
+                accessible-role: list;
+                accessible-label: "Notes";
+                for n[i] in Library.notes: NoteCard {
+                    note: n;
+                    list-mode: !Library.grid-view;
+                    x: pad + mod(i, cols) * cell-w;
+                    y: pad + floor(i / cols) * cell-h;
+                    width: cell-w - 8px;
+                    height: cell-h - 8px;
+                }
+                if Library.notes.length == 0: Text {
+                    text: "Aucune note ici";
+                    color: Theme.text-dim;
+                    font-size: Theme.font-l;
+                    x: (parent.width - self.width) / 2;
+                    y: 80px;
+                }
+            }
+        }
+    }
+    sort-menu := PopupWindow {
+        x: root.width - 300px;
+        y: 56px;
+        width: 220px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.surface;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: Theme.shadow;
+        }
+        VerticalLayout {
+            padding: 6px;
+            for item[i] in ["Nom", "Date de modification", "Date de création"]: Rectangle {
+                height: 32px;
+                border-radius: Theme.radius-s;
+                background: ita.has-hover ? Theme.surface-2 : transparent;
+                accessible-role: radio-button;
+                accessible-label: "Trier par " + item;
+                accessible-checked: Library.sort-key == i;
+                HorizontalLayout {
+                    padding-left: 10px;
+                    spacing: 8px;
+                    Image { source: Icons.check; width: 14px; colorize: Library.sort-key == i ? Theme.accent : transparent; }
+                    Text { text: item; color: Theme.text; vertical-alignment: center; }
+                }
+                ita := TouchArea {
+                    clicked => { Library.sort-key = i; Library.sort-changed(); sort-menu.close(); }
+                }
+            }
+            Separator { }
+            Rectangle {
+                height: 32px;
+                border-radius: Theme.radius-s;
+                background: dta.has-hover ? Theme.surface-2 : transparent;
+                HorizontalLayout {
+                    padding-left: 32px;
+                    Text { text: Library.sort-desc ? "Ordre décroissant" : "Ordre croissant"; color: Theme.text; vertical-alignment: center; }
+                }
+                dta := TouchArea { clicked => { Library.sort-desc = !Library.sort-desc; Library.sort-changed(); } }
+            }
+        }
+    }
+}

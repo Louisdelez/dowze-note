@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Encre — spike S1 (web)</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #f5f3ee; overflow: hidden; }
+    #canvas { width: 100vw; height: 100vh; display: block; outline: none; }
+    #status { position: fixed; right: 8px; bottom: 6px; font: 11px Menlo, monospace; color: #6a6964; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" tabindex="0"></canvas>
+  <div id="status">chargement…</div>
+  <script type="module">
+    // `?webgl` hides WebGPU to exercise wgpu's WebGL2 fallback.
+    if (location.search.includes('webgl')) {
+      Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined, configurable: true });
+    }
+    const status = document.getElementById('status');
+    status.textContent = 'WebGPU: ' + (navigator.gpu ? 'disponible' : 'absent (repli WebGL2)');
+    const t0 = performance.now();
+    import init from './encre_s1_ui.js';
+    await init();
+    console.log('wasm init', (performance.now() - t0).toFixed(1), 'ms');
+  </script>
+</body>
+</html>

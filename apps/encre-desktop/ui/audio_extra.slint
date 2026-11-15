@@ -1,0 +1,420 @@
+// Audio de réunion (micro + son de l'ordinateur) et transcription (écrans 26 et 27).
+// Sources, vumètres séparés, mixage, permission du son système ; onglet Transcription
+// (segments suivis pendant la relecture, aller au passage, recherche), sous-titres en direct,
+// dialogue des modèles (taille, téléchargement), choix de la langue.
+import { ScrollView } from "std-widgets.slint";
+import { Tr, Theme, Icons } from "theme.slint";
+import { IconButton, TextButton, Slider, SectionTitle, CheckBox, LineEdit, Dialog } from "widgets.slint";
+import { Ui, Au, TrRow, TrModel, TrLang, TrHit } from "state.slint";
+
+// Ligne de choix (coche à gauche).
+component ChoiceRow inherits Rectangle {
+    in property <string> text;
+    in property <string> hint;
+    in property <image> icon;
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: hint != "" ? 44px : 32px;
+    min-width: 230px;
+    border-radius: Theme.radius-s;
+    background: checked ? Theme.accent-soft : ta.has-hover && enabled ? Theme.surface-2 : transparent;
+    opacity: enabled ? 1 : 0.45;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-checked: checked;
+    accessible-action-default => { if (enabled) { clicked(); } }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 8px;
+        Image { source: icon; width: 16px; colorize: checked ? Theme.accent : Theme.text-dim; }
+        VerticalLayout {
+            alignment: center;
+            Text { text: root.text; color: Theme.text; font-weight: checked ? 600 : 400; min-height: 18px; vertical-alignment: center; }
+            if root.hint != "": Text { text: root.hint; color: Theme.text-dim; font-size: 11px; overflow: elide; }
+        }
+    }
+    ta := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+// Vumètre horizontal (0..1), sarcelle puis rouge au-delà de 0,85.
+component Meter inherits Rectangle {
+    in property <float> level;
+    in property <string> label;
+    height: 6px;
+    border-radius: 3px;
+    background: Theme.border;
+    accessible-role: progress-indicator;
+    accessible-label: label;
+    accessible-value: round(level * 100) + " %";
+    Rectangle {
+        x: 0;
+        width: parent.width * clamp(root.level, 0, 1);
+        border-radius: 3px;
+        background: root.level > 0.85 ? Theme.danger : Theme.accent;
+        animate width { duration: 60ms; }
+    }
+}
+
+// Deux vumètres compacts (barre supérieure pendant une capture de réunion).
+export component MeterPair inherits VerticalLayout {
+    width: 120px;
+    spacing: 3px;
+    alignment: center;
+    HorizontalLayout {
+        spacing: 4px;
+        Image { source: Icons.mic; width: 11px; colorize: Theme.text-dim; }
+        Meter { level: Au.mic-level; label: Tr.t("desktop-audio-extra-niveau-micro"); y: 3px; }
+    }
+    HorizontalLayout {
+        spacing: 4px;
+        Image { source: Icons.monitor; width: 11px; colorize: Theme.text-dim; }
+        Meter { level: Au.system-level; label: Tr.t("desktop-audio-extra-niveau-son-ordinateur"); y: 3px; }
+    }
+}
+
+
+
+// Bouton de choix de la source, à côté d'Enregistrer (barre supérieure).
+export component SourceButton inherits Rectangle {
+    pure function source-label(s: int) -> string {
+        return s == 1 ? Tr.t("desktop-audio-extra-son-ordinateur") : s == 2 ? Tr.t("desktop-audio-extra-micro-ordinateur") : Tr.t("desktop-audio-extra-micro");
+    }
+    height: 32px;
+    width: row.preferred-width + 16px;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: ta.has-hover ? Theme.surface-2 : transparent;
+    accessible-role: button;
+    accessible-label: Tr.t1("desktop-audio-extra-source-enregistrement", source-label(Au.sources));
+    accessible-action-default => { menu.show(); }
+    row := HorizontalLayout {
+        x: 8px;
+        spacing: 4px;
+        alignment: start;
+        Image { source: Au.sources == 1 ? Icons.monitor : Icons.mic; width: 14px; colorize: Theme.text; }
+        if Au.sources == 2: Image { source: Icons.monitor; width: 14px; colorize: Theme.text; }
+        Image { source: Icons.chevron-down; width: 12px; colorize: Theme.text-dim; }
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { menu.show(); } }
+    menu := PopupWindow {
+        x: 0;
+        y: root.height + 4px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.surface;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-blur: 18px;
+            drop-shadow-color: Theme.shadow;
+            VerticalLayout {
+                padding: 6px;
+                spacing: 2px;
+                SectionTitle { text: Tr.t("desktop-audio-extra-enregistrer"); x: 8px; }
+                ChoiceRow { text: Tr.t("desktop-audio-extra-micro"); icon: Icons.mic; checked: Au.sources == 0; clicked => { Au.set-sources(0); menu.close(); } }
+                ChoiceRow { text: Tr.t("desktop-audio-extra-son-ordinateur"); hint: Tr.t("desktop-audio-extra-visioconference-video"); icon: Icons.monitor; checked: Au.sources == 1; enabled: Au.sys-permission != 4; clicked => { Au.set-sources(1); menu.close(); } }
+                ChoiceRow { text: Tr.t("desktop-audio-extra-micro-ordinateur"); hint: Tr.t("desktop-audio-extra-reunion-voix-celle-autres"); icon: Icons.monitor; checked: Au.sources == 2; enabled: Au.sys-permission != 4; clicked => { Au.set-sources(2); menu.close(); } }
+                if Au.sys-permission == 1 && Au.sources != 0: Text { x: 8px; width: 230px; text: Tr.t("desktop-audio-extra-acces-son-ordinateur-refuse"); wrap: word-wrap; color: Theme.danger; font-size: 11px; }
+                if Au.sys-permission == 1 && Au.sources != 0 && Au.sys-has-settings: TextButton { text: Tr.t("desktop-audio-extra-ouvrir-reglages-systeme"); clicked => { Au.open-system-settings(); menu.close(); } }
+            }
+        }
+    }
+}
+
+// Section « Sources » (panneau Enregistrements et réglages) : sources, permission, mixage.
+export component SourcesSection inherits VerticalLayout {
+    pure function permission-label(p: int) -> string {
+        return p == 0 ? Tr.t("desktop-audio-extra-autorise") : p == 1 ? Tr.t("desktop-audio-extra-refuse-autorisez-encre-reglages-systeme") : p == 2 ? Tr.t("desktop-audio-extra-pas-encore-demande-systeme-demandera") : p == 3 ? Tr.t("desktop-audio-extra-verifie-enregistrement-systeme-ne-permet") : Tr.t("desktop-audio-extra-indisponible-cet-ordinateur");
+    }
+    spacing: 6px;
+    SectionTitle { text: Tr.t("desktop-audio-extra-sources"); }
+    ChoiceRow { text: Tr.t("desktop-audio-extra-micro"); icon: Icons.mic; checked: Au.sources == 0; enabled: Au.rec-state == 0; clicked => { Au.set-sources(0); } }
+    ChoiceRow { text: Tr.t("desktop-audio-extra-son-ordinateur"); hint: Tr.t("desktop-audio-extra-visioconference-video"); icon: Icons.monitor; checked: Au.sources == 1; enabled: Au.rec-state == 0 && Au.sys-permission != 4; clicked => { Au.set-sources(1); } }
+    ChoiceRow { text: Tr.t("desktop-audio-extra-micro-ordinateur"); hint: Tr.t("desktop-audio-extra-reunion-voix-celle-autres"); icon: Icons.monitor; checked: Au.sources == 2; enabled: Au.rec-state == 0 && Au.sys-permission != 4; clicked => { Au.set-sources(2); } }
+    // Permission du son système.
+    if Au.sources != 0 || Au.sys-permission != 4: Rectangle {
+        height: perm.preferred-height + 20px;
+        border-radius: Theme.radius-s;
+        background: Au.sys-permission == 1 ? Theme.danger.with-alpha(0.10) : Theme.surface-2;
+        perm := VerticalLayout {
+            x: 8px;
+            y: 8px;
+            width: parent.width - 16px;
+            spacing: 6px;
+            HorizontalLayout {
+                spacing: 6px;
+                Image { source: Icons.monitor; width: 14px; colorize: Au.sys-permission == 1 ? Theme.danger : Au.sys-permission == 0 ? Theme.accent : Theme.text-dim; }
+                Text { text: Tr.t("desktop-audio-extra-son-ordinateur"); color: Theme.text; font-weight: 600; min-height: 18px; vertical-alignment: center; horizontal-stretch: 1; }
+            }
+            Text { text: permission-label(Au.sys-permission); wrap: word-wrap; color: Au.sys-permission == 1 ? Theme.danger : Theme.text-dim; font-size: Theme.font-s; }
+            if Au.sys-detail != "": Text { text: Au.sys-detail; wrap: word-wrap; color: Theme.text-dim; font-size: 11px; }
+            if Au.sys-permission == 1 || Au.sys-permission == 2: HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                if Au.sys-permission == 2: TextButton { text: Tr.t("ios-learn-autoriser"); primary: true; clicked => { Au.request-system-permission(); } }
+                if Au.sys-has-settings: TextButton { text: Tr.t("desktop-audio-extra-ouvrir-reglages-systeme"); clicked => { Au.open-system-settings(); } }
+            }
+        }
+    }
+    // Vumètres (capture en cours).
+    if Au.rec-state >= 2: VerticalLayout {
+        spacing: 6px;
+        HorizontalLayout { spacing: 8px; Text { text: Tr.t("desktop-audio-extra-micro"); width: 92px; color: Theme.text; font-size: Theme.font-s; vertical-alignment: center; } Meter { level: Au.mic-level; label: Tr.t("desktop-audio-extra-niveau-micro"); y: 5px; } }
+        if Au.has-system-level: HorizontalLayout { spacing: 8px; Text { text: Tr.t("desktop-audio-extra-ordinateur"); width: 92px; color: Theme.text; font-size: Theme.font-s; vertical-alignment: center; } Meter { level: Au.system-level; label: Tr.t("desktop-audio-extra-niveau-son-ordinateur"); y: 5px; } }
+    }
+    // Mixage.
+    if Au.sources == 2: VerticalLayout {
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 8px;
+            Text { text: Tr.t("desktop-audio-extra-gain-micro"); width: 92px; color: Theme.text; font-size: Theme.font-s; vertical-alignment: center; }
+            Slider { label: Tr.t("desktop-audio-extra-gain-micro"); minimum: -12; maximum: 12; step: 1; value: Au.mic-gain; changed(v) => { Au.set-mix(v, Au.system-gain, Au.headphones); } }
+            Text { text: Tr.t1("desktop-audio-extra-db", round(Au.mic-gain)); width: 40px; color: Theme.text-dim; font-size: 11px; vertical-alignment: center; }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Text { text: Tr.t("desktop-audio-extra-gain-ordinateur"); width: 92px; color: Theme.text; font-size: Theme.font-s; vertical-alignment: center; }
+            Slider { label: Tr.t("desktop-audio-extra-gain-son-ordinateur"); minimum: -12; maximum: 12; step: 1; value: Au.system-gain; changed(v) => { Au.set-mix(Au.mic-gain, v, Au.headphones); } }
+            Text { text: Tr.t1("desktop-audio-extra-db", round(Au.system-gain)); width: 40px; color: Theme.text-dim; font-size: 11px; vertical-alignment: center; }
+        }
+        CheckBox { text: Tr.t("desktop-audio-extra-j-utilise-ecouteurs"); checked: Au.headphones; toggled => { Au.set-mix(Au.mic-gain, Au.system-gain, self.checked); } }
+        Text { text: Au.headphones ? Tr.t("desktop-audio-extra-voix-n-jamais-attenuee") : Tr.t("desktop-audio-extra-sans-ecouteurs-micro-attenue-quand"); wrap: word-wrap; color: Theme.text-dim; font-size: 11px; }
+    }
+}
+
+// Liste des modèles de transcription (taille, état, téléchargement).
+export component ModelList inherits VerticalLayout {
+    spacing: 6px;
+    for m in Au.tr-models: Rectangle {
+        height: 54px;
+        border-radius: Theme.radius-s;
+        background: m.selected ? Theme.accent-soft : Theme.surface-2;
+        accessible-role: list-item;
+        accessible-label: Tr.t2("desktop-app-modele", m.id, m.size) + (m.state == 3 ? Tr.t("desktop-audio-extra-pret") : m.state == 2 ? Tr.t1("desktop-audio-extra-telechargement", round(m.progress * 100)) : "");
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 6px;
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                spacing: 4px;
+                horizontal-stretch: 1;
+                HorizontalLayout {
+                    spacing: 6px;
+                    Text { text: m.id; color: Theme.text; font-weight: m.selected ? 700 : 600; min-height: 18px; vertical-alignment: center; }
+                    Text { text: m.size; color: Theme.text-dim; font-size: Theme.font-s; vertical-alignment: center; }
+                    Text { text: m.tier <= 1 ? "rapide" : m.tier == 2 ? Tr.t("desktop-audio-extra-equilibre") : Tr.t("desktop-audio-extra-precis"); color: Theme.text-dim; font-size: 11px; vertical-alignment: center; horizontal-stretch: 1; }
+                }
+                if m.state == 2 || m.state == 1: Rectangle {
+                    height: 4px;
+                    border-radius: 2px;
+                    background: Theme.border;
+                    Rectangle { x: 0; width: parent.width * m.progress; border-radius: 2px; background: Theme.accent; }
+                }
+                if m.state == 2: Text { text: Tr.t1("desktop-audio-extra-telechargement-2", round(m.progress * 100)); color: Theme.text-dim; font-size: 11px; }
+                if m.state == 1: Text { text: Tr.t1("desktop-audio-extra-telechargement-interrompu-reprise-possible", round(m.progress * 100)); color: Theme.text-dim; font-size: 11px; }
+                if m.state == 3: Text { text: m.selected ? Tr.t("desktop-audio-extra-pret-utilise") : Tr.t("ios-learn-pret"); color: Theme.accent; font-size: 11px; }
+                if m.state == 4: Text { text: m.error; color: Theme.danger; font-size: 11px; overflow: elide; }
+            }
+            if m.state == 2: TextButton { y: 11px; text: Tr.t("common-cancel"); clicked => { Au.tr-cancel-download(m.id); } }
+            if m.state == 0 || m.state == 1 || m.state == 4: TextButton { y: 11px; text: m.state == 1 ? Tr.t("ios-audio-reprendre") : Tr.t("ios-transcript-telecharger"); primary: m.selected; clicked => { Au.tr-download(m.id); } }
+            if m.state == 3 && !m.selected: TextButton { y: 11px; text: Tr.t("web-billing-utiliser"); clicked => { Au.tr-select-model(m.id); } }
+            if m.state == 3: IconButton { y: 11px; icon: Icons.trash; label: Tr.t1("desktop-audio-extra-supprimer-modele", m.id); size: 30px; icon-size: 14px; clicked => { Au.tr-delete-model(m.id); } }
+        }
+    }
+}
+
+// Dialogue des modèles (taille, progression).
+export component ModelDialog inherits Dialog {
+    title: Tr.t("desktop-audio-extra-modeles-transcription");
+    card-width: 460px;
+    dismissed => { Au.tr-model-dialog = false; }
+    Text { text: Tr.t("desktop-audio-extra-transcription-se-fait-cet-ordinateur"); wrap: word-wrap; color: Theme.text-dim; font-size: Theme.font-s; }
+    ScrollView {
+        height: min(360px, list.preferred-height + 4px);
+        list := ModelList { }
+    }
+    HorizontalLayout {
+        alignment: end;
+        TextButton { text: Tr.t("common-close"); primary: true; clicked => { Au.tr-model-dialog = false; } }
+    }
+}
+
+// Liste des langues (menu).
+component LanguageMenu inherits PopupWindow {
+    close-policy: close-on-click-outside;
+    width: 240px;
+    Rectangle {
+        background: Theme.surface;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-blur: 18px;
+        drop-shadow-color: Theme.shadow;
+    }
+    ScrollView {
+        height: 300px;
+        VerticalLayout {
+            padding: 6px;
+            for l in Au.tr-languages: ChoiceRow { text: l.name; icon: Icons.check; checked: Au.tr-language == l.code; clicked => { Au.tr-set-language(l.code); } }
+        }
+    }
+}
+
+// Bouton « Langue : … ».
+export component LanguageButton inherits Rectangle {
+    height: 30px;
+    width: t.preferred-width + 34px;
+    border-radius: 15px;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: ta.has-hover ? Theme.surface-2 : transparent;
+    accessible-role: button;
+    accessible-label: Tr.t1("desktop-audio-extra-langue-transcription", Au.tr-language-name);
+    accessible-action-default => { menu.show(); }
+    t := Text { x: 12px; text: Au.tr-language-name; color: Theme.text; font-size: Theme.font-s; min-height: 18px; vertical-alignment: center; }
+    Image { x: parent.width - 20px; source: Icons.chevron-down; width: 12px; colorize: Theme.text-dim; }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { menu.show(); } }
+    menu := LanguageMenu { x: 0; y: root.height + 4px; }
+}
+
+
+// Onglet Transcription du panneau audio.
+export component TranscriptPane inherits VerticalLayout {
+    pure function section-state(s: int, p: float, detail: string) -> string {
+        return s == 1 ? Tr.t("ios-transcript-file-attente") : s == 2 ? Tr.t1("desktop-audio-extra-telechargement-modele", round(p * 100)) : s == 3 ? Tr.t("ios-transcript-chargement-modele") : s == 4 ? Tr.t1("desktop-audio-extra-transcription", round(p * 100)) : s == 5 ? (detail != "" ? Tr.t1("desktop-audio-extra-transcrit-2", detail): Tr.t("desktop-audio-extra-transcrit")) : s == 6 ? Tr.t("ios-transcript-aucune-parole-detectee") : s == 7 ? Tr.t1("desktop-recognize-echec", detail) : s == 8 ? Tr.t("ios-transcript-annulee") : Tr.t("ios-transcript-pas-encore-transcrit");
+    }
+    spacing: 8px;
+    alignment: start;
+    if !Ui.feat-transcribe: VerticalLayout {
+        spacing: 8px;
+        Image { source: Icons.transcript; width: 28px; height: 28px; colorize: Theme.text-dim; horizontal-alignment: left; }
+        Text { text: Tr.t("desktop-audio-extra-transcription-indisponible-version"); wrap: word-wrap; color: Theme.text-dim; font-size: Theme.font-s; }
+    }
+    if Ui.feat-transcribe: VerticalLayout {
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            LanguageButton { }
+            IconButton { icon: Icons.copy; label: Tr.t("web-transcribe-copier-toute-transcription"); size: 30px; icon-size: 14px; clicked => { Au.tr-copy-all(); } }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            Text { text: Tr.t1("desktop-audio-extra-modele", Au.tr-model); color: Theme.text-dim; font-size: Theme.font-s; vertical-alignment: center; min-height: 18px; }
+            TextButton { text: Tr.t("desktop-audio-extra-modeles"); clicked => { Au.tr-model-dialog = true; } }
+        }
+        CheckBox { text: Tr.t("ios-transcript-sous-titres-direct"); checked: Au.live-captions; toggled => { Au.set-live-captions(self.checked); } }
+        if !Au.tr-local: Text { text: Tr.t("desktop-audio-extra-pas-moteur-cet-appareil-transcription"); wrap: word-wrap; color: Theme.text-dim; font-size: Theme.font-s; }
+        // Direct.
+        if Au.tr-live: Rectangle {
+            height: live.preferred-height + 16px;
+            border-radius: Theme.radius-s;
+            background: Theme.danger.with-alpha(0.08);
+            live := VerticalLayout {
+                x: 8px;
+                y: 8px;
+                width: parent.width - 16px;
+                spacing: 4px;
+                SectionTitle { text: Tr.t("desktop-audio-extra-direct"); color: Theme.danger; }
+                Text { text: Au.tr-live-stable; wrap: word-wrap; color: Theme.text; }
+                if Au.tr-live-tail != "": Text { text: Au.tr-live-tail; wrap: word-wrap; color: Theme.text-dim; font-italic: true; }
+                if Au.tr-live-incomplete: Text { text: Tr.t("desktop-audio-extra-transcription-direct-interrompue"); color: Theme.danger; font-size: 11px; }
+            }
+        }
+        // Recherche dans les transcriptions.
+        LineEdit {
+            placeholder-text: Tr.t("web-transcribe-rechercher-transcription");
+            text <=> Au.tr-query;
+            accepted => { Au.tr-search(Au.tr-query); }
+            edited => { Au.tr-search(Au.tr-query); }
+        }
+        if Au.tr-query != "" && Au.tr-hits.length == 0: Text { text: Tr.t("desktop-audio-extra-aucun-passage-trouve"); color: Theme.text-dim; font-size: Theme.font-s; }
+        for h in Au.tr-hits: Rectangle {
+            height: hit-row.preferred-height + 8px;
+            border-radius: Theme.radius-s;
+            background: hit-ta.has-hover ? Theme.surface-2 : transparent;
+            accessible-role: button;
+            accessible-label: Tr.t2("desktop-audio-extra-lire-passage", h.time, h.text);
+            accessible-action-default => { Au.tr-seek(h.recording, h.file-ms); }
+            hit-row := HorizontalLayout {
+                y: 4px;
+                width: parent.width;
+                spacing: 8px;
+                Text { text: h.time; width: 42px; color: Theme.accent; font-size: Theme.font-s; font-weight: 600; }
+                Text { text: h.text; wrap: word-wrap; color: Theme.text; font-size: Theme.font-s; horizontal-stretch: 1; }
+            }
+            hit-ta := TouchArea { mouse-cursor: pointer; clicked => { Au.tr-seek(h.recording, h.file-ms); } }
+        }
+        if Au.tr-hits.length > 0: Rectangle { height: 1px; background: Theme.border; }
+        if Au.tr-rows.length == 0 && !Au.tr-live: Text { text: Tr.t("desktop-audio-extra-aucun-enregistrement-transcrire-note"); wrap: word-wrap; color: Theme.text-dim; font-size: Theme.font-s; }
+        for r in Au.tr-rows: Rectangle {
+            height: inner.preferred-height + (r.kind == 0 ? 10px : 8px);
+            border-radius: Theme.radius-s;
+            background: r.kind == 1 && r.active ? Theme.accent-soft : r.kind == 1 && seg-ta.has-hover ? Theme.surface-2 : transparent;
+            accessible-role: list-item;
+            accessible-label: r.kind == 0 ? r.text + ", " + section-state(r.state, r.progress, r.detail) : r.time + " : " + r.text;
+            accessible-item-selected: r.active;
+            accessible-action-default => { if (r.kind == 1) { Au.tr-seek(r.recording, r.file-ms); } }
+            inner := VerticalLayout {
+                y: r.kind == 0 ? 6px : 4px;
+                width: parent.width;
+            if r.kind == 0: VerticalLayout {
+                spacing: 4px;
+                HorizontalLayout {
+                    spacing: 6px;
+                    Text { text: r.text; color: Theme.text; font-weight: 700; min-height: 20px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                    if r.state == 0 || r.state >= 7: TextButton { text: r.state == 0 ? Tr.t("ios-transcript-transcrire") : Tr.t("desktop-audio-extra-relancer"); primary: r.state == 0; clicked => { Au.tr-start(r.recording); } }
+                    if r.state >= 1 && r.state <= 4: TextButton { text: Tr.t("common-cancel"); clicked => { Au.tr-cancel(r.recording); } }
+                }
+                Text { text: section-state(r.state, r.progress, r.detail); color: r.state == 7 ? Theme.danger : Theme.text-dim; font-size: 11px; wrap: word-wrap; }
+                if r.state >= 1 && r.state <= 4: Rectangle {
+                    height: 4px;
+                    border-radius: 2px;
+                    background: Theme.border;
+                    Rectangle { x: 0; width: parent.width * r.progress; border-radius: 2px; background: Theme.accent; }
+                }
+            }
+            if r.kind == 1: HorizontalLayout {
+                spacing: 8px;
+                padding-left: 4px;
+                padding-right: 4px;
+                Text { text: r.time; width: 42px; color: r.active ? Theme.accent : Theme.text-dim; font-size: Theme.font-s; font-weight: r.active ? 700 : 400; }
+                Text { text: r.text; wrap: word-wrap; color: Theme.text; horizontal-stretch: 1; }
+            }
+            }
+            seg-ta := TouchArea { enabled: r.kind == 1; mouse-cursor: pointer; clicked => { Au.tr-seek(r.recording, r.file-ms); } }
+        }
+    }
+}
+
+// Sous-titres en direct sur le canevas pendant l'enregistrement.
+export component CaptionStrip inherits Rectangle {
+    // Dernières lignes du texte stable (calculées par la coquille), puis la queue provisoire.
+    property <string> stable-tail: Au.tr-live-caption;
+    in property <length> strip-width: 640px;
+    width: strip-width;
+    height: cap.preferred-height + 20px;
+    border-radius: 12px;
+    background: #101214e0;
+    accessible-role: text;
+    accessible-label: Tr.t1("desktop-audio-extra-sous-titres-direct", Au.tr-live-stable + " " + Au.tr-live-tail);
+    cap := VerticalLayout {
+        x: 14px;
+        y: 10px;
+        width: parent.width - 28px;
+        spacing: 2px;
+        HorizontalLayout {
+            spacing: 6px;
+            Rectangle { width: 8px; height: 8px; y: 5px; border-radius: 4px; background: Theme.danger; }
+            Text { text: Tr.t("ios-transcript-sous-titres-direct"); color: #ffffffaa; font-size: 11px; min-height: 16px; }
+        }
+        if root.stable-tail == "" && Au.tr-live-tail == "": Text { text: Tr.t("ios-transcript-ecoute"); color: #ffffffaa; font-size: 15px; font-italic: true; }
+        if root.stable-tail != "": Text { text: root.stable-tail; wrap: word-wrap; color: #ffffff; font-size: 15px; max-height: 66px; overflow: elide; horizontal-alignment: left; }
+        if Au.tr-live-tail != "": Text { text: Au.tr-live-tail; wrap: word-wrap; color: #ffffffaa; font-size: 15px; font-italic: true; max-height: 44px; overflow: elide; }
+    }
+}

@@ -1,0 +1,123 @@
+// Data structures and globals shared between the Slint UI and the Rust side.
+
+export struct Subject {
+    id: int,
+    name: string,
+    emoji: string,
+    color: color,
+    is-divider: bool,
+    depth: int,
+    count: int,
+    expanded: bool,
+}
+
+export struct NoteItem {
+    id: int,
+    title: string,
+    subject: string,
+    modified: string,
+    thumb: image,
+    favorite: bool,
+}
+
+export struct Tool {
+    id: int,
+    kind: string,     // pen, pencil, highlighter, eraser, text, lasso, media, hand, ruler, laser, comment, zoom
+    label: string,
+    icon: image,
+    hidden: bool,
+    color: color,
+    width-index: int,
+    style: int,       // 0 pressure, 1 fixed, 2 dashed, 3 dotted
+}
+
+export struct Preset {
+    color: color,
+    width-index: int,
+}
+
+export struct TextBox {
+    pane: int,
+    x: length,
+    y: length,
+    w: length,
+    text: string,
+}
+
+export global Library {
+    in-out property <[Subject]> subjects;
+    in-out property <[NoteItem]> notes;
+    in-out property <int> selected-subject: -1;   // -1 = All notes
+    in-out property <string> selected-title: "All notes";
+    in-out property <string> query;
+    in-out property <int> sort-key: 1;            // 0 name, 1 modified, 2 created
+    in-out property <bool> sort-desc: true;
+    in-out property <bool> grid-view: true;
+    callback search-changed(string);
+    callback sort-changed();
+    callback select-subject(int);
+    callback toggle-subject(int);
+    callback open-note(int);
+    callback new-note();
+    callback record-note();
+    callback note-dropped(int /* note */, int /* subject */);
+    callback delete-note(int);
+    callback duplicate-note(int);
+    callback favorite-note(int);
+    callback rename-note(int, string);
+    callback open-in-window(int);
+    callback add-subject(string, string, color, bool);
+    pure callback note-transfer(int) -> data-transfer;
+    pure callback transfer-note-id(data-transfer) -> int;
+}
+
+export global Editor {
+    in-out property <string> title-a: "Biologie — chapitre 3";
+    in-out property <string> title-b: "Chimie — TD 2";
+    in-out property <image> page-a;
+    in-out property <image> page-b;
+    in-out property <bool> split: false;
+    in-out property <length> split-ratio-px: 0px;   // 0 = half
+    in-out property <[Tool]> tools;
+    in-out property <int> active-tool: 0;            // index in `tools`
+    in-out property <[Preset]> presets;              // style tray for the active tool
+    in-out property <[color]> palette;               // 14 x 5
+    in-out property <[string]> width-labels;         // 14 steps
+    in-out property <[TextBox]> text-boxes;
+    in-out property <bool> recording;
+    in-out property <string> rec-time: "00:00";
+    in-out property <string> stats: "";
+    in-out property <bool> show-stats: true;
+    in-out property <bool> can-undo;
+    in-out property <bool> can-redo;
+    in-out property <int> visible-tool-count;
+    in-out property <[float]> widths;                // pt for each of the 14 steps
+    callback back();
+    callback undo();
+    callback redo();
+    callback share();
+    callback toggle-record();
+    callback pointer(int /* pane */, int /* 0 down, 1 move, 2 up */, length, length);
+    callback select-tool(int);
+    callback set-color(color);
+    callback set-width(int);
+    callback set-style(int);
+    callback apply-preset(int);
+    callback add-preset();
+    callback remove-preset(int);
+    callback move-tool(int, int);
+    callback duplicate-tool(int);
+    callback set-tool-hidden(int, bool);
+    callback add-text-box(int, length, length);
+    callback text-edited(int, string);
+    callback clear-page(int);
+}
+
+// Which modal / sheet is open (0 = none).
+export enum DialogKind { none, new-subject, delete-note, rename-note, about, customise, share }
+
+export global Dialogs {
+    in-out property <DialogKind> open: DialogKind.none;
+    in-out property <int> note-id;
+    in-out property <string> text;
+}

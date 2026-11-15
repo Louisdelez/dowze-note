@@ -1,0 +1,43 @@
+[package]
+name = "nb-text"
+description = "Encre : mise en page et édition du texte riche (parley + fontique), listes, code coloré, tableaux, maths, vue texte seul."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["embedded-fonts", "highlight", "math", "system-fonts"]
+# Polices libres incluses dans le binaire (Inter, JetBrains Mono, Noto Sans Arabic/Hebrew,
+# Libertinus Math ; 3,4 Mo, voir fonts/). Sans elle (Web) : repli minimal inclus (≈ 15 Ko gzip)
+# et paquets de fonts/web/ enregistrés à l'exécution (`fonts::register_pack_font`).
+embedded-fonts = []
+# Ancien nom de `embedded-fonts` (gardé pour les manifestes existants).
+bundled-fonts = ["embedded-fonts"]
+# Polices du système (fontique) en repli : CJK, émojis, polices installées.
+system-fonts = ["fontique/system"]
+# Coloration syntaxique des blocs de code (syntect + two-face, regex pure Rust).
+highlight = ["dep:syntect", "dep:two-face"]
+# Formules LaTeX mises en page par le moteur mathématique de Typst.
+math = ["dep:typst", "dep:typst-layout"]
+
+[dependencies]
+nb-model = { path = "../nb-model" }
+parley = { workspace = true }
+fontique = { workspace = true }
+swash = { workspace = true }
+tiny-skia = { workspace = true }
+png = { workspace = true }
+unicode-segmentation = { workspace = true }
+unicode-bidi = { workspace = true }
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true }
+pulldown-cmark = { workspace = true }
+syntect = { workspace = true, optional = true }
+two-face = { workspace = true, optional = true }
+typst = { workspace = true, optional = true }
+typst-layout = { workspace = true, optional = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+

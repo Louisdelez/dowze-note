@@ -1,0 +1,17 @@
+[package]
+name = "nb-model"
+description = "Encre : modèle de données de la note (journal d'ops CRDT, matérialisation, annulation, historique, sync)."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+postcard = { workspace = true }
+half = { workspace = true }
+# Réécriture générique des identifiants d'un site provisoire (`resite`).
+serde_json = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }

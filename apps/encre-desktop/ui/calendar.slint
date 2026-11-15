@@ -1,0 +1,611 @@
+// Calendrier et réunions (écrans 49, 50 et 46 §4.4) : bloc « À venir » de la bibliothèque,
+// connexion d'un calendrier, « Mettre à jour les événements », cours et examens, import de
+// syllabus avec relecture modifiable, carte de rappel (fenêtre toujours au premier plan).
+// Rust (calendar_ui.rs) remplit `Cal` depuis `CalendarView` (nb-app) et relaie les actions.
+
+import { Tr, Theme, Icons } from "theme.slint";
+import { IconButton, TextButton, Dialog, Separator, SectionTitle, CheckBox, LineEdit } from "widgets.slint";
+import { MenuRow } from "editor.slint";
+
+export struct CalItem {
+    key: string,
+    series: string,
+    title: string,
+    time: string,
+    sub: string,
+    timing: int,        // 0 en cours, 1 bientôt, 2 plus tard, 3 terminé
+    action: int,        // 0 ouvrir la note, 1 enregistrer, 2 démarrer une note
+    can-join: bool,
+    notify: bool,
+    color: color,
+}
+
+export struct CalGroup {
+    key: string,
+    section: string,    // « Cours », « Examens et échéances », « Autres »
+    first-of-section: bool,
+    title: string,
+    info: string,
+    selected: bool,
+    notify: bool,
+    added-by-you: bool,
+}
+
+export struct CalExam {
+    uid: string,
+    title: string,
+    when: string,
+}
+
+export struct CalCourse {
+    id: string,
+    name: string,
+    color: color,
+    sessions: string,
+    exams: [CalExam],
+    has-folder: bool,
+}
+
+export struct CalConn {
+    id: string,
+    label: string,
+    health: string,
+}
+
+export struct SylClass {
+    title: string,
+    schedule: string,
+    location: string,
+    past: bool,
+}
+
+export struct SylDate {
+    title: string,
+    kind: string,
+    date: string,
+    include: bool,
+    past: bool,
+}
+
+export global Cal {
+    in-out property <bool> enabled;
+    in-out property <bool> show-home;
+    in-out property <int> home: 0;          // 0 non connecté, 1 pas de calendrier, 2 chargement, 3 aucun, 4 sans accès, 5 reconnecter, 6 échec, 7 prêt
+    in-out property <string> home-text;
+    in-out property <string> day-label;
+    in-out property <int> day-offset;
+    in-out property <[CalItem]> items;
+    in-out property <bool> no-more-today;
+    in-out property <string> status;
+    in-out property <bool> server-on;
+    in-out property <bool> syncing;
+    in-out property <bool> connecting;
+    in-out property <[CalConn]> connections;
+    in-out property <string> ics-host;
+    in-out property <string> ics-error;
+    in-out property <string> modal;          // "" ou connect, event-form, events, courses, date-form, class-form, syllabus
+    in-out property <[CalGroup]> groups;
+    in-out property <[CalCourse]> courses;
+    in-out property <string> form-error;
+    // Cible des sous-formulaires : "syl" (relecture du syllabus) ou identifiant d'un cours.
+    in-out property <string> form-target;
+    in-out property <int> form-index: -1;
+    // Champs préremplis des sous-formulaires.
+    in-out property <string> f-title;
+    in-out property <string> f-date;
+    in-out property <string> f-time;
+    in-out property <string> f-end;
+    in-out property <string> f-location;
+    in-out property <int> f-kind;            // 0 examen, 1 échéance, 2 autre
+    in-out property <[bool]> f-days: [false, false, false, false, false, false, false];
+    // Import de syllabus.
+    in-out property <int> syl-phase;         // 0 inactif, 1 analyse, 2 relecture, 3 échec, 4 ajout
+    in-out property <string> syl-file;
+    in-out property <string> syl-course;
+    in-out property <string> syl-meeting;
+    in-out property <string> syl-banner;
+    in-out property <color> syl-color: Theme.accent;
+    in-out property <[SylClass]> syl-classes;
+    in-out property <[SylDate]> syl-dates;
+    in-out property <string> syl-fail-title;
+    in-out property <string> syl-fail-body;
+    in-out property <string> syl-primary;    // retry, import_anyway, close
+    in-out property <bool> syl-submit-failed;
+    callback act(string, string);
+    callback add-event(string /* nom */, string /* date */, string /* heure */, string /* jours « 0,2 » */, int /* durée min */);
+    callback connect-ics(string);
+    callback add-course(string);
+    callback save-date(string /* titre */, int /* type */, string /* date */, string /* heure */);
+    callback save-class(string /* titre */, string /* jours */, string /* début */, string /* fin */, string /* lieu */);
+    callback syl-set-name(string);
+    pure callback days-string([bool]) -> string;
+    days-string(d) => {
+        (d[0] ? "0," : "") + (d[1] ? "1," : "") + (d[2] ? "2," : "") + (d[3] ? "3," : "") + (d[4] ? "4," : "") + (d[5] ? "5," : "") + (d[6] ? "6," : "")
+    }
+}
+
+// Pastilles des jours (lundi → dimanche).
+component DayChips inherits HorizontalLayout {
+    spacing: 6px;
+    alignment: start;
+    for d[i] in ["L", "M", "M", "J", "V", "S", "D"]: Rectangle {
+        width: 32px;
+        height: 32px;
+        border-radius: 16px;
+        background: Cal.f-days[i] ? Theme.accent : (cta.has-hover ? Theme.surface-2 : Theme.surface);
+        border-width: Cal.f-days[i] ? 0 : 1px;
+        border-color: Theme.border;
+        accessible-role: checkbox;
+        accessible-label: ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"][i];
+        accessible-checked: Cal.f-days[i];
+        Text { text: d; color: Cal.f-days[i] ? white : Theme.text; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+        cta := TouchArea { clicked => { Cal.f-days[i] = !Cal.f-days[i]; } }
+    }
+}
+
+component Field inherits VerticalLayout {
+    in property <string> label;
+    spacing: 4px;
+    Text { text: root.label; color: Theme.text-dim; font-size: Theme.font-s; min-height: 18px; }
+    @children
+}
+
+// Ligne d'un événement du bloc « À venir ».
+component UpcomingRow inherits Rectangle {
+    in property <CalItem> item;
+    height: 48px;
+    border-radius: Theme.radius-s;
+    background: rta.has-hover ? Theme.surface-2 : transparent;
+    accessible-role: list-item;
+    accessible-label: item.time + ", " + item.title;
+    rta := TouchArea { clicked => { Cal.act("item", item.key); } }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 6px;
+        spacing: 10px;
+        Rectangle { width: 4px; Rectangle { y: 8px; height: parent.height - 16px; width: 4px; border-radius: 2px; background: item.color; } }
+        Text { text: item.time; width: 104px; color: item.timing == 3 ? Theme.text-dim : Theme.text; font-size: Theme.font-s; vertical-alignment: center; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text { text: item.title; color: item.timing == 3 ? Theme.text-dim : Theme.text; font-weight: 600; overflow: elide; min-height: 18px; }
+            if item.sub != "": Text { text: item.sub; color: Theme.text-dim; font-size: Theme.font-s; overflow: elide; }
+        }
+        if item.timing <= 1: Rectangle {
+            width: badge.preferred-width + 16px;
+            height: 22px;
+            y: (parent.height - 22px) / 2;
+            border-radius: 11px;
+            background: item.timing == 0 ? Theme.danger.with-alpha(0.14) : Theme.accent-soft;
+            badge := Text { text: item.timing == 0 ? Tr.t("calendar-happening-now") : Tr.t("calendar-starting-soon"); font-size: Theme.font-s; color: item.timing == 0 ? Theme.danger : Theme.accent; }
+        }
+        IconButton {
+            y: 7px;
+            icon: item.notify ? Icons.bell : Icons.bell-off;
+            label: item.notify ? Tr.t("desktop-calendar-ne-plus-me-prevenir-cet") : Tr.t("desktop-calendar-me-prevenir-avant-cet-evenement");
+            tint: item.notify ? Theme.accent : Theme.text-dim;
+            clicked => { Cal.act("notify", item.series); }
+        }
+        if item.can-join: IconButton { y: 7px; icon: Icons.video; label: Tr.t("calendar-join"); clicked => { Cal.act("join", item.key); } }
+        TextButton {
+            y: 7px;
+            text: item.action == 0 ? Tr.t("calendar-open-note") : item.action == 1 ? Tr.t("calendar-record") : Tr.t("calendar-start-note");
+            primary: item.action == 1 && item.timing <= 1;
+            clicked => { Cal.act("item", item.key); }
+        }
+    }
+}
+
+// Bloc « À venir » de la bibliothèque (écran 49 §6) : jour affiché, pagination, états vides.
+export component UpcomingBlock inherits Rectangle {
+    background: Theme.surface;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.border;
+    height: col.preferred-height;
+    accessible-role: groupbox;
+    accessible-label: Tr.t("calendar-coming-up");
+    col := VerticalLayout {
+        padding: 12px;
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 6px;
+            height: 34px;
+            Image { source: Icons.calendar; width: 18px; colorize: Theme.accent; }
+            Text { text: Tr.t("calendar-coming-up"); font-size: Theme.font-l; font-weight: 700; color: Theme.text; vertical-alignment: center; min-height: 26px; }
+            if Cal.home == 7 || Cal.home == 3: Text { text: "· " + Cal.day-label; color: Theme.text-dim; vertical-alignment: center; }
+            Rectangle { horizontal-stretch: 1; }
+            if Cal.status != "": Text { text: Cal.status; color: Theme.text-dim; font-size: Theme.font-s; vertical-alignment: center; overflow: elide; max-width: 260px; }
+            if Cal.home == 7 || Cal.home == 3: IconButton { icon: Icons.back; label: Tr.t("ios-calendar-jour-precedent"); enabled: Cal.day-offset > -1; clicked => { Cal.act("prev", ""); } }
+            if Cal.home == 7 || Cal.home == 3: TextButton { text: Tr.t("day-today"); enabled: Cal.day-offset != 0; clicked => { Cal.act("today", ""); } }
+            if Cal.home == 7 || Cal.home == 3: IconButton { icon: Icons.chevron-right; label: Tr.t("ios-calendar-jour-suivant"); enabled: Cal.day-offset < 13; clicked => { Cal.act("next", ""); } }
+            IconButton { icon: Icons.refresh; label: Cal.syncing ? Tr.t("ios-calendar-synchronisation") : Tr.t("ios-calendar-synchroniser"); enabled: !Cal.syncing; clicked => { Cal.act("sync", ""); } }
+            menu-btn := IconButton { icon: Icons.more; label: Tr.t("desktop-calendar-options-calendrier"); clicked => { menu.show(); } }
+        }
+        if Cal.home == 7: VerticalLayout {
+            spacing: 2px;
+            for it in Cal.items: UpcomingRow { item: it; }
+            if Cal.no-more-today: Text { text: Tr.t("desktop-calendar-plus-rien-prevu-aujourd-hui"); color: Theme.text-dim; min-height: 28px; vertical-alignment: center; }
+        }
+        if Cal.home != 7: HorizontalLayout {
+            spacing: 10px;
+            padding-top: 2px;
+            padding-bottom: 4px;
+            Text { text: Cal.home-text; color: Theme.text-dim; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; min-height: self.preferred-height + 4px; }
+            if Cal.home == 0: TextButton { text: Tr.t("calendar-connect-title"); primary: true; clicked => { Cal.modal = "connect"; } }
+            if Cal.home == 0 || Cal.home == 1: TextButton { text: Tr.t("desktop-calendar-importer-syllabus"); has-icon: true; icon: Icons.syllabus; clicked => { Cal.act("syl-pick", ""); } }
+            if Cal.home == 1 || Cal.home == 3: TextButton { text: Tr.t("web-calendar-ajouter-evenement"); has-icon: true; icon: Icons.plus; clicked => { Cal.act("event-form", ""); } }
+            if Cal.home == 4 || Cal.home == 5: TextButton { text: Tr.t("web-calendar-reconnecter"); primary: true; clicked => { Cal.modal = "connect"; } }
+            if Cal.home == 6: TextButton { text: Tr.t("ios-common-reessayer"); clicked => { Cal.act("refresh", ""); } }
+        }
+    }
+    menu := PopupWindow {
+        x: root.width - 260px;
+        y: 44px;
+        width: 250px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.surface;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: Theme.shadow;
+        }
+        VerticalLayout {
+            padding: 6px;
+            MenuRow { text: Tr.t("ios-calendar-synchroniser"); clicked => { Cal.act("sync", ""); menu.close(); } }
+            MenuRow { text: Tr.t("desktop-calendar-mettre-jour-evenements"); clicked => { Cal.modal = "events"; menu.close(); } }
+            MenuRow { text: Tr.t("desktop-calendar-cours-examens"); clicked => { Cal.modal = "courses"; menu.close(); } }
+            MenuRow { text: Tr.t("desktop-calendar-ajouter-evenement"); clicked => { Cal.act("event-form", ""); menu.close(); } }
+            MenuRow { text: Tr.t("ios-calendar-importer-syllabus"); clicked => { Cal.act("syl-pick", ""); menu.close(); } }
+            Separator { }
+            MenuRow { text: Tr.t("desktop-calendar-connecter-calendrier"); clicked => { Cal.modal = "connect"; menu.close(); } }
+        }
+    }
+}
+
+// Dialogues du calendrier (un seul à la fois, `Cal.modal`).
+export component CalendarModals inherits Rectangle {
+    // Connexion : Google, Microsoft (par le serveur), lien ICS, « pas de calendrier ».
+    if Cal.modal == "connect": Dialog {
+        title: Tr.t("calendar-connect-title");
+        card-width: 560px;
+        dismissed => { Cal.modal = ""; }
+        Text { text: Tr.t("desktop-calendar-note-cours-reunion-rappel-moment"); color: Theme.text-dim; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: 8px;
+            TextButton { text: Tr.t("web-calendar-google-agenda"); enabled: Cal.server-on && !Cal.connecting; clicked => { Cal.act("connect", "google"); } }
+            TextButton { text: Tr.t("desktop-calendar-microsoft-outlook"); enabled: Cal.server-on && !Cal.connecting; clicked => { Cal.act("connect", "microsoft"); } }
+        }
+        if Cal.connecting: Text { text: Tr.t("calendar-finish-in-browser"); color: Theme.accent; wrap: word-wrap; }
+        if !Cal.server-on: Text { text: Tr.t("desktop-calendar-google-microsoft-passent-serveur-encre"); color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; }
+        for c in Cal.connections: HorizontalLayout {
+            spacing: 8px;
+            Text { text: c.label; color: c.health == "healthy" ? Theme.text : Theme.danger; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            TextButton { text: Tr.t("ios-calendar-deconnecter"); clicked => { Cal.act("disconnect", c.id); } }
+        }
+        Separator { }
+        SectionTitle { text: Tr.t("desktop-calendar-lien-ics"); }
+        if Cal.ics-host != "": HorizontalLayout {
+            spacing: 8px;
+            Text { text: Tr.t1("desktop-calendar-connecte", Cal.ics-host); color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+            TextButton { text: Tr.t("ios-common-retirer"); clicked => { Cal.act("disconnect-ics", ""); } }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            ics := LineEdit { placeholder-text: Tr.t("desktop-calendar-https-calendrier-ics"); horizontal-stretch: 1; accepted(t) => { Cal.connect-ics(t); } }
+            TextButton { text: Tr.t("ios-common-ajouter"); enabled: ics.text != ""; clicked => { Cal.connect-ics(ics.text); } }
+        }
+        if Cal.ics-error != "": Text { text: Cal.ics-error; color: Theme.danger; wrap: word-wrap; font-size: Theme.font-s; }
+        Separator { }
+        HorizontalLayout {
+            spacing: 8px;
+            TextButton { text: Tr.t("web-calendar-je-ai-calendrier"); clicked => { Cal.act("no-calendar", ""); } }
+            TextButton { text: Tr.t("desktop-calendar-ajouter-evenement"); clicked => { Cal.act("event-form", ""); } }
+            Rectangle { horizontal-stretch: 1; }
+            TextButton { text: Tr.t("common-close"); clicked => { Cal.modal = ""; } }
+        }
+    }
+    // Événement ajouté à la main.
+    if Cal.modal == "event-form": Dialog {
+        title: Tr.t("web-calendar-ajouter-evenement");
+        card-width: 440px;
+        property <bool> repeats;
+        dismissed => { Cal.modal = ""; }
+        Field { label: Tr.t("web-dialogs-nom"); name := LineEdit { placeholder-text: Tr.t("desktop-calendar-cours-chimie-reunion-equipe"); } }
+        CheckBox { text: Tr.t("desktop-calendar-se-repete-chaque-semaine"); checked <=> repeats; }
+        if !repeats: Field { label: Tr.t("desktop-calendar-date-aaaa-mm-jj"); date := LineEdit { text: Cal.f-date; edited(t) => { Cal.f-date = t; } } }
+        if repeats: Field { label: Tr.t("desktop-calendar-jours"); DayChips { } }
+        HorizontalLayout {
+            spacing: 10px;
+            Field { label: Tr.t("desktop-calendar-heure-hh-mm"); LineEdit { text: Cal.f-time; edited(t) => { Cal.f-time = t; } } }
+            Field { label: Tr.t("desktop-calendar-duree-minutes"); dur := LineEdit { text: "60"; input-type: number; } }
+        }
+        if Cal.form-error != "": Text { text: Cal.form-error; color: Theme.danger; wrap: word-wrap; }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Cal.modal = ""; } }
+            TextButton { text: Tr.t("ios-common-ajouter"); primary: true; clicked => { Cal.add-event(name.text, repeats ? "" : Cal.f-date, Cal.f-time, repeats ? Cal.days-string(Cal.f-days) : "", dur.text.to-float()); } }
+        }
+    }
+    // « Mettre à jour les événements » : séries affichées, cloches.
+    if Cal.modal == "events": Dialog {
+        title: Tr.t("desktop-calendar-mettre-jour-evenements-2");
+        card-width: 560px;
+        dismissed => { Cal.modal = ""; }
+        // Place pour l'accent des capitales (À) : marge au-dessus de la première ligne.
+        Text { text: Tr.t("desktop-calendar-choisissez-evenements-qui-apparaissent-venir"); color: Theme.text-dim; wrap: word-wrap; min-height: self.preferred-height + 4px; vertical-alignment: bottom; }
+        if Cal.groups.length == 0: Text { text: Tr.t("desktop-calendar-aucun-evenement-instant"); color: Theme.text-dim; }
+        Flickable {
+            height: min(420px, glist.preferred-height);
+            content-height: glist.preferred-height;
+            glist := VerticalLayout {
+                spacing: 2px;
+                for g[i] in Cal.groups: VerticalLayout {
+                    if g.first-of-section: SectionTitle { text: g.section; }
+                    HorizontalLayout {
+                        height: 44px;
+                        spacing: 8px;
+                        CheckBox { width: 52px; text: ""; checked: g.selected; accessible-label: g.title; toggled => { Cal.act("toggle-group", i); } }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            Text { text: g.title; color: Theme.text; font-weight: 600; overflow: elide; min-height: 18px; }
+                            Text { text: g.info + (g.added-by-you ? Tr.t("desktop-calendar-ajoute-vous") : ""); color: Theme.text-dim; font-size: Theme.font-s; overflow: elide; }
+                        }
+                        IconButton { y: 5px; icon: g.notify ? Icons.bell : Icons.bell-off; label: g.notify ? Tr.t("web-calendar-ne-plus-prevenir") : Tr.t("desktop-calendar-prevenir"); tint: g.notify ? Theme.accent : Theme.text-dim; clicked => { Cal.act("notify", g.key); } }
+                        if g.added-by-you: IconButton { y: 5px; icon: Icons.trash; label: Tr.t("desktop-calendar-supprimer-evenement"); clicked => { Cal.act("remove-event", g.key); } }
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Cal.act("cancel-groups", ""); } }
+            TextButton { text: Tr.t("desktop-calendar-enregistrer-modifications"); primary: true; clicked => { Cal.act("apply-groups", ""); } }
+        }
+    }
+    // Cours et examens.
+    if Cal.modal == "courses": Dialog {
+        title: Tr.t("desktop-calendar-cours-examens-2");
+        card-width: 580px;
+        dismissed => { Cal.modal = ""; }
+        if Cal.courses.length == 0: Text { text: Tr.t("desktop-calendar-aucun-cours-ajoutez-importez-syllabus"); color: Theme.text-dim; wrap: word-wrap; }
+        Flickable {
+            height: min(440px, clist.preferred-height);
+            content-height: clist.preferred-height;
+            clist := VerticalLayout {
+                spacing: 10px;
+                for c in Cal.courses: Rectangle {
+                    border-radius: Theme.radius-s;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    height: ccol.preferred-height;
+                    ccol := VerticalLayout {
+                        padding: 10px;
+                        spacing: 4px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Rectangle { width: 12px; Rectangle { y: (parent.height - 12px) / 2; width: 12px; height: 12px; border-radius: 6px; background: c.color; } }
+                            Text { text: c.name; color: Theme.text; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; min-height: 24px; overflow: elide; }
+                            TextButton { text: c.has-folder ? Tr.t("desktop-calendar-ouvrir-dossier") : Tr.t("desktop-calendar-creer-dossier"); clicked => { Cal.act("course-folder", c.id); } }
+                            IconButton { icon: Icons.trash; label: Tr.t("desktop-calendar-supprimer-cours"); clicked => { Cal.act("remove-course", c.id); } }
+                        }
+                        if c.sessions != "": Text { text: c.sessions; color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; }
+                        for e in c.exams: HorizontalLayout {
+                            spacing: 8px;
+                            height: 30px;
+                            Image { source: Icons.clock; width: 14px; colorize: Theme.text-dim; }
+                            Text { text: e.title; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                            Text { text: e.when; color: Theme.text-dim; font-size: Theme.font-s; vertical-alignment: center; }
+                            IconButton { size: 28px; icon-size: 14px; icon: Icons.trash; label: Tr.t1("desktop-calendar-supprimer", e.title); clicked => { Cal.act("remove-event", e.uid); } }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            TextButton { text: Tr.t("desktop-calendar-ajouter-examen"); has-icon: true; icon: Icons.plus; clicked => { Cal.act("date-form", c.id); } }
+                            TextButton { text: Tr.t("desktop-calendar-ajouter-seances"); has-icon: true; icon: Icons.plus; clicked => { Cal.act("class-form", c.id); } }
+                        }
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            cname := LineEdit { placeholder-text: Tr.t("calendar-new-course"); horizontal-stretch: 1; accepted(t) => { Cal.add-course(t); } }
+            TextButton { text: Tr.t("ios-common-ajouter"); enabled: cname.text != ""; clicked => { Cal.add-course(cname.text); } }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            TextButton { text: Tr.t("ios-calendar-importer-syllabus"); has-icon: true; icon: Icons.syllabus; clicked => { Cal.act("syl-pick", ""); } }
+            Rectangle { horizontal-stretch: 1; }
+            TextButton { text: Tr.t("common-close"); clicked => { Cal.modal = ""; } }
+        }
+    }
+    // Date : examen d'un cours, ou date de la relecture du syllabus.
+    if Cal.modal == "date-form": Dialog {
+        title: Cal.form-index >= 0 ? Tr.t("desktop-calendar-modifier-date") : Tr.t("desktop-calendar-ajouter-date");
+        card-width: 420px;
+        dismissed => { Cal.modal = Cal.form-target == "syl" ? "syllabus" : "courses"; }
+        Field { label: Tr.t("ios-library-titre"); dt := LineEdit { text: Cal.f-title; placeholder-text: Tr.t("desktop-calendar-partiel-rendu-devoir"); } }
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            for k[i] in [Tr.t("desktop-calendar-examen"), Tr.t("template-deadline"), Tr.t("ai-report-reason-other")]: TextButton { text: k; primary: Cal.f-kind == i; clicked => { Cal.f-kind = i; } }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            Field { label: Tr.t("desktop-calendar-date-aaaa-mm-jj"); dd := LineEdit { text: Cal.f-date; } }
+            Field { label: Tr.t("desktop-calendar-heure-facultative"); dh := LineEdit { text: Cal.f-time; placeholder-text: Tr.t("desktop-calendar-hh-mm"); } }
+        }
+        if Cal.form-error != "": Text { text: Cal.form-error; color: Theme.danger; wrap: word-wrap; }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Cal.modal = Cal.form-target == "syl" ? "syllabus" : "courses"; } }
+            TextButton { text: Tr.t("calendar-record"); primary: true; clicked => { Cal.save-date(dt.text, Cal.f-kind, dd.text, dh.text); } }
+        }
+    }
+    // Séances récurrentes : d'un cours, ou de la relecture du syllabus.
+    if Cal.modal == "class-form": Dialog {
+        title: Cal.form-index >= 0 ? Tr.t("desktop-calendar-modifier-seances") : Tr.t("desktop-calendar-ajouter-seances");
+        card-width: 440px;
+        dismissed => { Cal.modal = Cal.form-target == "syl" ? "syllabus" : "courses"; }
+        Field { label: Tr.t("ios-library-titre"); ct := LineEdit { text: Cal.f-title; placeholder-text: Tr.t("desktop-calendar-cours-magistral-td"); } }
+        Field { label: Tr.t("desktop-calendar-jours"); DayChips { } }
+        HorizontalLayout {
+            spacing: 10px;
+            Field { label: Tr.t("desktop-calendar-debut-hh-mm"); cs := LineEdit { text: Cal.f-time; } }
+            Field { label: Tr.t("desktop-calendar-fin-hh-mm"); ce := LineEdit { text: Cal.f-end; } }
+        }
+        Field { label: Tr.t("desktop-calendar-lieu-facultatif"); cl := LineEdit { text: Cal.f-location; } }
+        if Cal.form-error != "": Text { text: Cal.form-error; color: Theme.danger; wrap: word-wrap; }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Cal.modal = Cal.form-target == "syl" ? "syllabus" : "courses"; } }
+            TextButton { text: Tr.t("calendar-record"); primary: true; clicked => { Cal.save-class(ct.text, Cal.days-string(Cal.f-days), cs.text, ce.text, cl.text); } }
+        }
+    }
+    // Import de syllabus (écran 50) : analyse, échec, relecture modifiable.
+    if Cal.modal == "syllabus": Dialog {
+        title: Cal.syl-phase == 2 || Cal.syl-phase == 4 ? Tr.t("desktop-calendar-verifier-cours") : Cal.syl-phase == 3 ? Cal.syl-fail-title : Tr.t("desktop-calendar-import-syllabus");
+        card-width: 620px;
+        dismissed => { Cal.act("syl-close", ""); }
+        if Cal.syl-file != "": Text { text: Cal.syl-file; color: Theme.text-dim; font-size: Theme.font-s; overflow: elide; }
+        if Cal.syl-phase == 1: VerticalLayout {
+            spacing: 6px;
+            Text { text: Tr.t("syllabus-analyzing-title"); color: Theme.text; font-weight: 600; }
+            Text { text: Tr.t("syllabus-analyzing-body"); color: Theme.text-dim; wrap: word-wrap; }
+        }
+        if Cal.syl-phase == 3: VerticalLayout {
+            spacing: 10px;
+            Text { text: Cal.syl-fail-body; color: Theme.text; wrap: word-wrap; }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                TextButton { text: Tr.t("common-close"); clicked => { Cal.act("syl-close", ""); } }
+                if Cal.syl-primary == "retry": TextButton { text: Tr.t("ios-common-reessayer"); primary: true; clicked => { Cal.act("syl-retry", ""); } }
+                if Cal.syl-primary == "import_anyway": TextButton { text: Tr.t("syllabus-import-anyway"); primary: true; clicked => { Cal.act("syl-anyway", ""); } }
+            }
+        }
+        if Cal.syl-phase == 2 || Cal.syl-phase == 4: VerticalLayout {
+            spacing: 8px;
+            if Cal.syl-banner != "": Rectangle {
+                border-radius: Theme.radius-s;
+                background: Theme.accent-soft;
+                height: bt.preferred-height + 16px;
+                bt := Text { x: 10px; width: parent.width - 20px; text: Cal.syl-banner; color: Theme.text; wrap: word-wrap; }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Rectangle { width: 14px; Rectangle { y: (parent.height - 14px) / 2; width: 14px; height: 14px; border-radius: 7px; background: Cal.syl-color; } }
+                LineEdit { text: Cal.syl-course; placeholder-text: Tr.t("ios-calendar-nom-cours"); horizontal-stretch: 1; edited(t) => { Cal.syl-set-name(t); } }
+            }
+            if Cal.syl-meeting != "": Text { text: Cal.syl-meeting; color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; }
+            Flickable {
+                height: min(360px, rlist.preferred-height);
+                content-height: rlist.preferred-height;
+                rlist := VerticalLayout {
+                    spacing: 2px;
+                    SectionTitle { text: Tr.t("desktop-calendar-seances"); }
+                    if Cal.syl-classes.length == 0: Text { text: Tr.t("syllabus-no-classes"); color: Theme.text-dim; min-height: 26px; }
+                    for c[i] in Cal.syl-classes: HorizontalLayout {
+                        height: 44px;
+                        spacing: 8px;
+                        opacity: c.past ? 0.55 : 1;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            Text { text: c.title; color: Theme.text; font-weight: 600; overflow: elide; min-height: 18px; }
+                            Text { text: c.schedule + (c.location != "" ? " · " + c.location : "") + (c.past ? Tr.t("desktop-calendar-termine") : ""); color: Theme.text-dim; font-size: Theme.font-s; overflow: elide; }
+                        }
+                        IconButton { y: 5px; icon: Icons.pen; label: Tr.t1("desktop-calendar-modifier", c.title); clicked => { Cal.act("syl-edit-class", i); } }
+                        IconButton { y: 5px; icon: Icons.trash; label: Tr.t1("desktop-calendar-retirer", c.title); clicked => { Cal.act("syl-remove-class", i); } }
+                    }
+                    TextButton { text: Tr.t("desktop-calendar-ajouter-seance"); has-icon: true; icon: Icons.plus; clicked => { Cal.act("class-form", "syl"); } }
+                    SectionTitle { text: Tr.t("desktop-calendar-dates"); }
+                    if Cal.syl-dates.length == 0: Text { text: Tr.t("syllabus-no-dates"); color: Theme.text-dim; min-height: 26px; }
+                    for d[i] in Cal.syl-dates: HorizontalLayout {
+                        height: 40px;
+                        spacing: 8px;
+                        opacity: d.past ? 0.55 : 1;
+                        CheckBox { width: 52px; text: ""; checked: d.include; enabled: !d.past; accessible-label: d.title; toggled => { Cal.act("syl-toggle", i); } }
+                        Text { text: d.title; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                        Text { text: d.kind; color: Theme.text-dim; font-size: Theme.font-s; vertical-alignment: center; }
+                        Text { text: d.date; color: Theme.text; vertical-alignment: center; width: 80px; horizontal-alignment: right; }
+                        IconButton { y: 3px; icon: Icons.pen; label: Tr.t1("desktop-calendar-modifier", d.title); clicked => { Cal.act("syl-edit-date", i); } }
+                        IconButton { y: 3px; icon: Icons.trash; label: Tr.t1("desktop-calendar-retirer", d.title); clicked => { Cal.act("syl-remove-date", i); } }
+                    }
+                    TextButton { text: Tr.t("desktop-calendar-ajouter-date"); has-icon: true; icon: Icons.plus; clicked => { Cal.act("date-form", "syl"); } }
+                }
+            }
+            if Cal.syl-submit-failed: Text { text: Tr.t("desktop-calendar-cours-n-pas-pu-etre"); color: Theme.danger; }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                TextButton { text: Tr.t("common-cancel"); clicked => { Cal.act("syl-close", ""); } }
+                TextButton { text: Cal.syl-phase == 4 ? Tr.t("desktop-calendar-ajout") : Tr.t("syllabus-add-course"); primary: true; enabled: Cal.syl-phase == 2; clicked => { Cal.act("syl-submit", ""); } }
+            }
+        }
+    }
+}
+
+// Carte de rappel avant une réunion (46 §4.4) : petite fenêtre toujours au premier plan.
+export component ReminderWindow inherits Window {
+    in property <string> card-title;
+    in property <string> when;
+    in property <string> consent;
+    in property <bool> can-join;
+    in property <bool> note-exists;
+    callback record();
+    callback join();
+    callback dismiss();
+    callback mute(int);
+    title: Tr.t("desktop-calendar-encre-rappel");
+    always-on-top: true;
+    width: 380px;
+    height: 196px;
+    background: Theme.surface;
+    default-font-size: 14px;
+    icon: @image-url("../assets/icons/notebook-pen.svg");
+    VerticalLayout {
+        padding: 14px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 8px;
+            Image { source: Icons.calendar; width: 18px; colorize: Theme.accent; }
+            Text { text: root.card-title; font-weight: 700; color: Theme.text; wrap: word-wrap; horizontal-stretch: 1; vertical-alignment: center; min-height: 24px; }
+            IconButton { y: 0; icon: Icons.close; label: Tr.t("ios-calendar-ignorer"); size: 28px; icon-size: 14px; clicked => { root.dismiss(); } }
+        }
+        Text { text: root.when + " · " + (root.note-exists ? Tr.t("desktop-calendar-enregistrez-sa-note") : Tr.t("calendar-reminder-subtitle")); color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; }
+        if root.consent != "": Text { text: root.consent; color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; }
+        Rectangle { vertical-stretch: 1; }
+        HorizontalLayout {
+            spacing: 8px;
+            TextButton { text: Tr.t("calendar-record"); primary: true; has-icon: true; icon: Icons.record; clicked => { root.record(); } }
+            if root.can-join: TextButton { text: Tr.t("ios-services-rejoindre"); has-icon: true; icon: Icons.video; clicked => { root.join(); } }
+            Rectangle { horizontal-stretch: 1; }
+            mbtn := IconButton {
+                icon: Icons.more;
+                label: Tr.t("web-calendar-ne-plus-prevenir");
+                clicked => { mute-menu.show(); }
+            }
+        }
+    }
+    mute-menu := PopupWindow {
+        x: root.width - 250px;
+        y: root.height - 110px;
+        width: 240px;
+        close-policy: close-on-click-outside;
+        Rectangle { background: Theme.surface; border-radius: Theme.radius; border-width: 1px; border-color: Theme.border; }
+        VerticalLayout {
+            padding: 6px;
+            MenuRow { text: Tr.t("calendar-reminder-mute-cant-record"); clicked => { root.mute(0); mute-menu.close(); } }
+            MenuRow { text: Tr.t("calendar-reminder-mute-no-notes"); clicked => { root.mute(1); mute-menu.close(); } }
+        }
+    }
+}

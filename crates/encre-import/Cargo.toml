@@ -1,0 +1,16 @@
+[package]
+name = "encre-import"
+description = "Import de documents dans Encre : PDF, images, et formats de notes tiers (.note)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+encre-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+plist.workspace = true
+zip.workspace = true
+thiserror.workspace = true
+hayro = "0.9"
+base64.workspace = true

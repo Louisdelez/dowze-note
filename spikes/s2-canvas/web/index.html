@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Encre S2</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #dcdde2; font: 12px -apple-system, system-ui, sans-serif; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; outline: none; }
+  #hud { position: fixed; left: 8px; bottom: 8px; right: 8px; padding: 6px 8px; background: rgba(255,255,255,.85);
+         border-radius: 6px; color: #222; pointer-events: none; line-height: 1.5; }
+  #hud b { font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div><b>Encre S2</b> · <span id="backend">initialisation…</span></div>
+  <div id="status"></div>
+  <div>1 plume · 2 bille · 3 crayon · 4 calligraphie · 5 surligneur · 6 tirets · 7 points · 8 ruban · 9 laser · E gomme (⇧E trait entier) · [ ] épaisseur · C couleur · S lissage · P prédiction · G papier · T 10 000 traits · Y rejeu · ⌘Z annuler · molette / ⌘+molette / pincement · espace+glisser</div>
+</div>
+<script type="module">
+  import init from "./pkg/s2_canvas.js";
+  init();
+</script>
+</body>
+</html>

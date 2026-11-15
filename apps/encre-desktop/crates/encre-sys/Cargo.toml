@@ -1,0 +1,48 @@
+[package]
+name = "encre-sys"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Encre desktop: system services (tray, launch at login, keep awake, notifications, updates, single instance)"
+
+# Membre de l'espace de travail apps/encre-desktop (dépendance par chemin).
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+log = "0.4"
+png = "0.18"
+interprocess = "2"
+velopack = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSBundle", "NSError", "NSSet", "NSString", "NSURL", "NSThread", "NSObject"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder"] }
+objc2-user-notifications = "0.3"
+objc2-service-management = "0.3"
+block2 = "0.6"
+tray-icon = "0.26"
+
+[target.'cfg(windows)'.dependencies]
+tray-icon = "0.26"
+tauri-winrt-notification = "0.8"
+windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_System_Registry", "Win32_System_Power", "Win32_System_Com", "Win32_Security", "Win32_UI_Shell"] }
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+ksni = { version = "0.3", default-features = false, features = ["async-io", "blocking"] }
+# 4.19 passe à zbus 6 ; ksni 0.3 utilise zbus 5 : rester sur une seule version.
+notify-rust = ">=4.11, <4.19"
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+
+[dev-dependencies]
+# Exemples : boucle winit 0.30, la même que celle de Slint 1.18 (backend-winit).
+winit = "0.30"
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+# Exemple `tray --self-test` : simule la barre de menus de Slint (muda 0.19) à côté de l'icône
+# (muda 0.21) pour vérifier qu'elles ne se volent pas leurs événements.
+muda019 = { package = "muda", version = "=0.19.3", default-features = false }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSMenu", "NSMenuItem", "NSStatusItem", "NSStatusBarButton", "NSButton", "NSControl", "NSView", "NSWindow", "NSScreen", "NSRunningApplication"] }

@@ -1,0 +1,61 @@
+# Projet Xcode d'Encre (XcodeGen) — aucune source Swift ni Objective-C : l'exécutable vient de
+# `cargo build` (scripts/xcode-cargo.sh), Xcode ne fait que le paquet, le catalogue d'assets, la
+# signature, l'installation et le débogage. Générer : scripts/gen-xcode.sh.
+# Équipe : variable d'environnement ENCRE_TEAM_ID (ou Signing & Capabilities dans Xcode).
+name: Encre
+options:
+  bundleIdPrefix: ch.encre
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ${ENCRE_TEAM_ID}
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTS_MACCATALYST: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  Encre:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: resources/Assets.xcassets
+        buildPhase: resources
+      # Manifeste de confidentialité (raisons d'API, types de données collectés).
+      - path: resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    info:
+      path: resources/xcode/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ch.encre.Encre
+        PRODUCT_NAME: Encre
+        EXECUTABLE_NAME: Encre
+        INFOPLIST_FILE: resources/xcode/Info.plist
+        # Sign in with Apple (Xcode ajoute lui-même l'identifiant d'application).
+        CODE_SIGN_ENTITLEMENTS: resources/xcode/Encre.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # Pas de code compilé par Xcode : l'exécutable est posé par la phase de script.
+        DEAD_CODE_STRIPPING: NO
+        STRIP_INSTALLED_PRODUCT: NO
+    postBuildScripts:
+      - name: Exécutable Rust (cargo)
+        script: "\"${SRCROOT}/scripts/xcode-cargo.sh\""
+        basedOnDependencyAnalysis: false
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)
+schemes:
+  Encre:
+    build:
+      targets:
+        Encre: all
+    run:
+      config: Debug
+    archive:
+      config: Release

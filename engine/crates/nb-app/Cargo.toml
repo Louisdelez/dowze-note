@@ -1,0 +1,106 @@
+[package]
+name = "nb-app"
+description = "Cœur applicatif d'Encre, indépendant de la plateforme : modèles de vue, commandes, machines à états, contrôleurs bibliothèque et éditeur."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[features]
+# Catalogues de langue fournis à l'exécution (`i18n::add_catalog`) au lieu d'être intégrés :
+# coquille Web (ne télécharge que la langue utile, plus fr et en).
+i18n-runtime = ["nb-i18n/runtime-only"]
+default = ["canvas", "pdf", "text", "audio", "learn", "embedded-fonts"]
+# Polices incluses dans le binaire (nb-text, étiquettes de nb-render, export nb-pdf ; 3,4 Mo).
+# Le Web la retire : la coquille charge les paquets de `nb-text/fonts/web/` et les enregistre
+# avec `nb_app::fonts::register_pack` ; le canevas se redessine quand elles arrivent.
+embedded-fonts = ["nb-text?/embedded-fonts", "nb-render?/embedded-fonts", "nb-pdf?/embedded-fonts"]
+# Audio (nb-audio) : enregistrement, lecture, relecture synchronisée, montage. Sans E/S natives :
+# la coquille fournit sa fabrique (Web : `WebFactory`) ou utilise le micro synthétique.
+audio = ["dep:nb-audio"]
+# Capture et lecture natives (cpal) : `AudioController::native` (bureau, iOS, Android).
+audio-native = ["audio", "nb-audio/native-io"]
+# Learn et IA par le serveur (synthèse, quiz, fiches, chat, MCP, YouTube, conversion Office) :
+# client HTTP/SSE sans dépendance en natif, transport fourni par la coquille sur le Web.
+learn = []
+# Synchronisation du canevas GPU (nb-render / wgpu). Sans elle, nb-app reste sans GPU.
+canvas = ["dep:nb-render"]
+# PDF : import, fonds de page, export (nb-pdf ; pdfium si sa bibliothèque se charge, sinon hayro).
+pdf = ["dep:nb-pdf"]
+# Texte riche : mise en page, édition (TextEditor), couche texte du canevas, texte des PDF
+# exportés (nb-text, sans le moteur de formules).
+text = ["dep:nb-text"]
+# Formules LaTeX rendues par Typst (lourd : ≈ 26 Mo de wasm) — activée par la coquille de bureau.
+math = ["text", "nb-text/math"]
+# Conversion Office → PDF par LibreOffice (postes de travail).
+office = ["pdf", "nb-pdf/office"]
+# Import des anciennes notes iOS `.note` (via nb-ntb).
+legacy-note = ["nb-ntb/legacy-note"]
+# Index de recherche tantivy (natif seulement) au lieu de l'index Rust pur `MemIndex`.
+tantivy = ["nb-search/tantivy"]
+# Transport WebSocket natif de la synchronisation (tokio-tungstenite, fil dédié).
+sync-ws = ["dep:tokio", "dep:tokio-tungstenite", "dep:futures-util"]
+# `transcribe` et `recognize` : sans elles, `nb_app::features` les dit absentes, les commandes
+# répondent « fonction non disponible » et les coquilles grisent les entrées.
+# Transcription (nb-transcribe) : whisper.cpp natif (cmake + compilateur C++ requis), modèles
+# téléchargés au premier usage. Sur wasm32, le moteur est absent (vue, persistance, recherche
+# seulement ; transcription par le serveur).
+transcribe = ["audio", "dep:nb-transcribe", "nb-transcribe/whisper", "nb-transcribe/download"]
+
+# Reconnaissance d'écriture (recherche dans l'écriture, Convertir → Texte / Maths), OCR, langue
+# (nb-recognize ; cœur Rust pur, wasm). Les moteurs s'ajoutent par les fonctions suivantes.
+recognize = ["dep:nb-recognize"]
+# Moteurs : Apple Vision (macOS, iOS), Windows Ink, modèles ouverts rten (PP-OCRv5 : OCR par
+# défaut hors Apple et repli d'écriture ; Pix2Text MFR : maths), ocrs (OCR léger de repli).
+recognize-vision = ["recognize", "nb-recognize/vision"]
+recognize-windows = ["recognize", "nb-recognize/windows-ink"]
+recognize-onnx = ["recognize", "nb-recognize/onnx"]
+# TrOCR : RECHERCHE SEULEMENT (poids IAM non commerciaux) ; jamais dans une version.
+recognize-trocr-research = ["recognize-onnx", "nb-recognize/trocr-research"]
+recognize-ocrs = ["recognize", "nb-recognize/ocrs"]
+# Téléchargement des modèles au premier usage (ureq + rustls, SHA-256), natif : Pix2Text MFR,
+# PP-OCRv5, ocrs dans le cache de l'application (`recognize_models`). Jamais embarqués.
+recognize-download = ["recognize", "dep:ureq", "dep:sha2"]
+# Graphes de fonctions (nb-plot, Rust pur, wasm) ; « Convertir → Graphique » avec `recognize`.
+plot = ["dep:nb-plot"]
+# Calendrier et réunions (phase 5) : connexions, « À venir », cours et examens, carte de rappel,
+# note par événement, import de syllabus (nb-calendar ; Rust pur, wasm).
+calendar = ["dep:nb-calendar"]
+# Abonnements et droits (phase 6) : droits, offre, portes et incitations, parcours d'achat
+# indépendant du magasin, restauration, configuration gérée (MDM) et politiques.
+billing = []
+
+[dependencies]
+nb-model = { path = "../nb-model" }
+nb-ink = { path = "../nb-ink" }
+nb-store = { path = "../nb-store" }
+nb-ntb = { path = "../nb-ntb" }
+nb-render = { path = "../nb-render", optional = true, default-features = false, features = ["graph"] }
+nb-audio = { path = "../nb-audio", optional = true, default-features = false }
+nb-transcribe = { path = "../nb-transcribe", optional = true, default-features = false }
+nb-pdf = { path = "../nb-pdf", optional = true, default-features = false, features = ["pdfium", "graph"] }
+nb-search = { path = "../nb-search", default-features = false }
+nb-sync = { path = "../nb-sync", default-features = false }
+nb-proto = { path = "../nb-proto" }
+# Localisation (Fluent) : catalogues, pluriels, formats de dates et de nombres (wasm compris).
+nb-i18n = { path = "../nb-i18n" }
+nb-recognize = { path = "../nb-recognize", optional = true, default-features = false }
+nb-plot = { path = "../nb-plot", optional = true, features = ["model"] }
+nb-calendar = { path = "../nb-calendar", optional = true }
+nb-text = { path = "../nb-text", optional = true, default-features = false, features = ["highlight", "system-fonts"] }
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true }
+getrandom = "0.4"
+web-time = "1"
+# Décodage des images insérées (blocs image) : PNG, JPEG, GIF, WebP, 100 % Rust (wasm compris).
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tokio = { version = "1", features = ["rt", "macros", "time", "sync", "net"], optional = true }
+tokio-tungstenite = { version = "0.30", optional = true }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"], optional = true }
+ureq = { version = "3", optional = true, default-features = false, features = ["rustls"] }
+sha2 = { version = "0.11", optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.4", features = ["wasm_js"] }

@@ -1,0 +1,13 @@
+[package]
+name = "nb-ink"
+description = "Moteur d'encre d'Encre : échantillons, lissage, modèles de plumes, contours, encodage EncodedCenterPath, gomme vectorielle (sans GPU, compatible wasm)."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+# i_overlay 9 exige Rust 1.88.
+rust-version = "1.88"
+
+[dependencies]
+half = { version = "2.7", default-features = false }
+i_overlay = { version = "9.1", default-features = false }
+nb-model = { path = "../nb-model" }

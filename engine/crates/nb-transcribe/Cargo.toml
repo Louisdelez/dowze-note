@@ -1,0 +1,36 @@
+[package]
+name = "nb-transcribe"
+description = "Encre : transcription des enregistrements (après coup et en direct), modèles whisper, persistance et indexation."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["whisper", "download"]
+# Moteur natif whisper.cpp (whisper-rs). Sans effet sur wasm32 : le Web passe par le serveur
+# (docs/specs/api-serveur.md §14) ou par un module chargé à part (README, « Web »).
+whisper = ["dep:whisper-rs"]
+# Téléchargement des modèles au premier usage (ureq + rustls), vérification SHA-256.
+download = ["dep:ureq"]
+# Accélération GPU Apple (Apple Silicon) et Core ML : à activer par la coquille.
+metal = ["whisper", "whisper-rs/metal"]
+coreml = ["whisper", "whisper-rs/coreml"]
+
+[dependencies]
+nb-model = { path = "../nb-model" }
+nb-audio = { path = "../nb-audio", default-features = false }
+nb-search = { path = "../nb-search", default-features = false }
+nb-ntb = { path = "../nb-ntb" }
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+ropus = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+whisper-rs = { version = "0.16", optional = true }
+ureq = { version = "3", optional = true, default-features = false, features = ["rustls"] }
+
+[dev-dependencies]
+tempfile = "3"
+libc = "0.2"

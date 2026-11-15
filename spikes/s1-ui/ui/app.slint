@@ -1,0 +1,203 @@
+import { LineEdit, CheckBox, AboutSlint, Palette } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { IconButton, TextButton, Dialog, Swatch, Separator } from "widgets.slint";
+import { Library, Editor, Dialogs, DialogKind, Subject, NoteItem, Tool, Preset, TextBox } from "state.slint";
+import { LibraryScreen } from "library.slint";
+import { EditorScreen, CustomiseList } from "editor.slint";
+
+export { Theme, Icons, Library, Editor, Dialogs, DialogKind, Subject, NoteItem, Tool, Preset, TextBox }
+
+component DialogHost inherits Rectangle {
+    callback new-window();
+    property <color> new-color: #1d8582;
+    property <bool> new-divider;
+    property <string> new-emoji;
+
+    if Dialogs.open == DialogKind.new-subject: Dialog {
+        title: "Nouveau sujet";
+        dismissed => { Dialogs.open = DialogKind.none; }
+        name-in := LineEdit {
+            placeholder-text: "Nom du sujet";
+            text <=> Dialogs.text;
+            accessible-label: "Nom du sujet";
+            init => { self.focus(); }
+        }
+        LineEdit {
+            placeholder-text: "Emoji (facultatif)";
+            text <=> root.new-emoji;
+            accessible-label: "Emoji";
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            for c in [#1d8582, #d4473f, #e0a21b, #3b6fd8, #8a4fd1, #2f9e44, #6b6a66]: Swatch {
+                swatch: c;
+                size: 26px;
+                selected: root.new-color == c;
+                label: "Couleur du sujet";
+                clicked => { root.new-color = c; }
+            }
+        }
+        CheckBox {
+            text: "C'est un séparateur (regroupe des sujets)";
+            checked <=> root.new-divider;
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: "Annuler"; clicked => { Dialogs.open = DialogKind.none; } }
+            TextButton {
+                text: "Créer";
+                primary: true;
+                clicked => {
+                    if (Dialogs.text != "") {
+                        Library.add-subject(Dialogs.text, root.new-emoji, root.new-color, root.new-divider);
+                        root.new-emoji = "";
+                        Dialogs.open = DialogKind.none;
+                    }
+                }
+            }
+        }
+    }
+    if Dialogs.open == DialogKind.rename-note: Dialog {
+        title: "Renommer la note";
+        dismissed => { Dialogs.open = DialogKind.none; }
+        LineEdit {
+            text <=> Dialogs.text;
+            accessible-label: "Nouveau titre";
+            init => { self.focus(); self.select-all(); }
+            accepted => { Library.rename-note(Dialogs.note-id, Dialogs.text); Dialogs.open = DialogKind.none; }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: "Annuler"; clicked => { Dialogs.open = DialogKind.none; } }
+            TextButton { text: "Renommer"; primary: true; clicked => { Library.rename-note(Dialogs.note-id, Dialogs.text); Dialogs.open = DialogKind.none; } }
+        }
+    }
+    if Dialogs.open == DialogKind.delete-note: Dialog {
+        title: "Supprimer « " + Dialogs.text + " » ?";
+        dismissed => { Dialogs.open = DialogKind.none; }
+        Text {
+            text: "La note sera placée dans « Récemment supprimées » pendant 30 jours.";
+            wrap: word-wrap;
+            color: Theme.text-dim;
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: "Annuler"; clicked => { Dialogs.open = DialogKind.none; } }
+            TextButton { text: "Supprimer"; danger: true; clicked => { Library.delete-note(Dialogs.note-id); Dialogs.open = DialogKind.none; } }
+        }
+    }
+    if Dialogs.open == DialogKind.share: Dialog {
+        title: "Partager et exporter";
+        dismissed => { Dialogs.open = DialogKind.none; }
+        Text { text: "Démonstration de feuille modale (aucun export réel dans le spike)."; wrap: word-wrap; color: Theme.text-dim; }
+        TextButton { text: "Exporter en PDF"; has-icon: true; icon: Icons.share; clicked => { Dialogs.open = DialogKind.none; } }
+        TextButton { text: "Ouvrir dans une nouvelle fenêtre"; has-icon: true; icon: Icons.window; clicked => { Dialogs.open = DialogKind.none; root.new-window(); } }
+        HorizontalLayout { alignment: end; TextButton { text: "Fermer"; clicked => { Dialogs.open = DialogKind.none; } } }
+    }
+    if Dialogs.open == DialogKind.customise: Dialog {
+        title: "Personnaliser la boîte à outils";
+        card-width: 420px;
+        dismissed => { Dialogs.open = DialogKind.none; }
+        Text {
+            text: "Glissez la poignée pour réordonner. Dupliquez un stylo pour garder deux réglages ; masquez les outils peu utilisés.";
+            wrap: word-wrap;
+            color: Theme.text-dim;
+            font-size: Theme.font-s;
+        }
+        CustomiseList { }
+        HorizontalLayout { alignment: end; TextButton { text: "Terminé"; primary: true; clicked => { Dialogs.open = DialogKind.none; } } }
+    }
+    if Dialogs.open == DialogKind.about: Dialog {
+        title: "À propos d'Encre (spike S1)";
+        card-width: 420px;
+        dismissed => { Dialogs.open = DialogKind.none; }
+        Text {
+            text: "Prototype d'interface : chrome Slint + canevas wgpu maison. Icônes Lucide (licence ISC).";
+            wrap: word-wrap;
+            color: Theme.text-dim;
+        }
+        // Required by the Slint Royalty-free licence (§2.a): AboutSlint in the About dialog.
+        AboutSlint { }
+        HorizontalLayout { alignment: end; TextButton { text: "Fermer"; primary: true; clicked => { Dialogs.open = DialogKind.none; } } }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Encre — spike S1";
+    preferred-width: 1280px;
+    preferred-height: 820px;
+    min-width: 720px;
+    min-height: 520px;
+    background: Theme.bg;
+    default-font-size: 14px;
+    icon: @image-url("../assets/icons/notebook-pen.svg");
+    in-out property <int> screen: 0;
+    out property <length> pane-a-w: editor.pane-a-w;
+    out property <length> pane-a-h: editor.pane-a-h;
+    out property <length> pane-b-w: editor.pane-b-w;
+    out property <length> pane-b-h: editor.pane-b-h;
+    callback new-window();
+    public function sync-palette() {
+        Palette.color-scheme = Theme.dark ? ColorScheme.dark : ColorScheme.light;
+    }
+    function toggle-theme() {
+        Theme.dark = !Theme.dark;
+        Palette.color-scheme = Theme.dark ? ColorScheme.dark : ColorScheme.light;
+    }
+    init => { Palette.color-scheme = Theme.dark ? ColorScheme.dark : ColorScheme.light; }
+
+    MenuBar {
+        Menu {
+            title: "Fichier";
+            MenuItem { title: "Nouvelle note"; activated => { Library.new-note(); } }
+            MenuItem { title: "Nouvelle fenêtre"; activated => { root.new-window(); } }
+        }
+        Menu {
+            title: "Présentation";
+            MenuItem { title: "Basculer clair / sombre"; activated => { root.toggle-theme(); } }
+            MenuItem { title: "Vue partagée"; activated => { Editor.split = !Editor.split; } }
+            MenuItem { title: "Bibliothèque"; activated => { root.screen = 0; } }
+        }
+        Menu {
+            title: "Aide";
+            MenuItem { title: "À propos d'Encre"; activated => { Dialogs.open = DialogKind.about; } }
+        }
+    }
+
+    lib := LibraryScreen {
+        visible: root.screen == 0;
+        toggle-theme => { root.toggle-theme(); }
+    }
+    editor := EditorScreen {
+        visible: root.screen == 1;
+        toggle-theme => { root.toggle-theme(); }
+    }
+    DialogHost {
+        new-window => { root.new-window(); }
+    }
+}
+
+// Secondary window (multi-window test): a single editor without split view.
+export component NoteWindow inherits Window {
+    title: "Encre — " + Editor.title-a;
+    preferred-width: 900px;
+    preferred-height: 700px;
+    background: Theme.bg;
+    out property <length> pane-a-w: editor.pane-a-w;
+    out property <length> pane-a-h: editor.pane-a-h;
+    out property <length> pane-b-w: 0px;
+    out property <length> pane-b-h: 0px;
+    function toggle-theme() {
+        Theme.dark = !Theme.dark;
+        Palette.color-scheme = Theme.dark ? ColorScheme.dark : ColorScheme.light;
+    }
+    init => { Palette.color-scheme = Theme.dark ? ColorScheme.dark : ColorScheme.light; }
+    editor := EditorScreen {
+        allow-split: false;
+        toggle-theme => { root.toggle-theme(); }
+    }
+    DialogHost { }
+}

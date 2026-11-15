@@ -1,0 +1,18 @@
+¶0 None rtl=false
+  top    0.0 base   23.2 bottom   29.0 | Titre de section
+¶1 None rtl=false
+  top   29.0 base   42.6 bottom   46.0 | Un paragraphe ordinaire, assez long 
+  top   46.0 base   59.5 bottom   62.9 | pour être coupé en plusieurs lignes 
+  top   62.9 base   76.5 bottom   79.9 | dans une colonne de 260 points de 
+  top   79.9 base   93.4 bottom   96.8 | large.
+¶2 Number rtl=false [Number("1.") @8,96]
+  top   96.8 base  110.4 bottom  113.7 | premier point
+¶3 Number rtl=false [Number("2.") @5,113]
+  top  113.7 base  127.3 bottom  130.7 | second point, lui aussi un peu plus 
+  top  130.7 base  144.2 bottom  147.6 | long que la ligne
+¶4 Number rtl=false [Number("a.") @30,147]
+  top  147.6 base  161.2 bottom  164.6 | sous-point
+¶5 CodeBlock rtl=false
+  top  180.6 base  193.8 bottom  197.7 | let x = 1; // commentaire
+¶6 None rtl=true
+  top  213.7 base  233.0 bottom  243.3 | مرحبا بالعالم

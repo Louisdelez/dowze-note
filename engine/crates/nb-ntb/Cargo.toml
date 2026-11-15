@@ -1,0 +1,36 @@
+[package]
+name = "nb-ntb"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+nb-model = { path = "../nb-model" }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+sha2 = { version = "0.11", default-features = false }
+serde_json = "1"
+nb-store = { path = "../nb-store" }
+serde = { workspace = true }
+postcard = { workspace = true }
+ruzstd = "0.8"
+# Import `.note` iOS (fonction `legacy-note`) : réutilise le décodeur du prototype.
+encre-import = { path = "../../../crates/encre-import", optional = true }
+encre-core = { path = "../../../crates/encre-core", optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Paquets Anki `.apkg` (base SQLite lue en mémoire).
+rusqlite = { version = "0.42", default-features = false, features = ["bundled", "serialize"] }
+
+[features]
+default = []
+# Import des anciennes notes iOS `.note` (dépend du crate `encre-import` du prototype).
+legacy-note = ["dep:encre-import", "dep:encre-core"]
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+rusqlite = { version = "0.42", default-features = false, features = ["bundled", "serialize"] }
+
+[dev-dependencies]
+proptest = { workspace = true }
+plist = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }

@@ -1,0 +1,38 @@
+[workspace]
+resolver = "2"
+members = ["crates/encre-core", "crates/encre-import", "apps/encre"]
+exclude = ["spikes", "engine"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Louis"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4", "serde", "js"] }
+base64 = "0.22"
+thiserror = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+pdf-writer = "0.15"
+plist = "1"
+encre-core = { path = "crates/encre-core" }
+encre-import = { path = "crates/encre-import" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.wasm-dev]
+inherits = "dev"
+opt-level = 1
+
+[profile.server-dev]
+inherits = "dev"
+
+[profile.android-dev]
+inherits = "dev"

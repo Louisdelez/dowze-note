@@ -1,0 +1,19 @@
+[package]
+name = "nb-plot"
+description = "Encre : traceur de fonctions (analyseur d'expressions, échantillonnage adaptatif, racines, intersections, asymptotes, axes) → polylignes et étiquettes pour nb-render. Rust pur, wasm."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { workspace = true, features = ["std"] }
+nb-model = { path = "../nb-model", optional = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[features]
+default = []
+# Conversion des paramètres du modèle (`nb_model::entities::GraphState`) ↔ `GraphSpec`.
+model = ["dep:nb-model"]

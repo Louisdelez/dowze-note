@@ -1,0 +1,130 @@
+# Intégration continue d'Encre : moteur, bureau (macOS, Windows, Linux), Web, iOS et serveur.
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  engine:
+    name: Moteur (tests)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine
+      - name: Dépendances système
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libfontconfig1-dev pkg-config cmake
+      - name: pdfium
+        run: engine/crates/nb-pdf/scripts/fetch-pdfium.sh linux-x64
+      - name: Tests
+        working-directory: engine
+        env:
+          PDFIUM_DYNAMIC_LIB_PATH: ${{ github.workspace }}/engine/crates/nb-pdf/vendor/pdfium/linux-x64/lib
+        run: cargo test --workspace
+      - name: Clippy
+        working-directory: engine
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: nb-app en WebAssembly
+        working-directory: engine
+        run: cargo check -p nb-app --target wasm32-unknown-unknown
+
+  desktop:
+    name: Bureau (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/encre-desktop
+      - name: Dépendances système (Linux)
+        if: runner.os == 'Linux'
+        run: >
+          sudo apt-get update && sudo apt-get install -y
+          libasound2-dev libpulse-dev libfontconfig1-dev libfreetype-dev libxkbcommon-dev
+          libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libdbus-1-dev
+          libgtk-3-dev libxdo-dev libayatana-appindicator3-dev pkg-config cmake
+      - name: Construction
+        working-directory: apps/encre-desktop
+        run: cargo build --release
+      - name: Tests
+        working-directory: apps/encre-desktop
+        run: cargo test --release
+
+  web:
+    name: Web (WebAssembly)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/encre-web
+      - name: Vérification
+        working-directory: apps/encre-web
+        run: cargo check --target wasm32-unknown-unknown
+
+  ios:
+    name: iPad / iPhone (compilation)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/encre-ios
+      - run: brew install cmake || true
+      - name: Vérification des trois cibles
+        working-directory: apps/encre-ios
+        run: ./scripts/check-ios.sh
+
+  server:
+    name: Serveur (tests)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: encre
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U encre" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server
+      - name: Tests
+        working-directory: server
+        env:
+          ENCRE_TEST_DATABASE_URL: postgres://encre@127.0.0.1:55432/postgres
+        run: cargo test
+      - name: Clippy
+        working-directory: server
+        run: cargo clippy --all-targets -- -D warnings

@@ -1,0 +1,360 @@
+// Reconnaissance et graphes (nb-app `recognize`, `plot` ; écrans 14 « Convertir », 37 « Éditeur
+// de graphe ») : téléchargement d'un modèle (taille, progression), éditeur de graphe (fonctions,
+// bornes, unités π, quadrillage, points remarquables, aperçu), section des réglages (langue de
+// l'écriture globale et de la note, maths, indexation, modèles). Rust (recognize_ui.rs) remplit
+// `Rg` et relaie les actions.
+
+import { Tr, Theme, Icons } from "theme.slint";
+import { IconButton, TextButton, Dialog, Separator, SectionTitle, CheckBox, LineEdit } from "widgets.slint";
+
+// Point remarquable (points confondus regroupés) : libellés par fonction, coordonnées, pastille
+// de la couleur de la courbe.
+export struct RgKey {
+    label: string,
+    coords: string,
+    color: color,
+}
+
+export struct RgLang {
+    tag: string,
+    name: string,
+    available: bool,
+}
+
+export struct RgPack {
+    id: string,
+    name: string,
+    detail: string,
+    size-mb: int,
+    state: int,         // 0 absent, 1 téléchargement, 2 prêt, 3 échec
+    fraction: float,
+    error: string,
+}
+
+export struct RgPath {
+    commands: string,
+    color: color,
+    width: float,
+}
+
+export struct RgLabel {
+    text: string,
+    x: float,
+    y: float,
+    anchor: int,        // 0 début, 1 milieu, 2 fin
+}
+
+export global Rg {
+    in-out property <bool> available;
+    in-out property <string> backend;
+    in-out property <bool> math-available;
+    in-out property <bool> ocr-available;
+    in-out property <[RgLang]> languages;
+    in-out property <string> default-lang;
+    in-out property <string> default-lang-name;
+    in-out property <bool> note-open;
+    in-out property <string> note-lang;          // "" : langue globale
+    in-out property <string> note-lang-name;
+    in-out property <bool> math-conversion: true;
+    in-out property <bool> indexing: true;
+    in-out property <string> index-status;
+    in-out property <[RgPack]> packs;
+    // Dialogue de téléchargement d'un modèle (« mfr » pour Convertir → LaTeX).
+    in-out property <string> model-dialog;       // "" ou identifiant du paquet
+    in-out property <string> model-name;
+    in-out property <string> model-why;
+    in-out property <int> model-size-mb;
+    in-out property <int> model-state;
+    in-out property <float> model-fraction;
+    in-out property <string> model-error;
+    // Éditeur de graphe.
+    in-out property <bool> graph-open;
+    in-out property <string> graph-id;           // "" : nouveau graphe
+    in-out property <string> f1;
+    in-out property <string> f2;
+    in-out property <bool> x-auto: true;
+    in-out property <string> x-min: "-10";
+    in-out property <string> x-max: "10";
+    in-out property <bool> y-auto: true;
+    in-out property <string> y-min: "-10";
+    in-out property <string> y-max: "10";
+    in-out property <string> x-label;
+    in-out property <string> y-label;
+    in-out property <bool> pi-units;
+    in-out property <bool> grid: true;
+    in-out property <bool> key-points: true;
+    in-out property <bool> graph-only;
+    in-out property <string> graph-error;
+    in-out property <[RgPath]> preview;
+    in-out property <[RgLabel]> labels;
+    in-out property <[RgKey]> keys;
+    in-out property <float> graph-w: 360;
+    in-out property <float> graph-h: 270;
+    callback set-default-lang(string);
+    callback set-note-lang(string);
+    callback set-math(bool);
+    callback set-indexing(bool);
+    callback download(string);
+    callback cancel-download(string);
+    callback remove-pack(string);
+    callback model-close();
+    callback graph-changed();
+    callback graph-place();
+    callback graph-close();
+}
+
+component LangRow inherits Rectangle {
+    in property <string> text;
+    in property <bool> checked;
+    in property <bool> dim;
+    callback clicked();
+    height: 30px;
+    border-radius: Theme.radius-s;
+    background: checked ? Theme.accent-soft : ta.has-hover ? Theme.surface-2 : transparent;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-checked: checked;
+    accessible-action-default => { clicked(); }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 8px;
+        Image { source: Icons.check; width: 14px; colorize: checked ? Theme.accent : transparent; }
+        Text { text: root.text; color: dim ? Theme.text-dim : Theme.text; vertical-alignment: center; horizontal-stretch: 1; min-height: 18px; }
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component LangMenu inherits PopupWindow {
+    in property <bool> for-note;
+    close-policy: close-on-click-outside;
+    width: 260px;
+    Rectangle {
+        background: Theme.surface;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-blur: 18px;
+        drop-shadow-color: Theme.shadow;
+    }
+    VerticalLayout {
+        padding: 6px;
+        height: 320px;
+        if root.for-note: LangRow { text: Tr.t1("desktop-recognize-langue-globale-2", Rg.default-lang-name); checked: Rg.note-lang == ""; clicked => { Rg.set-note-lang(""); } }
+        Flickable {
+            vertical-stretch: 1;
+            content-height: lcol.preferred-height;
+            lcol := VerticalLayout {
+                for l in Rg.languages: LangRow {
+                    text: l.name + (l.available ? "" : Tr.t("desktop-recognize-non-reconnue-moteur"));
+                    dim: !l.available;
+                    checked: root.for-note ? Rg.note-lang == l.tag : Rg.default-lang == l.tag;
+                    clicked => { if (root.for-note) { Rg.set-note-lang(l.tag); } else { Rg.set-default-lang(l.tag); } }
+                }
+            }
+        }
+    }
+}
+
+// Bouton « Langue : … » (globale ou de la note ouverte).
+export component RgLangButton inherits Rectangle {
+    in property <bool> for-note;
+    height: 30px;
+    width: t.preferred-width + 34px;
+    border-radius: 15px;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: ta.has-hover ? Theme.surface-2 : transparent;
+    accessible-role: button;
+    accessible-label: root.for-note ? Tr.t1("desktop-recognize-langue-ecriture-note", t.text) : Tr.t1("desktop-recognize-langue-ecriture-2", t.text);
+    accessible-action-default => { menu.show(); }
+    t := Text { x: 12px; text: root.for-note ? (Rg.note-lang == "" ? Tr.t("desktop-recognize-langue-globale") : Rg.note-lang-name) : Rg.default-lang-name; color: Theme.text; font-size: Theme.font-s; min-height: 18px; vertical-alignment: center; }
+    Image { x: parent.width - 20px; source: Icons.chevron-down; width: 12px; colorize: Theme.text-dim; }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { menu.show(); } }
+    menu := LangMenu { for-note: root.for-note; x: 0; y: root.height + 4px; }
+}
+
+component Bar inherits Rectangle {
+    in property <float> fraction;
+    height: 6px;
+    border-radius: 3px;
+    background: Theme.surface-2;
+    Rectangle { x: 0; width: parent.width * clamp(root.fraction, 0, 1); border-radius: 3px; background: Theme.accent; }
+}
+
+// Section des réglages « Écriture et reconnaissance ».
+export component RecognitionSettings inherits VerticalLayout {
+    spacing: 10px;
+    alignment: start;
+    Text { text: Tr.t("desktop-recognize-ecriture-reconnaissance"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+    if !Rg.available: Text { text: Tr.t("desktop-recognize-reconnaissance-ecriture-n-pas-incluse"); color: Theme.text-dim; wrap: word-wrap; }
+    if Rg.available: VerticalLayout {
+        spacing: 10px;
+        Text { text: Rg.backend != "" ? Tr.t1("desktop-recognize-moteur-ecriture", Rg.backend) : Tr.t("desktop-recognize-aucun-moteur-ecriture-telechargez-modele"); color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; min-height: 18px; }
+        SectionTitle { text: Tr.t("desktop-recognize-langue-ecriture"); }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Text { text: Tr.t("desktop-recognize-defaut"); color: Theme.text; vertical-alignment: center; min-height: 20px; width: 150px; }
+            RgLangButton { for-note: false; }
+        }
+        if Rg.note-open: HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Text { text: Tr.t("ai-tool-open-ok"); color: Theme.text; vertical-alignment: center; min-height: 20px; width: 150px; }
+            RgLangButton { for-note: true; }
+        }
+        CheckBox { text: Tr.t("desktop-recognize-convertir-formules-latex"); checked: Rg.math-conversion; toggled => { Rg.set-math(self.checked); } }
+        CheckBox { text: Tr.t("desktop-recognize-indexer-ecriture-documents"); checked: Rg.indexing; toggled => { Rg.set-indexing(self.checked); } }
+        Text { text: Tr.t("desktop-recognize-indexation-tourne-repos-rend-ecriture"); color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; }
+        if Rg.index-status != "": Text { text: Rg.index-status; color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; min-height: 20px; vertical-alignment: center; }
+        SectionTitle { text: Tr.t("desktop-recognize-modeles"); }
+        Text { text: Tr.t("desktop-recognize-telecharges-demande-cache-encre-jamais"); color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; }
+        for p in Rg.packs: Rectangle {
+            height: pcol.preferred-height + 16px;
+            border-radius: Theme.radius-s;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: Theme.surface;
+            accessible-role: groupbox;
+            accessible-label: p.name;
+            pcol := VerticalLayout {
+                x: 10px;
+                y: 8px;
+                width: parent.width - 20px;
+                spacing: 6px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        Text { text: Tr.t2("desktop-recognize-mo", p.name, p.size-mb); color: Theme.text; font-weight: 600; min-height: 20px; }
+                        Text { text: p.detail; color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; }
+                    }
+                    if p.state == 0 || p.state == 3: TextButton { text: Tr.t("ios-transcript-telecharger"); clicked => { Rg.download(p.id); } }
+                    if p.state == 1: TextButton { text: Tr.t("common-cancel"); clicked => { Rg.cancel-download(p.id); } }
+                    if p.state == 2: TextButton { text: Tr.t("account-delete-confirm"); clicked => { Rg.remove-pack(p.id); } }
+                }
+                if p.state == 1: Bar { fraction: p.fraction; }
+                if p.state == 1: Text { text: Tr.t1("desktop-audio-extra-telechargement-2", round(p.fraction * 100)); color: Theme.text-dim; font-size: Theme.font-s; }
+                if p.state == 2: Text { text: Tr.t("desktop-recognize-installe"); color: Theme.accent; font-size: Theme.font-s; }
+                if p.state == 3: Text { text: Tr.t1("desktop-recognize-echec", p.error); color: Theme.danger; font-size: Theme.font-s; wrap: word-wrap; }
+            }
+        }
+    }
+}
+
+component Field inherits HorizontalLayout {
+    in property <string> label;
+    spacing: 8px;
+    Text { text: root.label; color: Theme.text; vertical-alignment: center; min-height: 20px; width: 110px; }
+    @children
+}
+
+// Dialogues de la reconnaissance : modèle à télécharger, éditeur de graphe.
+export component RecognitionModals inherits Rectangle {
+    if Rg.model-dialog != "": Dialog {
+        title: Tr.t1("desktop-recognize-telecharger", Rg.model-name);
+        card-width: 440px;
+        dismissed => { Rg.model-close(); }
+        Text { text: Rg.model-why; wrap: word-wrap; color: Theme.text-dim; }
+        Text { text: Tr.t1("desktop-recognize-taille-mo-enregistre-cache-encre", Rg.model-size-mb); wrap: word-wrap; color: Theme.text-dim; font-size: Theme.font-s; }
+        if Rg.model-state == 1: VerticalLayout {
+            spacing: 6px;
+            Bar { fraction: Rg.model-fraction; }
+            Text { text: Tr.t3("desktop-recognize-telechargement-mo", round(Rg.model-fraction * 100), round(Rg.model-fraction * Rg.model-size-mb), Rg.model-size-mb); color: Theme.text-dim; font-size: Theme.font-s; }
+        }
+        if Rg.model-state == 2: Text { text: Tr.t("desktop-recognize-modele-installe"); color: Theme.accent; }
+        if Rg.model-state == 3: Text { text: Tr.t1("desktop-recognize-echec", Rg.model-error); color: Theme.danger; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+            TextButton { text: Rg.model-state == 1 ? Tr.t("common-cancel") : Tr.t("common-close"); clicked => { if (Rg.model-state == 1) { Rg.cancel-download(Rg.model-dialog); } Rg.model-close(); } }
+            if Rg.model-state == 0 || Rg.model-state == 3: TextButton { text: Rg.model-state == 3 ? Tr.t("ios-common-reessayer") : Tr.t("ios-transcript-telecharger"); primary: true; clicked => { Rg.download(Rg.model-dialog); } }
+        }
+    }
+    if Rg.graph-open: Dialog {
+        title: Rg.graph-id == "" ? Tr.t("desktop-recognize-nouveau-graphe") : Tr.t("desktop-recognize-modifier-graphe");
+        card-width: 760px;
+        dismissed => { Rg.graph-close(); }
+        HorizontalLayout {
+            spacing: 18px;
+            VerticalLayout {
+                width: 330px;
+                spacing: 8px;
+                alignment: start;
+                SectionTitle { text: Tr.t("desktop-recognize-fonctions"); }
+                Field { label: "f(x) ="; LineEdit { placeholder-text: "x^2 - 2x + 1"; text <=> Rg.f1; edited => { Rg.graph-changed(); } } }
+                Field { label: "g(x) ="; LineEdit { placeholder-text: "facultative"; text <=> Rg.f2; edited => { Rg.graph-changed(); } } }
+                SectionTitle { text: Tr.t("desktop-recognize-bornes"); }
+                CheckBox { text: Tr.t("desktop-recognize-axe-x-automatique"); checked <=> Rg.x-auto; toggled => { Rg.graph-changed(); } }
+                if !Rg.x-auto: Field {
+                    label: Tr.t("desktop-recognize-x");
+                    LineEdit { text <=> Rg.x-min; edited => { Rg.graph-changed(); } }
+                    LineEdit { text <=> Rg.x-max; edited => { Rg.graph-changed(); } }
+                }
+                CheckBox { text: Tr.t("desktop-recognize-axe-y-automatique"); checked <=> Rg.y-auto; toggled => { Rg.graph-changed(); } }
+                if !Rg.y-auto: Field {
+                    label: Tr.t("desktop-recognize-y");
+                    LineEdit { text <=> Rg.y-min; edited => { Rg.graph-changed(); } }
+                    LineEdit { text <=> Rg.y-max; edited => { Rg.graph-changed(); } }
+                }
+                SectionTitle { text: Tr.t("desktop-recognize-affichage"); }
+                CheckBox { text: Tr.t("ios-graph-graduations"); checked <=> Rg.pi-units; toggled => { Rg.graph-changed(); } }
+                CheckBox { text: Tr.t("ios-graph-quadrillage"); checked <=> Rg.grid; toggled => { Rg.graph-changed(); } }
+                CheckBox { text: Tr.t("ios-graph-points-remarquables"); checked <=> Rg.key-points; toggled => { Rg.graph-changed(); } }
+                CheckBox { text: Tr.t("desktop-recognize-courbes-seules-sans-axes"); checked <=> Rg.graph-only; toggled => { Rg.graph-changed(); } }
+                Field { label: Tr.t("desktop-recognize-axe-x"); LineEdit { placeholder-text: Tr.t("desktop-recognize-etiquette"); text <=> Rg.x-label; edited => { Rg.graph-changed(); } } }
+                Field { label: Tr.t("desktop-recognize-axe-y"); LineEdit { placeholder-text: Tr.t("desktop-recognize-etiquette"); text <=> Rg.y-label; edited => { Rg.graph-changed(); } } }
+            }
+            VerticalLayout {
+                spacing: 8px;
+                alignment: start;
+                horizontal-stretch: 1;
+                SectionTitle { text: Tr.t("desktop-recognize-apercu"); }
+                preview := Rectangle {
+                    height: self.width * Rg.graph-h / max(Rg.graph-w, 1);
+                    border-radius: Theme.radius-s;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    background: #ffffff;
+                    clip: true;
+                    accessible-role: image;
+                    accessible-label: Rg.graph-error != "" ? Tr.t1("desktop-recognize-apercu-indisponible", Rg.graph-error) : Tr.t("desktop-recognize-apercu-graphe");
+                    for p in Rg.preview: Path {
+                        width: parent.width;
+                        height: parent.height;
+                        viewbox-width: Rg.graph-w;
+                        viewbox-height: Rg.graph-h;
+                        commands: p.commands;
+                        stroke: p.color;
+                        stroke-width: p.width * 1px * parent.width / max(Rg.graph-w * 1px, 1px);
+                        fill: transparent;
+                    }
+                    for l in Rg.labels: Text {
+                        x: l.x * parent.width / Rg.graph-w - (l.anchor == 0 ? 0 : l.anchor == 1 ? self.preferred-width / 2 : self.preferred-width);
+                        y: l.y * parent.height / Rg.graph-h - self.preferred-height / 2;
+                        text: l.text;
+                        font-size: 9px * parent.width / (Rg.graph-w * 1px);
+                        color: #444444;
+                    }
+                    if Rg.graph-error != "": Text { text: Rg.graph-error; color: Theme.danger; wrap: word-wrap; x: 12px; width: parent.width - 24px; horizontal-alignment: center; }
+                }
+                if Rg.keys.length > 0: SectionTitle { text: Tr.t("desktop-recognize-points-remarquables"); }
+                for k in Rg.keys: HorizontalLayout {
+                    spacing: 6px;
+                    accessible-role: text;
+                    accessible-label: k.label + " " + k.coords;
+                    Rectangle { width: 8px; height: 8px; y: (parent.height - 8px) / 2; border-radius: 4px; background: k.color; }
+                    Text { text: k.label; color: Theme.text; font-size: Theme.font-s; wrap: word-wrap; horizontal-stretch: 1; min-height: 16px; }
+                    Text { text: k.coords; color: Theme.text-dim; font-size: Theme.font-s; horizontal-alignment: right; min-height: 16px; }
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Rg.graph-close(); } }
+            TextButton { text: Tr.t("ios-graph-placer"); primary: true; enabled: Rg.graph-error == "" && Rg.f1 != ""; clicked => { Rg.graph-place(); } }
+        }
+    }
+}

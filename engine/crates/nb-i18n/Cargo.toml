@@ -1,0 +1,28 @@
+[package]
+name = "nb-i18n"
+description = "Encre : localisation (Fluent), règles de pluriel, formats de nombres, de dates et de temps relatif, chaîne de repli."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["embedded", "shell"]
+# Catalogues intégrés au binaire (natif). Sans elle, ou avec `runtime-only`, la coquille les
+# fournit à l'exécution (`add_catalog`) : le Web ne charge que la langue utile.
+embedded = []
+# Désactive les catalogues intégrés même si `embedded` est demandée par une autre dépendance
+# (coquille Web, via la fonction `i18n-runtime` de nb-app).
+runtime-only = []
+# Catalogues des coquilles (`locales/shell/`), dans le même faisceau que le cœur.
+shell = []
+
+[dependencies]
+# Fluent (Apache-2.0 OR MIT) : messages, pluriels CLDR (intl_pluralrules), sélecteurs.
+fluent-bundle = "0.16"
+fluent-syntax = "0.12"
+unic-langid = "0.9"
+
+[[example]]
+name = "wasm_size"
+crate-type = ["cdylib"]

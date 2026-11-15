@@ -1,0 +1,10 @@
+[package]
+name = "encre-views"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Encre Web — modèles de vue et commandes échangés en JSON entre la page et le module des services (Learn), sans dépendance à nb-app."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }

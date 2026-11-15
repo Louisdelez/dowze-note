@@ -1,0 +1,14 @@
+# Générateur d'écriture synthétique pour les bancs (traits d'une police manuscrite du système,
+# nb-recognize `synth`). Hors de l'espace de travail de la coquille : construit à part avec
+# CARGO_TARGET_DIR=../../../target (aucun autre dossier de construction).
+[workspace]
+
+[package]
+name = "inkgen"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+nb-recognize = { path = "../../../../../engine/crates/nb-recognize", features = ["synth"] }
+serde_json = "1"
