@@ -1,6 +1,6 @@
 [package]
 name = "nb-i18n"
-description = "Encre : localisation (Fluent), règles de pluriel, formats de nombres, de dates et de temps relatif, chaîne de repli."
+description = "Dowze Note : localisation (Fluent), règles de pluriel, formats de nombres, de dates et de temps relatif, chaîne de repli."
 edition.workspace = true
 license.workspace = true
 version.workspace = true

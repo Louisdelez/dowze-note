@@ -457,7 +457,7 @@ impl Renderer {
             attributes: &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2],
         };
         let premul = wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING;
-        let ink_pipeline = make("nb-render encre", &layout_ink, "vs_ink", "fs_ink", &[Some(ink_layout.clone())], premul, Some(true), samples);
+        let ink_pipeline = make("nb-render dowze-note", &layout_ink, "vs_ink", "fs_ink", &[Some(ink_layout.clone())], premul, Some(true), samples);
         let multiply_pipeline = make("nb-render multiplier", &layout_ink, "vs_ink", "fs_ink_multiply", &[Some(ink_layout)], multiply, Some(true), samples);
         let paper_pipeline = make("nb-render papier", &layout_ink, "vs_paper", "fs_paper", &[], premul, Some(false), samples);
         let tile_pipeline = make("nb-render tuiles", &layout_tile, "vs_tile", "fs_tile", &[Some(tile_vlayout.clone())], premul, Some(false), samples);

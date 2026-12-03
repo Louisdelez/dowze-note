@@ -1,12 +1,12 @@
 //! Accessibility audit of the Slint tree (the tree AccessKit exposes to
 //! VoiceOver / Narrator / Orca). Run: `cargo test --test a11y -- --nocapture`.
 
-use encre_s1_ui::{Dialogs, DialogKind, Library};
+use dowze_note_s1_ui::{Dialogs, DialogKind, Library};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementQuery};
 use slint::{ComponentHandle, Model};
 use std::collections::BTreeMap;
 
-fn audit(app: &encre_s1_ui::AppWindow, title: &str) -> (usize, usize) {
+fn audit(app: &dowze_note_s1_ui::AppWindow, title: &str) -> (usize, usize) {
     let mut by_role: BTreeMap<String, usize> = BTreeMap::new();
     let mut unlabeled = Vec::new();
     let all = ElementQuery::from_root(app)
@@ -37,7 +37,7 @@ fn audit(app: &encre_s1_ui::AppWindow, title: &str) -> (usize, usize) {
 #[test]
 fn accessibility_tree() {
     i_slint_backend_testing::init_no_event_loop();
-    let app = encre_s1_ui::build_main_for_tests().expect("app");
+    let app = dowze_note_s1_ui::build_main_for_tests().expect("app");
     app.show().unwrap();
     let (n, bad) = audit(&app, "bibliothèque");
     assert!(n > 30);

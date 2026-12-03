@@ -2,9 +2,9 @@
 //!
 //! * [`oauth`] : connexion OAuth 2.0 + PKCE propre au calendrier (Google, Microsoft), sans
 //!   dépendre de la connexion OIDC du compte ; jeton de rafraîchissement **et** jeton d'accès
-//!   chiffrés (AES-GCM, `ENCRE_DATA_KEY`), rafraîchissement avec rotation, `invalid_grant` →
+//!   chiffrés (AES-GCM, `DOWZE_NOTE_DATA_KEY`), rafraîchissement avec rotation, `invalid_grant` →
 //!   santé `revoked`, portée d'agenda refusée → `no_access`. Secrets clients lus **uniquement**
-//!   dans l'environnement (`ENCRE_CALENDAR_{GOOGLE,MICROSOFT}_CLIENT_ID` / `_CLIENT_SECRET`, à
+//!   dans l'environnement (`DOWZE_NOTE_CALENDAR_{GOOGLE,MICROSOFT}_CLIENT_ID` / `_CLIENT_SECRET`, à
 //!   défaut ceux de l'OIDC du même fournisseur).
 //! * [`google`] : `events.list` incrémental (`syncToken`, `410 Gone` → resynchronisation
 //!   complète), séries développées ici avec `nb-calendar` ; canaux `events.watch` +
@@ -103,19 +103,19 @@ impl Settings {
     /// Réglages d'après l'environnement. Aucun secret n'a de valeur par défaut.
     pub fn from_env(public_url: &str) -> Settings {
         let client = |p: &str| -> Option<(String, Option<String>)> {
-            let id = env(&format!("ENCRE_CALENDAR_{p}_CLIENT_ID")).or_else(|| env(&format!("ENCRE_OIDC_{p}_CLIENT_ID")))?;
-            let secret = env(&format!("ENCRE_CALENDAR_{p}_CLIENT_SECRET")).or_else(|| env(&format!("ENCRE_OIDC_{p}_CLIENT_SECRET")));
+            let id = env(&format!("DOWZE_NOTE_CALENDAR_{p}_CLIENT_ID")).or_else(|| env(&format!("DOWZE_NOTE_OIDC_{p}_CLIENT_ID")))?;
+            let secret = env(&format!("DOWZE_NOTE_CALENDAR_{p}_CLIENT_SECRET")).or_else(|| env(&format!("DOWZE_NOTE_OIDC_{p}_CLIENT_SECRET")));
             Some((id, secret))
         };
         let google = client("GOOGLE").map(|(client_id, client_secret)| OAuthClient {
             client_id,
             client_secret,
-            auth_url: env("ENCRE_CALENDAR_GOOGLE_AUTH_URL").unwrap_or_else(|| "https://accounts.google.com/o/oauth2/v2/auth".into()),
-            token_url: env("ENCRE_CALENDAR_GOOGLE_TOKEN_URL").unwrap_or_else(|| "https://oauth2.googleapis.com/token".into()),
-            revoke_url: Some(env("ENCRE_CALENDAR_GOOGLE_REVOKE_URL").unwrap_or_else(|| "https://oauth2.googleapis.com/revoke".into())),
+            auth_url: env("DOWZE_NOTE_CALENDAR_GOOGLE_AUTH_URL").unwrap_or_else(|| "https://accounts.google.com/o/oauth2/v2/auth".into()),
+            token_url: env("DOWZE_NOTE_CALENDAR_GOOGLE_TOKEN_URL").unwrap_or_else(|| "https://oauth2.googleapis.com/token".into()),
+            revoke_url: Some(env("DOWZE_NOTE_CALENDAR_GOOGLE_REVOKE_URL").unwrap_or_else(|| "https://oauth2.googleapis.com/revoke".into())),
             scopes: "openid email https://www.googleapis.com/auth/calendar.readonly".into(),
         });
-        let tenant = env("ENCRE_CALENDAR_MICROSOFT_TENANT").unwrap_or_else(|| "common".into());
+        let tenant = env("DOWZE_NOTE_CALENDAR_MICROSOFT_TENANT").unwrap_or_else(|| "common".into());
         let microsoft = client("MICROSOFT").map(|(client_id, client_secret)| OAuthClient {
             client_id,
             client_secret,
@@ -124,16 +124,16 @@ impl Settings {
             revoke_url: None,
             scopes: "openid email offline_access User.Read Calendars.Read".into(),
         });
-        let webhook_base = env("ENCRE_CALENDAR_WEBHOOK_BASE").or_else(|| Some(public_url.to_string())).filter(|u| u.starts_with("https://")).map(|u| u.trim_end_matches('/').to_string());
+        let webhook_base = env("DOWZE_NOTE_CALENDAR_WEBHOOK_BASE").or_else(|| Some(public_url.to_string())).filter(|u| u.starts_with("https://")).map(|u| u.trim_end_matches('/').to_string());
         let num = |k: &str, d: i64| env(k).and_then(|v| v.parse().ok()).unwrap_or(d);
         Settings {
             google,
             microsoft,
-            google_api_base: env("ENCRE_CALENDAR_GOOGLE_API_BASE").unwrap_or_else(|| "https://www.googleapis.com/calendar/v3".into()),
-            graph_api_base: env("ENCRE_CALENDAR_GRAPH_API_BASE").unwrap_or_else(|| "https://graph.microsoft.com/v1.0".into()),
+            google_api_base: env("DOWZE_NOTE_CALENDAR_GOOGLE_API_BASE").unwrap_or_else(|| "https://www.googleapis.com/calendar/v3".into()),
+            graph_api_base: env("DOWZE_NOTE_CALENDAR_GRAPH_API_BASE").unwrap_or_else(|| "https://graph.microsoft.com/v1.0".into()),
             webhook_base,
-            sync_interval_ms: num("ENCRE_CALENDAR_SYNC_INTERVAL_SECS", 300) * 1000,
-            ics_poll_interval_ms: num("ENCRE_ICS_POLL_INTERVAL_SECS", 1800) * 1000,
+            sync_interval_ms: num("DOWZE_NOTE_CALENDAR_SYNC_INTERVAL_SECS", 300) * 1000,
+            ics_poll_interval_ms: num("DOWZE_NOTE_ICS_POLL_INTERVAL_SECS", 1800) * 1000,
             ics_allow_http: false,
             ics_allow_private: false,
             window_past_days: 30,

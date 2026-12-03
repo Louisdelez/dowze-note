@@ -1,6 +1,6 @@
 [package]
 name = "nb-search"
-description = "Encre : recherche plein texte (titres, texte, PDF, écriture, transcriptions)."
+description = "Dowze Note : recherche plein texte (titres, texte, PDF, écriture, transcriptions)."
 edition.workspace = true
 license.workspace = true
 version.workspace = true

@@ -1,6 +1,6 @@
 //! Image de référence d'un graphe de fonctions (fonction `graph`) : deux fonctions,
 //! intersections, quadrillage, étiquettes en lettres et π. Ignoré sans GPU.
-//! `ENCRE_UPDATE_GOLDEN=1` réécrit l'image de référence.
+//! `DOWZE_NOTE_UPDATE_GOLDEN=1` réécrit l'image de référence.
 #![cfg(feature = "graph")]
 
 use nb_ink::{vec2, InkConstants};
@@ -37,14 +37,14 @@ fn graph_golden() {
     let count = |f: &dyn Fn(&[u8]) -> bool| rgba.chunks(4).filter(|p| f(p)).count();
     assert!(count(&|p| p[2] > 180 && p[0] < 90) > 300, "courbe bleue");
     assert!(count(&|p| p[0] > 180 && p[1] < 120 && p[2] < 90) > 300, "courbe rouge");
-    if let Ok(d) = std::env::var("ENCRE_GRAPH_DUMP") {
+    if let Ok(d) = std::env::var("DOWZE_NOTE_GRAPH_DUMP") {
         std::fs::write(d, encode_png(cam.size_px.0, cam.size_px.1, &rgba).unwrap()).unwrap();
     }
     let dark = count(&|p| p[0] < 120 && p[1] < 120 && p[2] < 120);
     assert!(dark > 300, "axes et étiquettes : {dark} px");
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/golden/graph.png");
     let png = encode_png(cam.size_px.0, cam.size_px.1, &rgba).unwrap();
-    if std::env::var("ENCRE_UPDATE_GOLDEN").is_ok() || !std::path::Path::new(path).exists() {
+    if std::env::var("DOWZE_NOTE_UPDATE_GOLDEN").is_ok() || !std::path::Path::new(path).exists() {
         std::fs::write(path, &png).unwrap();
         eprintln!("image de référence écrite : {path}");
         return;

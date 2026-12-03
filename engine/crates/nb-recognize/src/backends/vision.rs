@@ -134,7 +134,7 @@ pub fn supported_languages() -> Vec<Language> {
 /// Mode d'appel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VisionMode {
-    /// Une image par ligne segmentée par Encre.
+    /// Une image par ligne segmentée par Dowze Note.
     Line,
     /// Une image par page : Vision segmente, les traits sont rattachés aux boîtes des mots.
     Page,

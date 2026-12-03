@@ -1,6 +1,6 @@
 [package]
 name = "nb-audio"
-description = "Encre : capture, encodage Opus, segments, lecture, relecture synchronisée et montage audio."
+description = "Dowze Note : capture, encodage Opus, segments, lecture, relecture synchronisée et montage audio."
 edition.workspace = true
 license.workspace = true
 version.workspace = true

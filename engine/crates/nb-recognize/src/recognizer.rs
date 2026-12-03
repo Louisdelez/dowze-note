@@ -3,7 +3,7 @@
 //! Deux façons de reconnaître, selon ce que le moteur sait faire :
 //!
 //! * **par ligne** ([`HandwritingRecognizer::recognize_line`], obligatoire) : la segmentation
-//!   d'Encre ([`crate::segment`]) fournit des lignes ; le moteur rend le texte (et, s'il le sait,
+//!   de Dowze Note ([`crate::segment`]) fournit des lignes ; le moteur rend le texte (et, s'il le sait,
 //!   la boîte de chaque mot). Vision, TrOCR.
 //! * **par page** ([`HandwritingRecognizer::recognize_page`], facultatif) : le moteur segmente
 //!   lui-même et rend les mots avec leurs traits. Windows Ink, MyScript iink.
@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 pub enum BackendKind {
     /// API du système (Vision, Windows Ink).
     Native,
-    /// Modèle ouvert exécuté par Encre (rten).
+    /// Modèle ouvert exécuté par Dowze Note (rten).
     OpenModel,
     /// Moteur commercial sous licence (MyScript iink) — emplacement seulement.
     Commercial,
@@ -70,7 +70,7 @@ pub struct LineInput<'a> {
     pub strokes: &'a [InkStroke],
     /// Rangs des traits de la ligne (gauche → droite).
     pub line: &'a [usize],
-    /// Mots segmentés par Encre (le moteur peut les ignorer).
+    /// Mots segmentés par Dowze Note (le moteur peut les ignorer).
     pub words: &'a [WordGroup],
     /// Hauteur de référence (pt).
     pub height: f32,
@@ -123,7 +123,7 @@ pub trait HandwritingRecognizer {
     fn recognize_line(&mut self, line: &LineInput<'_>, lang: &Language) -> Result<LineHyp, RecognizeError>;
 
     /// Reconnaît une page entière en segmentant soi-même (mots avec traits). `None` : le
-    /// moteur ne sait pas faire, la segmentation d'Encre est utilisée.
+    /// moteur ne sait pas faire, la segmentation de Dowze Note est utilisée.
     fn recognize_page(&mut self, _strokes: &[InkStroke], _lang: &Language) -> Option<Result<Vec<LineHyp>, RecognizeError>> {
         None
     }

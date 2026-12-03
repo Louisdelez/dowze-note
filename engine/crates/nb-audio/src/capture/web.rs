@@ -1,5 +1,5 @@
 //! Capture Web (wasm) : `getUserMedia` → WebAudio → AudioWorklet (mixage mono) → messages de
-//! PCM → session Encre (Opus pur Rust, Ogg en morceaux d'1 s gardés en mémoire jusqu'à ce que la
+//! PCM → session Dowze Note (Opus pur Rust, Ogg en morceaux d'1 s gardés en mémoire jusqu'à ce que la
 //! coquille les range dans IndexedDB, `audioSegment`).
 //!
 //! L'ouverture du micro est **asynchrone** (invite de permission) alors que
@@ -25,7 +25,7 @@ use crate::error::{AudioError, Result};
 use crate::session::{recover_stream, StreamMeta};
 
 const PROCESSOR_JS: &str = r#"
-class EncreCapture extends AudioWorkletProcessor {
+class DowzeNoteCapture extends AudioWorkletProcessor {
   constructor() { super(); this.buf = new Float32Array(4096); this.n = 0; }
   process(inputs) {
     const ch = inputs[0];
@@ -41,7 +41,7 @@ class EncreCapture extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor('encre-capture', EncreCapture);
+registerProcessor('dowze-note-capture', DowzeNoteCapture);
 "#;
 
 fn js_err(e: JsValue) -> AudioError {
@@ -100,7 +100,7 @@ impl WebMicCapture {
         let url = Url::create_object_url_with_blob(&blob).map_err(js_err)?;
         JsFuture::from(ctx.audio_worklet().map_err(js_err)?.add_module(&url).map_err(js_err)?).await.map_err(js_err)?;
         let _ = Url::revoke_object_url(&url);
-        let node = AudioWorkletNode::new(&ctx, "encre-capture").map_err(js_err)?;
+        let node = AudioWorkletNode::new(&ctx, "dowze-note-capture").map_err(js_err)?;
         let queue = Rc::new(RefCell::new(Vec::new()));
         let q = queue.clone();
         let onmessage = Closure::<dyn FnMut(MessageEvent)>::new(move |e: MessageEvent| {

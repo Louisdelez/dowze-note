@@ -123,7 +123,7 @@ fn has_calendar_scope(provider: &str, scope: Option<&str>) -> bool {
 }
 
 fn redirect_target(st: &AppState, return_to: Option<String>, error: Option<&str>) -> String {
-    let base = return_to.filter(|r| st.cfg.oauth_redirect_prefixes.iter().any(|p| r.starts_with(p.as_str()))).unwrap_or_else(|| "encre://calendar-connected".into());
+    let base = return_to.filter(|r| st.cfg.oauth_redirect_prefixes.iter().any(|p| r.starts_with(p.as_str()))).unwrap_or_else(|| "dowze-note://calendar-connected".into());
     match error {
         Some(e) => {
             let sep = if base.contains('?') { '&' } else { '?' };

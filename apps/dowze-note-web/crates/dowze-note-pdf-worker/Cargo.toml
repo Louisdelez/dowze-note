@@ -1,0 +1,16 @@
+[package]
+name = "dowze-note-pdf-worker"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Dowze Note Web — rendu des tuiles PDF (nb-pdf / hayro) dans un Web Worker dédié."
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+nb-pdf = { path = "../../../../engine/crates/nb-pdf", default-features = false }
+nb-model = { path = "../../../../engine/crates/nb-model" }
+postcard = { version = "1.1", default-features = false, features = ["alloc"] }
+wasm-bindgen = "=0.2.130"

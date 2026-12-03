@@ -85,13 +85,13 @@ async fn ai_jobs_quotas_sse_transcription_search() {
     // Index de recherche fourni par le client.
     let r = u
         .req(Method::PUT, &format!("/v1/notes/{note}/index/text"))
-        .header("encre-up-to-seq", "3")
+        .header("dowze-note-up-to-seq", "3")
         .body("La photosynthèse transforme la lumière en énergie chimique dans les chloroplastes des cellules végétales. ".repeat(20))
         .send()
         .await
         .unwrap();
     assert_eq!(r.status(), 204);
-    let r = u.req(Method::PUT, &format!("/v1/notes/{note}/index/text")).header("encre-up-to-seq", "2").body("vieux").send().await.unwrap();
+    let r = u.req(Method::PUT, &format!("/v1/notes/{note}/index/text")).header("dowze-note-up-to-seq", "2").body("vieux").send().await.unwrap();
     assert_eq!(r.status(), 409, "index plus ancien refusé (stale)");
     let s = u.get("/v1/search?q=chloroplastes").await;
     assert_eq!(s["items"][0]["note_id"], note.to_string());
@@ -183,7 +183,7 @@ async fn billing_calendar_thumbnails_idempotency_rate_limit() {
     let now_s = srv.st.clock.now_ms() / 1000;
     let bad = srv.http.post(srv.url("/v1/billing/webhooks/fake")).header("stripe-signature", "t=1,v1=00").body(body.clone()).send().await.unwrap();
     assert_eq!(bad.status(), 400);
-    let sig = encre_server::billing::stripe_signature("whsec_test", &body, now_s);
+    let sig = dowze_note_server::billing::stripe_signature("whsec_test", &body, now_s);
     let ok = srv.http.post(srv.url("/v1/billing/webhooks/fake")).header("stripe-signature", sig).body(body).send().await.unwrap();
     assert_eq!(ok.status(), 200);
     let e = u.get("/v1/me/entitlements").await;
@@ -191,7 +191,7 @@ async fn billing_calendar_thumbnails_idempotency_rate_limit() {
     // Résiliation reçue par webhook : retour au gratuit.
     let ev = json!({ "id": "evt_2", "type": "customer.subscription.deleted", "data": { "object": { "id": "sub_1", "status": "canceled", "metadata": {} } } });
     let body = serde_json::to_vec(&ev).unwrap();
-    let sig = encre_server::billing::stripe_signature("whsec_test", &body, now_s);
+    let sig = dowze_note_server::billing::stripe_signature("whsec_test", &body, now_s);
     srv.http.post(srv.url("/v1/billing/webhooks/fake")).header("stripe-signature", sig).body(body).send().await.unwrap();
     assert_eq!(u.get("/v1/me/entitlements").await["plan"], "free");
     // Reçu de magasin et essai unique.
@@ -206,7 +206,7 @@ async fn billing_calendar_thumbnails_idempotency_rate_limit() {
     assert_eq!(r["kind"], "referral");
     assert_eq!(v.get("/v1/me/entitlements").await["plan"], "study");
 
-    // Calendrier (fournisseur factice) + événements créés dans Encre.
+    // Calendrier (fournisseur factice) + événements créés dans Dowze Note.
     u.post("/v1/calendar/connections/fake/start", json!({})).await;
     let day = 86_400_000i64;
     let from = (srv.st.clock.now_ms() / day) * day;
@@ -219,12 +219,12 @@ async fn billing_calendar_thumbnails_idempotency_rate_limit() {
     // Miniature : PNG, rang serveur, `stale` si plus ancienne.
     let note = u.create_note("Vignette").await;
     let png = b"\x89PNG\r\n\x1a\nfake".to_vec();
-    let r = u.req(Method::PUT, &format!("/v1/notes/{note}/thumbnail")).header("encre-up-to-seq", "5").body(png.clone()).send().await.unwrap();
+    let r = u.req(Method::PUT, &format!("/v1/notes/{note}/thumbnail")).header("dowze-note-up-to-seq", "5").body(png.clone()).send().await.unwrap();
     assert_eq!(r.status(), 204);
-    let r = u.req(Method::PUT, &format!("/v1/notes/{note}/thumbnail")).header("encre-up-to-seq", "4").body(png.clone()).send().await.unwrap();
+    let r = u.req(Method::PUT, &format!("/v1/notes/{note}/thumbnail")).header("dowze-note-up-to-seq", "4").body(png.clone()).send().await.unwrap();
     assert_eq!(r.status(), 409);
     let r = u.req(Method::GET, &format!("/v1/notes/{note}/thumbnail")).send().await.unwrap();
-    assert_eq!(r.headers()["encre-up-to-seq"], "5");
+    assert_eq!(r.headers()["dowze-note-up-to-seq"], "5");
 
     // Idempotency-Key : la même création n'est faite qu'une fois.
     let key = Uuid::new_v4().to_string();

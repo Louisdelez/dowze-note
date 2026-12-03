@@ -1,8 +1,8 @@
-//! Banc de bout en bout : lance le binaire `encre-server` sur une base PostgreSQL jetable et
+//! Banc de bout en bout : lance le binaire `dowze-note-server` sur une base PostgreSQL jetable et
 //! fournit des comptes et des connexions brutes pour les injections.
 //!
-//! Binaire : `ENCRE_SERVER_BIN` (défaut `../target/debug/encre-server`, à construire avant).
-//! Base : `ENCRE_TEST_DATABASE_URL` (défaut `postgres://encre@127.0.0.1:55432/postgres`).
+//! Binaire : `DOWZE_NOTE_SERVER_BIN` (défaut `../target/debug/dowze-note-server`, à construire avant).
+//! Base : `DOWZE_NOTE_TEST_DATABASE_URL` (défaut `postgres://dowze_note@127.0.0.1:55432/postgres`).
 
 use std::net::SocketAddr;
 use std::process::{Child, Command, Stdio};
@@ -16,7 +16,7 @@ use uuid::Uuid;
 
 /// URL d'administration PostgreSQL.
 pub fn admin_url() -> String {
-    std::env::var("ENCRE_TEST_DATABASE_URL").unwrap_or_else(|_| "postgres://encre@127.0.0.1:55432/postgres".into())
+    std::env::var("DOWZE_NOTE_TEST_DATABASE_URL").unwrap_or_else(|_| "postgres://dowze_note@127.0.0.1:55432/postgres".into())
 }
 
 async fn pg(url: &str) -> tokio_postgres::Client {
@@ -45,23 +45,23 @@ pub struct Server {
 impl Server {
     /// Lance un serveur ; `env` complète la configuration.
     pub async fn start(env: &[(&str, &str)]) -> Server {
-        let db_name = format!("encre_it_{}", Uuid::new_v4().simple());
+        let db_name = format!("dowze_note_it_{}", Uuid::new_v4().simple());
         pg(&admin_url()).await.batch_execute(&format!("create database {db_name}")).await.unwrap();
         let db_url = format!("{}/{db_name}", admin_url().rsplit_once('/').unwrap().0);
         let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
         let addr: SocketAddr = format!("127.0.0.1:{port}").parse().unwrap();
-        let dir = std::env::temp_dir().join(format!("encre-it-{}", Uuid::new_v4().simple()));
+        let dir = std::env::temp_dir().join(format!("dowze-note-it-{}", Uuid::new_v4().simple()));
         std::fs::create_dir_all(&dir).unwrap();
-        let bin = std::env::var("ENCRE_SERVER_BIN").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../target/debug/encre-server").into());
+        let bin = std::env::var("DOWZE_NOTE_SERVER_BIN").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../target/debug/dowze-note-server").into());
         let log = std::fs::File::create(dir.join("server.log")).unwrap();
         let mut cmd = Command::new(&bin);
         cmd.env("DATABASE_URL", &db_url)
-            .env("ENCRE_BIND", addr.to_string())
-            .env("ENCRE_PUBLIC_URL", format!("http://{addr}"))
-            .env("ENCRE_STORAGE_DIR", dir.join("blobs"))
-            .env("ENCRE_FAKE_BILLING", "1")
-            .env("ENCRE_RATE_LIMIT_PER_MINUTE", "1000000")
-            .env("ENCRE_SIGNING_SECRET", "it-secret")
+            .env("DOWZE_NOTE_BIND", addr.to_string())
+            .env("DOWZE_NOTE_PUBLIC_URL", format!("http://{addr}"))
+            .env("DOWZE_NOTE_STORAGE_DIR", dir.join("blobs"))
+            .env("DOWZE_NOTE_FAKE_BILLING", "1")
+            .env("DOWZE_NOTE_RATE_LIMIT_PER_MINUTE", "1000000")
+            .env("DOWZE_NOTE_SIGNING_SECRET", "it-secret")
             .env("RUST_LOG", "info,sqlx=warn")
             .stdout(Stdio::from(log.try_clone().unwrap()))
             .stderr(Stdio::from(log));
@@ -72,7 +72,7 @@ impl Server {
         let http = reqwest::Client::builder()
             .default_headers({
                 let mut h = reqwest::header::HeaderMap::new();
-                h.insert("encre-client", "it/1.0.0 (1)".parse().unwrap());
+                h.insert("dowze-note-client", "it/1.0.0 (1)".parse().unwrap());
                 h
             })
             .build()
@@ -168,7 +168,7 @@ impl User {
     pub fn req(&self, m: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
         let mut r = self.http.request(m, format!("{}{path}", self.base)).bearer_auth(&self.access);
         if !self.device_id.is_nil() {
-            r = r.header("encre-device", self.device_id.to_string());
+            r = r.header("dowze-note-device", self.device_id.to_string());
         }
         r
     }

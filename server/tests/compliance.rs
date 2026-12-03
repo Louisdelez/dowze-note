@@ -100,9 +100,9 @@ async fn full_export_then_cascade_erasure_and_replay() {
     let (s, d) = u.status(Method::DELETE, "/v1/me", None).await;
     assert_eq!(s, 200, "{d}");
     srv.clock.advance(29 * DAY);
-    assert_eq!(encre_server::account::purge_deleted_accounts(&srv.st).await.unwrap(), 0, "encore dans le délai");
+    assert_eq!(dowze_note_server::account::purge_deleted_accounts(&srv.st).await.unwrap(), 0, "encore dans le délai");
     srv.clock.advance(2 * DAY);
-    assert_eq!(encre_server::account::purge_deleted_accounts(&srv.st).await.unwrap(), 1);
+    assert_eq!(dowze_note_server::account::purge_deleted_accounts(&srv.st).await.unwrap(), 1);
     for t in USER_TABLES {
         assert_eq!(count(&srv, t, "user_id", u.user_id).await, 0, "{t} non vidée");
     }
@@ -134,7 +134,7 @@ async fn full_export_then_cascade_erasure_and_replay() {
     assert_eq!(wait_export(&later, &format!("/v1/me/export/{job}")).await["state"], "succeeded");
     let key = format!("exports/{}/{job}.zip", later.user_id);
     srv.clock.advance(8 * DAY);
-    encre_server::compliance::sweep(&srv.st).await.unwrap();
+    dowze_note_server::compliance::sweep(&srv.st).await.unwrap();
     assert!(srv.st.store.size(&key).await.unwrap().is_none());
     srv.stop().await;
 }
@@ -208,7 +208,7 @@ async fn age_gate_minors_and_school_managed_accounts() {
     let mine = personal.get("/v1/me/privacy/events").await;
     assert!(mine["items"].as_array().unwrap().iter().any(|e| e["kind"] == "export_requested" && e["actor"] == format!("org:{org}")));
     srv.clock.advance(31 * DAY);
-    encre_server::account::purge_deleted_accounts(&srv.st).await.unwrap();
+    dowze_note_server::account::purge_deleted_accounts(&srv.st).await.unwrap();
     assert_eq!(count(&srv, "org_members", "user_id", pupil.user_id).await, 0);
     srv.stop().await;
 }

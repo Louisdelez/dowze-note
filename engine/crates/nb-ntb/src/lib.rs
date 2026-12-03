@@ -6,10 +6,10 @@
 //! * [`fb`] : FlatBuffers minimal (lecture bornée, écriture déterministe, unions de structs) ;
 //! * [`codec`] : correspondance champ par champ entre les 36 types d'op `.ntb` et les ops
 //!   `nb-model` ;
-//! * [`convert`] : réécriture des extensions Encre (déplacement de texte, suppression de
+//! * [`convert`] : réécriture des extensions Dowze Note (déplacement de texte, suppression de
 //!   marques, ops neutralisées) et résolution des valeurs implicites à l'import ;
-//! * [`ext`] : extensions Encre sans équivalent `.ntb` (graphes de fonctions) conservées dans
-//!   l'entrée `encre/ext-ops` de l'archive (relue par Encre, ignorée par les autres) ;
+//! * [`ext`] : extensions Dowze Note sans équivalent `.ntb` (graphes de fonctions) conservées dans
+//!   l'entrée `dowze-note/ext-ops` de l'archive (relue par Dowze Note, ignorée par les autres) ;
 //! * [`archive`] : conteneur ZIP (`version`, `manifest.json`, `noteBundle`, `assets/<sha512>`,
 //!   `thumbnail.png`) ;
 //! * [`export`] : couche texte en Markdown, RTF et texte brut ; images de pages par un moteur de

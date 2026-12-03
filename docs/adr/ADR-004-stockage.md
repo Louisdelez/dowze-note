@@ -10,7 +10,7 @@
 L'original stocke tout dans IndexedDB (bases `note`, `metadata`, `media`). Un seul serveur de
 persistance, dans un SharedWorker ou une fenêtre cachée, sert toutes les fenêtres. Le cache
 d'une note est son `NoteBundle` complet, réécrit au plus toutes les 5 s, plus les ops hors ligne.
-Encre doit faire de même sur toutes ses plateformes :
+Dowze Note doit faire de même sur toutes ses plateformes :
 
 - natif : iPad, Mac, Windows, Linux, Android ;
 - web.
@@ -47,17 +47,17 @@ Il doit aussi échanger des `.ntb` avec l'original.
    - Les unions de structs ne sont pas générables.
    - Les structs placés au-delà de la taille d'objet doivent être tolérés.
    - La sortie doit être déterministe.
-2. **Une couche de conversion explicite.** Elle réécrit les extensions Encre (`MoveText`,
+2. **Une couche de conversion explicite.** Elle réécrit les extensions Dowze Note (`MoveText`,
    suppressions de marques, ops neutralisées) et complète `Page` / `Origin`. À l'import, elle
    résout les valeurs implicites : fond par défaut, ancres de pages, page des connecteurs.
-3. **Import `.note` iOS** : le décodeur du prototype (`encre-import`) est réutilisé derrière la
+3. **Import `.note` iOS** : le décodeur du prototype (`dowze-note-import`) est réutilisé derrière la
    fonction `legacy-note`. Le résultat est converti en ops, avec le PDF d'origine en fond
    vectoriel.
 
 ## Conséquences
 
 - **Aller-retour `.ntb` sans perte** pour les ops exprimables : état identique et seconde
-  écriture identique octet pour octet, sur les 34 types durables. Les quelques champs Encre sans
+  écriture identique octet pour octet, sur les 34 types durables. Les quelques champs Dowze Note sans
   équivalent sont listés dans le README de `nb-ntb`.
 - **Arrêt brutal.** Un `SIGKILL` pendant les écritures laisse une base intègre, avec des lots
   entiers.

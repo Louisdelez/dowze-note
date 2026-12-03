@@ -1,6 +1,6 @@
 [package]
 name = "nb-pdf"
-description = "Encre : PDF — rendu en tuiles (pdfium natif, hayro en secours et sur le web), texte, plans, liens, formulaires, import dans une note, export PDF (krilla), conversion Office."
+description = "Dowze Note : PDF — rendu en tuiles (pdfium natif, hayro en secours et sur le web), texte, plans, liens, formulaires, import dans une note, export PDF (krilla), conversion Office."
 edition.workspace = true
 license.workspace = true
 version.workspace = true

@@ -120,7 +120,7 @@ pub async fn snapshot_note(app: &AppState, note: Uuid, upto: u64) -> anyhow::Res
         .bind(app.clock.now_ms())
         .execute(&app.db)
         .await?;
-    metrics::counter!("encre_snapshots_total").increment(1);
+    metrics::counter!("dowze_note_snapshots_total").increment(1);
     tracing::info!(note = %note, up_to_seq = reached, size, ms = t0.elapsed().as_millis() as u64, "instantané produit");
     Ok(())
 }

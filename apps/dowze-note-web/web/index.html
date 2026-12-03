@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dowze Note</title>
+<meta name="description" content="Dowze Note — notes manuscrites et annotation de PDF, hors ligne.">
+<meta name="theme-color" content="#1d8582">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dowze Note">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icons/app-icon.svg">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css?v=__VERSION__">
+<link rel="modulepreload" href="pkg/dowze_note_web.js?v=__VERSION__">
+<link rel="preload" href="pkg/dowze_note_web_bg.wasm?v=__VERSION__" as="fetch" type="application/wasm" crossorigin>
+<script>
+  try { var t = JSON.parse(localStorage.getItem("dowzeNote.theme") || "null"); if (t === "dark" || (t === null && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.setAttribute("data-theme", "dark"); } catch (e) {}
+</script>
+</head>
+<body>
+<div id="main"></div>
+<div id="sr-polite" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="sr-assertive" class="sr-only" role="alert" aria-live="assertive" aria-atomic="true"></div>
+<div id="boot" role="status" aria-live="polite">
+  <img src="icons/app-icon.svg" alt="" width="72" height="72">
+  <span>Dowze Note</span>
+  <span class="boot-sub">Chargement…</span>
+</div>
+<noscript>Dowze Note a besoin de JavaScript et de WebAssembly.</noscript>
+<script type="module" src="boot.mjs?v=__VERSION__"></script>
+</body>
+</html>

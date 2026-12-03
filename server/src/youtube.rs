@@ -3,12 +3,12 @@
 //!
 //! Respect des conditions de YouTube :
 //!
-//! 1. métadonnées par l'API YouTube Data v3 (`videos.list`, clé `ENCRE_YOUTUBE_API_KEY`) ;
+//! 1. métadonnées par l'API YouTube Data v3 (`videos.list`, clé `DOWZE_NOTE_YOUTUBE_API_KEY`) ;
 //! 2. sous-titres officiels par l'API (`captions.list` puis `captions.download`). Le
-//!    téléchargement exige un jeton OAuth (`ENCRE_YOUTUBE_OAUTH_TOKEN`) d'un compte autorisé
+//!    téléchargement exige un jeton OAuth (`DOWZE_NOTE_YOUTUBE_OAUTH_TOKEN`) d'un compte autorisé
 //!    sur la vidéo : pour une vidéo tierce, l'API ne fournit en général pas le texte ;
 //! 3. **téléchargement de l'audio** (outil `yt-dlp`) puis transcription : seulement si
-//!    `ENCRE_YOUTUBE_ALLOW_AUDIO_DOWNLOAD=1`, **désactivé par défaut**, car contraire aux
+//!    `DOWZE_NOTE_YOUTUBE_ALLOW_AUDIO_DOWNLOAD=1`, **désactivé par défaut**, car contraire aux
 //!    conditions d'utilisation de YouTube sauf autorisation du titulaire des droits.
 //!
 //! Sans sous-titres accessibles ni téléchargement autorisé, la tâche échoue avec

@@ -975,11 +975,11 @@ fn build(opts: &Options) -> Result<App, slint::PlatformError> {
             open_note_window(&extra, &title);
         });
     }
-    l.on_note_transfer(|id| slint::DataTransfer::from(SharedString::from(format!("encre-note:{id}"))));
+    l.on_note_transfer(|id| slint::DataTransfer::from(SharedString::from(format!("dowze-note-note:{id}"))));
     l.on_transfer_note_id(|dt| {
         dt.plain_text()
             .ok()
-            .and_then(|t| t.strip_prefix("encre-note:").and_then(|n| n.parse().ok()))
+            .and_then(|t| t.strip_prefix("dowze-note-note:").and_then(|n| n.parse().ok()))
             .unwrap_or(-1)
     });
     {
@@ -1012,12 +1012,12 @@ pub fn run(opts: Options) -> Result<(), slint::PlatformError> {
     T_MAIN.with(|t| t.set(Some(Instant::now())));
     EXIT_AFTER_FIRST.with(|e| e.set(opts.exit_after_first_frame));
     // Desktop/web: winit backend, chrome renderer drawing through wgpu 30
-    // (`ENCRE_RENDERER=skia-wgpu|femtovg-wgpu`). Android: `slint::android::init`
+    // (`DOWZE_NOTE_RENDERER=skia-wgpu|femtovg-wgpu`). Android: `slint::android::init`
     // already installed the android-activity backend (Skia on wgpu 30).
     #[cfg(not(target_os = "android"))]
     {
         let default = if cfg!(target_arch = "wasm32") { "femtovg-wgpu" } else { "skia-wgpu" };
-        let name = std::env::var("ENCRE_RENDERER").unwrap_or_else(|_| default.into());
+        let name = std::env::var("DOWZE_NOTE_RENDERER").unwrap_or_else(|_| default.into());
         slint::BackendSelector::new()
             .require_wgpu_30(slint::wgpu_30::WGPUConfiguration::default())
             .backend_name("winit".into())
@@ -1126,7 +1126,7 @@ pub fn wasm_start() {
     console_error_panic_hook::set_once();
     let opts = Options::default();
     if let Err(e) = run(opts) {
-        log_line(&format!("Encre S1 failed: {e:?}"));
+        log_line(&format!("Dowze Note S1 failed: {e:?}"));
     }
 }
 
@@ -1152,7 +1152,7 @@ fn web_sys_log(msg: &str) {
 fn android_main(app: slint::android::AndroidApp) {
     slint::android::init(app).expect("Slint Android init failed");
     if let Err(e) = run(Options::default()) {
-        eprintln!("Encre S1 failed: {e:?}");
+        eprintln!("Dowze Note S1 failed: {e:?}");
     }
 }
 

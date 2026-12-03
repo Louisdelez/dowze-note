@@ -46,7 +46,7 @@ pub fn read_wav_16k(path: &Path) -> Vec<f32> {
     a.read_16k(0, d).unwrap()
 }
 
-/// Ogg/Opus d'Encre (encodeur `nb-audio`, 64 kbit/s, 48 kHz) à partir d'un PCM 16 kHz.
+/// Ogg/Opus de Dowze Note (encodeur `nb-audio`, 64 kbit/s, 48 kHz) à partir d'un PCM 16 kHz.
 pub fn encode_ogg(pcm16k: &[f32]) -> Vec<u8> {
     use nb_audio::ogg::OggOpusWriter;
     use nb_audio::opus::OpusEncoder;

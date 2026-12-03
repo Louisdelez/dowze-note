@@ -1,7 +1,7 @@
 # Spike S1 — interface Slint + canevas wgpu
 
 Prototype jetable qui répond à la question de `docs/PLAN_PRODUCTION.md` §3.2 : peut-on écrire tout
-le « chrome » d'Encre en Slint, autour d'un canevas wgpu maison, sur toutes les cibles ? La
+le « chrome » de Dowze Note en Slint, autour d'un canevas wgpu maison, sur toutes les cibles ? La
 décision est consignée dans [`docs/adr/ADR-001-interface.md`](../../docs/adr/ADR-001-interface.md).
 
 Workspace cargo autonome (exclu du workspace racine), sans dépendance à `engine/`. Le canevas
@@ -12,7 +12,7 @@ anti-crénelées (un seul tirage instancié, compatible WebGL2). Ce n'est pas `n
 
 | Fichier | Rôle |
 |---|---|
-| `ui/theme.slint` | Identité visuelle « Encre » (originale) : neutres papier chaud, accent encre sarcelle, rayons 10 px ; table des icônes |
+| `ui/theme.slint` | Identité visuelle « Dowze Note » (originale) : neutres papier chaud, accent encre sarcelle, rayons 10 px ; table des icônes |
 | `ui/widgets.slint` | Bouton-icône focalisable (Tab, Espace/Entrée, anneau de focus, rôle/label AccessKit), bouton texte, dialogue modal (Échap), pastille de couleur |
 | `ui/state.slint` | Structures et globals partagés avec Rust (`Library`, `Editor`, `Dialogs`) |
 | `ui/library.slint` | Bibliothèque : barre latérale (collections, séparateurs repliables, sujets avec couleur/emoji/compteur, zones de dépôt), grille/liste de notes avec vignettes, recherche, menu de tri (`PopupWindow`), menus contextuels (`ContextMenuArea`), `DragArea` sur chaque note |
@@ -43,7 +43,7 @@ cargo run --release -- --bench 6 --stress 2000
 cargo run --release -- --exit-after-first-frame   # temps jusqu'à la première image
 cargo run --release -- --shots /chemin/captures   # captures PNG scriptées
 cargo run --release --bin baseline -- 6      # référence winit + wgpu sans UI
-ENCRE_RENDERER=femtovg-wgpu cargo run --release --features femtovg -- --bench 6   # autre moteur
+DOWZE_NOTE_RENDERER=femtovg-wgpu cargo run --release --features femtovg -- --bench 6   # autre moteur
 SLINT_EMIT_DEBUG_INFO=1 cargo test --test a11y -- --nocapture   # audit d'accessibilité
 ```
 
@@ -74,7 +74,7 @@ export ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018
 export JAVA_HOME=/usr/local/opt/openjdk@17      # javac requis par le backend Android de Slint
 export CARGO_APK_RELEASE_KEYSTORE=~/.android/debug.keystore CARGO_APK_RELEASE_KEYSTORE_PASSWORD=android
 CARGO_TARGET_DIR=target-android cargo apk build --lib --release
-# → target-android/release/apk/encre-s1-ui.apk ; cargo apk run --lib --release avec un appareil branché
+# → target-android/release/apk/dowze-note-s1-ui.apk ; cargo apk run --lib --release avec un appareil branché
 ```
 
 ### iOS / iPadOS
@@ -132,7 +132,7 @@ L'essentiel est l'initialisation wgpu/Metal ; Slint ajoute ≈ 0,3 s (polices, s
 | macOS x86_64 release (Skia), non strippé / strippé | 27,9 Mo / 22,0 Mo |
 | macOS x86_64 release (FemtoVG) | 23,6 Mo |
 | `baseline` | 6,3 Mo |
-| Web `encre_s1_ui_bg.wasm` (`opt-level = "z"`, LTO, strip, sans `wasm-opt`) | 6,66 Mo, **2,27 Mo gzip** ; JS 163 Ko |
+| Web `dowze_note_s1_ui_bg.wasm` (`opt-level = "z"`, LTO, strip, sans `wasm-opt`) | 6,66 Mo, **2,27 Mo gzip** ; JS 163 Ko |
 | Android APK arm64 (release, Skia) | 11,3 Mo (`.so` 31 Mo non compressé) |
 
 ### Fonctions vérifiées

@@ -36,9 +36,9 @@ pub const MAX_FRAME_BYTES: usize = 8 << 20;
 pub async fn ws_handler(State(st): State<AppState>, ws: WebSocketUpgrade) -> Response {
     ws.max_message_size(MAX_FRAME_BYTES).max_frame_size(MAX_FRAME_BYTES).on_upgrade(move |s| async move {
         st.hub.open_conns.fetch_add(1, Ordering::Relaxed);
-        metrics::gauge!("encre_ws_connections").increment(1.0);
+        metrics::gauge!("dowze_note_ws_connections").increment(1.0);
         run(st.clone(), s).await;
-        metrics::gauge!("encre_ws_connections").decrement(1.0);
+        metrics::gauge!("dowze_note_ws_connections").decrement(1.0);
         st.hub.open_conns.fetch_sub(1, Ordering::Relaxed);
     })
 }
@@ -188,7 +188,7 @@ impl Conn {
             let delivery_id = self.next_delivery;
             let f = frame(self.next_msg, None, Message::OpsDeliver { note_id: to_nb(note), delivery_id, from_seq: from, to_seq: to, ops });
             sub.pending.insert(delivery_id, Pending { from, to, frame: f.clone(), sent_at: Instant::now() });
-            metrics::counter!("encre_deliveries_total").increment(1);
+            metrics::counter!("dowze_note_deliveries_total").increment(1);
             if self.out.send(WsMessage::Binary(f.into())).await.is_err() {
                 return;
             }
@@ -207,7 +207,7 @@ impl Conn {
             }
         }
         for f in frames {
-            metrics::counter!("encre_redeliveries_total").increment(1);
+            metrics::counter!("dowze_note_redeliveries_total").increment(1);
             let _ = self.out.send(WsMessage::Binary(f.into())).await;
         }
     }

@@ -4,7 +4,7 @@
 //!   [`PaddleHandwriting`] : son reconnaisseur seul, repli permissif pour l'écriture ;
 //! * `TrocrRecognizer` (fonction **`trocr-research`**, hors défaut) : TrOCR sur l'image d'une
 //!   ligne d'écriture — **recherche seulement** (poids affinés sur IAM, conditions non
-//!   commerciales) ; une construction release exige `ENCRE_ALLOW_RESEARCH_MODELS=1` ;
+//!   commerciales) ; une construction release exige `DOWZE_NOTE_ALLOW_RESEARCH_MODELS=1` ;
 //! * [`MfrRecognizer`] : Pix2Text MFR (même architecture, entraîné sur des formules) → LaTeX ;
 //! * [`OcrsEngine`] (fonction `ocrs`) : OCR des pages et images.
 //!
@@ -186,8 +186,8 @@ impl VisionEncoderDecoder {
 // Garde-fou : TrOCR (IAM, non commercial) ne doit pas partir dans une version par accident.
 #[cfg(all(feature = "trocr-research", not(debug_assertions)))]
 const _: () = assert!(
-    option_env!("ENCRE_ALLOW_RESEARCH_MODELS").is_some(),
-    "nb-recognize : la fonction `trocr-research` (TrOCR, poids IAM non commerciaux) est réservée aux bancs ; définir ENCRE_ALLOW_RESEARCH_MODELS=1 pour une construction release de banc"
+    option_env!("DOWZE_NOTE_ALLOW_RESEARCH_MODELS").is_some(),
+    "nb-recognize : la fonction `trocr-research` (TrOCR, poids IAM non commerciaux) est réservée aux bancs ; définir DOWZE_NOTE_ALLOW_RESEARCH_MODELS=1 pour une construction release de banc"
 );
 
 /// Écriture manuscrite par **TrOCR** (image de la ligne rendue depuis les traits).

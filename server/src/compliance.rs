@@ -13,7 +13,7 @@
 //!   galerie fermée (âge minimum 16 ans, spécification de la galerie).
 //! - **Comptes gérés** (SSO d'organisation, licence) : l'établissement peut exporter ou effacer les
 //!   données d'un élève ; l'IA des mineurs suit le réglage de l'établissement.
-//! - **Rétention** ([`Retention`], variables `ENCRE_RETENTION_*`) appliquée par [`sweep`].
+//! - **Rétention** ([`Retention`], variables `DOWZE_NOTE_RETENTION_*`) appliquée par [`sweep`].
 
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
@@ -30,7 +30,7 @@ use crate::AppState;
 
 const DAY: i64 = 86_400_000;
 
-/// Durées de conservation et seuils d'âge (environnement `ENCRE_RETENTION_*`, `ENCRE_AGE_*`).
+/// Durées de conservation et seuils d'âge (environnement `DOWZE_NOTE_RETENTION_*`, `DOWZE_NOTE_AGE_*`).
 #[derive(Debug, Clone)]
 pub struct Retention {
     /// Délai entre la demande de suppression du compte et l'effacement (jours).
@@ -86,18 +86,18 @@ impl Retention {
         }
         let d = Retention::default();
         Retention {
-            deletion_grace_days: n("ENCRE_RETENTION_DELETION_GRACE_DAYS", d.deletion_grace_days),
-            export_days: n("ENCRE_RETENTION_EXPORT_DAYS", d.export_days),
-            finished_jobs_days: n("ENCRE_RETENTION_JOBS_DAYS", d.finished_jobs_days),
-            support_days: n("ENCRE_RETENTION_SUPPORT_DAYS", d.support_days),
-            telemetry_days: n("ENCRE_RETENTION_TELEMETRY_DAYS", d.telemetry_days),
-            sessions_days: n("ENCRE_RETENTION_SESSIONS_DAYS", d.sessions_days),
-            org_audit_days: n("ENCRE_RETENTION_ORG_AUDIT_DAYS", d.org_audit_days),
-            privacy_events_days: n("ENCRE_RETENTION_PRIVACY_EVENTS_DAYS", d.privacy_events_days),
-            ai_chat_days: n("ENCRE_RETENTION_AI_CHAT_DAYS", d.ai_chat_days),
-            child_age: n("ENCRE_AGE_CHILD", d.child_age),
-            adult_age: n("ENCRE_AGE_ADULT", d.adult_age),
-            export_embed_bytes: n("ENCRE_EXPORT_EMBED_BYTES", d.export_embed_bytes),
+            deletion_grace_days: n("DOWZE_NOTE_RETENTION_DELETION_GRACE_DAYS", d.deletion_grace_days),
+            export_days: n("DOWZE_NOTE_RETENTION_EXPORT_DAYS", d.export_days),
+            finished_jobs_days: n("DOWZE_NOTE_RETENTION_JOBS_DAYS", d.finished_jobs_days),
+            support_days: n("DOWZE_NOTE_RETENTION_SUPPORT_DAYS", d.support_days),
+            telemetry_days: n("DOWZE_NOTE_RETENTION_TELEMETRY_DAYS", d.telemetry_days),
+            sessions_days: n("DOWZE_NOTE_RETENTION_SESSIONS_DAYS", d.sessions_days),
+            org_audit_days: n("DOWZE_NOTE_RETENTION_ORG_AUDIT_DAYS", d.org_audit_days),
+            privacy_events_days: n("DOWZE_NOTE_RETENTION_PRIVACY_EVENTS_DAYS", d.privacy_events_days),
+            ai_chat_days: n("DOWZE_NOTE_RETENTION_AI_CHAT_DAYS", d.ai_chat_days),
+            child_age: n("DOWZE_NOTE_AGE_CHILD", d.child_age),
+            adult_age: n("DOWZE_NOTE_AGE_ADULT", d.adult_age),
+            export_embed_bytes: n("DOWZE_NOTE_EXPORT_EMBED_BYTES", d.export_embed_bytes),
         }
     }
 
@@ -488,7 +488,7 @@ async fn org_erase(State(st): State<AppState>, user: AuthUser, Path((id, member)
 
 // ------------------------------------------------------------------------------- opérateur
 
-/// Jeton d'opérateur (`ENCRE_OPERATOR_TOKEN`).
+/// Jeton d'opérateur (`DOWZE_NOTE_OPERATOR_TOKEN`).
 pub(crate) fn require_operator(st: &AppState, headers: &HeaderMap) -> ApiResult<()> {
     let expected = st.rights.settings.operator_token.as_deref().ok_or_else(ApiError::not_found)?;
     let got = headers.get("authorization").and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer ")).unwrap_or("");

@@ -1,6 +1,6 @@
 -- Phase 7 : exigences des magasins (Sign in with Apple, signalement des réponses de l'IA).
 
--- Sign in with Apple : jeton de rafraîchissement (chiffré AES-256-GCM avec ENCRE_DATA_KEY),
+-- Sign in with Apple : jeton de rafraîchissement (chiffré AES-256-GCM avec DOWZE_NOTE_DATA_KEY),
 -- identifiant client qui l'a obtenu (Services ID du Web ou identifiant de l'app), relais privé.
 -- Le jeton sert uniquement à la révocation (`/auth/revoke`) exigée à la suppression du compte.
 alter table federated_identities

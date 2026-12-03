@@ -4,7 +4,7 @@
 //! standard). On vérifie :
 //! 1. chaque certificat signé par le suivant (ECDSA P-256 / P-384, SHA-256 / SHA-384) ;
 //! 2. le dernier certificat **égal** (ou signé par) une racine de confiance fournie par la
-//!    configuration (`ENCRE_APPLE_ROOT_CERTS`) — aucune racine n'est intégrée au code ;
+//!    configuration (`DOWZE_NOTE_APPLE_ROOT_CERTS`) — aucune racine n'est intégrée au code ;
 //! 3. la validité de chaque certificat à la date de signature (`signedDate`) ;
 //! 4. les marqueurs Apple : extension `1.2.840.113635.100.6.11.1` sur la feuille et
 //!    `1.2.840.113635.100.6.2.1` sur l'intermédiaire, et `CA:TRUE` sur l'intermédiaire ;

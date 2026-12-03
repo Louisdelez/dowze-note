@@ -1,4 +1,4 @@
-//! Modèles de page d'Encre, **dessinés par nous** : agendas, prise de notes Cornell, portées,
+//! Modèles de page de Dowze Note, **dessinés par nous** : agendas, prise de notes Cornell, portées,
 //! listes de tâches, grilles techniques, carnet à points, storyboard, calendrier mensuel,
 //! hexagones, frise.
 //!

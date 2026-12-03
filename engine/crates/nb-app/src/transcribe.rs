@@ -36,9 +36,9 @@ use crate::search::SearchService;
 use crate::store::LibraryStore;
 
 /// Réglage : langue (`auto` ou code).
-pub const PREF_LANGUAGE: &str = "encre.transcribe.language";
+pub const PREF_LANGUAGE: &str = "dowzeNote.transcribe.language";
 /// Réglage : modèle.
-pub const PREF_MODEL: &str = "encre.transcribe.model";
+pub const PREF_MODEL: &str = "dowzeNote.transcribe.model";
 
 /// Commande.
 #[derive(Clone, Debug, PartialEq)]

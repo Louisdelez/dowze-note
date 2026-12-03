@@ -1,5 +1,5 @@
-# Encre — catalogue français (langue de référence).
-# Identifiants et textes propres à Encre. Les sens viennent de docs/specs/chaines-par-ecran.md,
+# Dowze Note — catalogue français (langue de référence).
+# Identifiants et textes propres à Dowze Note. Les sens viennent de docs/specs/chaines-par-ecran.md,
 # la formulation est la nôtre.
 
 ## Formats : mois, jours, dates, temps relatif, durées
@@ -116,7 +116,7 @@ library-dated-note = Note du { $date }
 library-untitled = Sans titre
 library-folders = Dossiers
 library-copy-title = { $title } (copie)
-library-export-archive-name = Bibliothèque Encre.zip
+library-export-archive-name = Bibliothèque Dowze Note.zip
 library-folder-not-found = Dossier introuvable.
 library-folder-too-deep = Six niveaux de dossiers au maximum.
 library-move-impossible = Déplacement impossible : boucle ou trop de niveaux.
@@ -154,7 +154,7 @@ editor-no-open-note = Aucune note n'est ouverte.
 
 audio-recording-elsewhere = Un enregistrement est déjà en cours dans une autre note.
 audio-recording-other-tab = Un enregistrement est en cours dans un autre onglet.
-audio-mic-permission-denied = Encre n'a pas accès au micro. Autorisez-le dans les réglages du système.
+audio-mic-permission-denied = Dowze Note n'a pas accès au micro. Autorisez-le dans les réglages du système.
 audio-no-microphone = Aucun micro disponible. Branchez ou activez un micro.
 audio-mic-in-use = Une autre application utilise le micro.
 audio-format-unsupported = Ce format audio n'est pas pris en charge.
@@ -177,7 +177,7 @@ audio-cannot-delete-recording-note = Impossible de supprimer une note pendant qu
 audio-still-saving = Un instant : l'enregistrement est en cours de sauvegarde.
 audio-recording-in-progress = Un enregistrement est en cours.
 audio-stop-before-update = Arrêtez l'enregistrement avant d'installer la mise à jour.
-audio-system-audio-unavailable = Le son de l'ordinateur n'est pas accessible. Autorisez Encre dans les réglages du système.
+audio-system-audio-unavailable = Le son de l'ordinateur n'est pas accessible. Autorisez Dowze Note dans les réglages du système.
 audio-unavailable = L'audio n'est pas disponible.
 audio-unknown-recording = Enregistrement introuvable.
 
@@ -316,7 +316,7 @@ ai-error-uploading-body = Attendez la fin de l'envoi des images.
 ai-error-nothing-to-insert-title = Rien à insérer
 ai-error-nothing-to-insert-body = Générez d'abord le contenu.
 ai-error-outdated-title = Mise à jour nécessaire
-ai-error-outdated-body = Cette version d'Encre est trop ancienne pour le serveur.
+ai-error-outdated-body = Cette version de Dowze Note est trop ancienne pour le serveur.
 ai-error-generic-title = Un problème est survenu
 ai-error-generic-body = Code : { $code }
 ai-progress-summary = Rédaction du résumé…
@@ -452,7 +452,7 @@ calendar-state-not-connected = Connectez votre calendrier pour avoir une note pa
 calendar-state-no-calendar = Pas de calendrier ? Ajoutez vos événements vous-même.
 calendar-state-loading = Chargement des événements…
 calendar-state-no-events = Aucun événement dans ce calendrier.
-calendar-state-no-access = Encre n'a pas accès à votre agenda. Reconnectez-le en autorisant le calendrier.
+calendar-state-no-access = Dowze Note n'a pas accès à votre agenda. Reconnectez-le en autorisant le calendrier.
 calendar-state-reconnect = Reconnectez votre calendrier pour voir vos événements.
 calendar-state-load-failed = Impossible de charger le calendrier. Réessayez.
 calendar-form-missing-name = Donnez un nom à l'événement.
@@ -555,7 +555,7 @@ paywall-flashcard-limit = { $remaining ->
 purchase-error-cancelled = Achat annulé.
 purchase-error-not-allowed = Les achats sont désactivés sur cet appareil.
 purchase-error-unavailable = Ce produit n'est pas disponible.
-purchase-error-other-account = Cet achat appartient à un autre compte Encre.
+purchase-error-other-account = Cet achat appartient à un autre compte Dowze Note.
 purchase-error-invalid = L'achat n'a pas pu être vérifié.
 purchase-error-store = Le magasin d'applications ne répond pas.
 purchase-error-network = Connexion requise pour acheter.

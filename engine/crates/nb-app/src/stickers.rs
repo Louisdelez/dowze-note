@@ -1,7 +1,7 @@
 //! Autocollants personnels : la sélection (traits, formes) enregistrée sous un nom, puis posée
 //! d'un geste dans n'importe quelle note.
 //!
-//! Le carnet est persisté dans les réglages du stockage (clé `encre.stickers`, JSON) : il suit
+//! Le carnet est persisté dans les réglages du stockage (clé `dowzeNote.stickers`, JSON) : il suit
 //! la bibliothèque (sauvegarde, synchronisation). Chaque autocollant garde ses entités avec des
 //! origines relatives au coin haut-gauche de sa boîte ; la vignette est fournie par la coquille
 //! (rendu GPU, voir `CanvasView::begin_thumbnail`).
@@ -16,7 +16,7 @@ use crate::store::{LibraryStore, StoreResult};
 use crate::EditorController;
 
 /// Clé du carnet dans les réglages.
-pub const SETTING_KEY: &str = "encre.stickers";
+pub const SETTING_KEY: &str = "dowzeNote.stickers";
 /// Nombre maximal d'autocollants.
 pub const MAX_STICKERS: usize = 200;
 

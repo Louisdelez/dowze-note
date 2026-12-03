@@ -1,6 +1,6 @@
 [package]
 name = "nb-ink"
-description = "Moteur d'encre d'Encre : échantillons, lissage, modèles de plumes, contours, encodage EncodedCenterPath, gomme vectorielle (sans GPU, compatible wasm)."
+description = "Moteur d'encre de Dowze Note : échantillons, lissage, modèles de plumes, contours, encodage EncodedCenterPath, gomme vectorielle (sans GPU, compatible wasm)."
 edition.workspace = true
 license.workspace = true
 version.workspace = true

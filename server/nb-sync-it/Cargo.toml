@@ -1,9 +1,9 @@
-# Tests de bout en bout : vrais clients `nb-sync` contre le binaire `encre-server`.
+# Tests de bout en bout : vrais clients `nb-sync` contre le binaire `dowze-note-server`.
 # Espace de travail séparé (voir ../Cargo.toml) ; le serveur tourne dans un processus distinct.
 [workspace]
 
 [package]
-name = "encre-nb-sync-it"
+name = "dowze-note-nb-sync-it"
 version = "0.1.0"
 edition = "2021"
 publish = false

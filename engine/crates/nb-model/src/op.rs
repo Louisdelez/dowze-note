@@ -201,7 +201,7 @@ pub enum Payload {
         /// Caractères.
         chars: Vec<CharId>,
     },
-    /// Extension Encre (sans équivalent `.ntb`) : déplace des caractères (de façon contiguë).
+    /// Extension Dowze Note (sans équivalent `.ntb`) : déplace des caractères (de façon contiguë).
     MoveText {
         /// Champ.
         field: EntityId,
@@ -396,9 +396,9 @@ pub enum Payload {
         /// Tailles (sinon 0 → taille par défaut du rendu).
         sizes: Vec<f32>,
     },
-    /// Extension Encre : paquets et cartes d'étude ([`crate::study`]). Jamais exportée en `.ntb`.
+    /// Extension Dowze Note : paquets et cartes d'étude ([`crate::study`]). Jamais exportée en `.ntb`.
     Study(Box<crate::study::StudyOp>),
-    /// Extension Encre : crée un graphe de fonctions (écran 37). Sans équivalent `.ntb` : conservé
+    /// Extension Dowze Note : crée un graphe de fonctions (écran 37). Sans équivalent `.ntb` : conservé
     /// dans une entrée d'extension de l'archive (`nb-ntb`).
     CreateGraph {
         /// Placement.
@@ -406,7 +406,7 @@ pub enum Payload {
         /// Paramètres.
         props: Box<GraphProps>,
     },
-    /// Extension Encre : modifie des graphes (paramètres, cadre, placement).
+    /// Extension Dowze Note : modifie des graphes (paramètres, cadre, placement).
     ModifyGraphs {
         /// Graphes.
         graphs: Vec<EntityId>,
@@ -417,7 +417,7 @@ pub enum Payload {
     },
 }
 
-/// Discriminant stable d'une charge utile (1..=35, propre à Encre ; voir
+/// Discriminant stable d'une charge utile (1..=35, propre à Dowze Note ; voir
 /// [`Payload::ntb_kind`] pour le discriminant `.ntb`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[repr(u8)]
@@ -512,7 +512,7 @@ impl Payload {
     }
 
     /// Discriminant du type d'op `.ntb` correspondant (`format-ntb.fbs`, union `Payload`), ou
-    /// `None` pour une extension d'Encre sans équivalent (déplacement de texte, suppression de
+    /// `None` pour une extension de Dowze Note sans équivalent (déplacement de texte, suppression de
     /// marque seule) que le convertisseur `.ntb` doit réécrire.
     pub fn ntb_kind(&self) -> Option<u8> {
         Some(match self {

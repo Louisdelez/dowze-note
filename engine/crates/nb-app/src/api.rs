@@ -200,7 +200,7 @@ pub enum Command {
     #[cfg(feature = "transcribe")]
     Transcribe { handle: Option<u64>, cmd: crate::transcribe::TranscribeCommand },
     /// Sous-titres en direct pendant les enregistrements (`StartLive` / `StopLive` automatiques
-    /// au début et à la fin de la capture). Mémorisé (`encre.transcribe.live`).
+    /// au début et à la fin de la capture). Mémorisé (`dowzeNote.transcribe.live`).
     SetLiveCaptions { enabled: bool },
     /// Correspondances de la recherche dans les transcriptions de la note du panneau, avec
     /// l'instant du mot (réponse `TranscriptHits`) : `Transcribe(SeekTo)` puis
@@ -306,7 +306,7 @@ pub struct TranscriptHitRecord {
 }
 
 /// Réglage : sous-titres en direct pendant l'enregistrement.
-pub const PREF_LIVE_CAPTIONS: &str = "encre.transcribe.live";
+pub const PREF_LIVE_CAPTIONS: &str = "dowzeNote.transcribe.live";
 
 impl From<crate::commands::EditReply> for Reply {
     fn from(r: crate::commands::EditReply) -> Self {
@@ -1856,7 +1856,7 @@ mod tests {
         use crate::recognize::tests::Fake;
         use crate::recognize::RecognizeCommand as R;
         let mut core = AppCore::in_memory().unwrap();
-        let tmp = std::env::temp_dir().join(format!("encre-rec-{}-{}", std::process::id(), crate::now_ms()));
+        let tmp = std::env::temp_dir().join(format!("dowze-note-rec-{}-{}", std::process::id(), crate::now_ms()));
         let mut svc = crate::recognize::RecognitionService::default();
         svc.set_backend(Box::new(Fake(vec!["y=", "x²"])));
         core.enable_recognition_with(tmp.join("models").to_str().unwrap(), svc, || crate::recognize_models::Backends { handwriting: Some(Box::new(Fake(vec!["bonjour"]))), ocr: None, math: None });

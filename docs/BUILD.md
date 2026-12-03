@@ -1,4 +1,4 @@
-# Construire Encre pour chaque plateforme
+# Construire Dowze Note pour chaque plateforme
 
 Prérequis communs : Rust stable (1.85 ou plus récent) et la CLI Dioxus **0.7.10**.
 
@@ -6,30 +6,30 @@ Prérequis communs : Rust stable (1.85 ou plus récent) et la CLI Dioxus **0.7.1
 cargo binstall dioxus-cli@0.7.10   # ou: cargo install dioxus-cli --version 0.7.10
 ```
 
-Toutes les commandes `dx` se lancent depuis `apps/encre/`. Les paquets produits sont écrits dans `target/dx/encre/…`,
+Toutes les commandes `dx` se lancent depuis `apps/dowze-note/`. Les paquets produits sont écrits dans `target/dx/dowze-note/…`,
 ou dans le dossier donné par `--out-dir`.
 
 ## Bureau
 
 | OS | Dépendances | Commande | Résultat |
 |---|---|---|---|
-| macOS | Xcode Command Line Tools | `dx bundle --platform macos --release` | `Encre.app`, `.dmg` |
+| macOS | Xcode Command Line Tools | `dx bundle --platform macos --release` | `DowzeNote.app`, `.dmg` |
 | Windows | WebView2 (déjà présent sur Windows 10/11), MSVC | `dx bundle --platform windows --release` | `.msi`, `.exe` (NSIS) |
 | Linux | `libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev librsvg2-dev` | `dx bundle --platform linux --release` | `.deb`, `.AppImage` |
 
 En développement, `dx serve --platform desktop` recharge l'application à chaque modification.
-Les données sont stockées dans `~/Library/Application Support/ch.Encre.Encre` (macOS), `%APPDATA%\Encre\Encre\data` (Windows)
-ou `~/.local/share/encre` (Linux). La variable `ENCRE_DATA_DIR` permet de choisir un autre dossier.
+Les données sont stockées dans `~/Library/Application Support/ch.DowzeNote.DowzeNote` (macOS), `%APPDATA%\Dowze Note\Dowze Note\data` (Windows)
+ou `~/.local/share/dowze-note` (Linux). La variable `DOWZE_NOTE_DATA_DIR` permet de choisir un autre dossier.
 Les exports vont dans le dossier Téléchargements.
 
 Signature : sur macOS, configurer `[bundle.macos] signing_identity` dans `Dioxus.toml`, puis notariser avec
 `xcrun notarytool`. Sur Windows, configurer `[bundle.windows] certificate_thumbprint`.
 
-## Web et PWA — coquille DOM en Rust (`apps/encre-web`)
+## Web et PWA — coquille DOM en Rust (`apps/dowze-note-web`)
 
 Nouvelle application Web (ADR-001, option « B-Web ») : interface DOM écrite en Rust avec **Dioxus web**,
 canevas **nb-render** (WebGPU, repli WebGL2), logique **nb-app**, stockage **nb-store** (IndexedDB).
-Elle remplace le prototype `apps/encre` pour le Web et GitHub Pages. Détails : `apps/encre-web/README.md`.
+Elle remplace le prototype `apps/dowze-note` pour le Web et GitHub Pages. Détails : `apps/dowze-note-web/README.md`.
 
 Prérequis : cible `wasm32-unknown-unknown`, `wasm-bindgen-cli` **0.2.130** (même version que la crate),
 `wasm-opt` (binaryen) facultatif. **Aucun outil JavaScript** (ni `dx`, ni esbuild, ni npm) : la
@@ -39,26 +39,26 @@ blocage d'esbuild par la protection du Bureau de macOS.
 ```bash
 rustup target add wasm32-unknown-unknown
 cargo binstall wasm-bindgen-cli@0.2.130        # ou : cargo install wasm-bindgen-cli --version 0.2.130
-cd apps/encre-web
+cd apps/dowze-note-web
 ./build.sh                                     # profil wasm-release → dist/ (≈ 10 min à froid)
 PROFILE=dev ./build.sh                         # développement (≈ 1–3 min en incrémental)
 cd dist && python3 -m http.server 8093         # http://localhost:8093/  (?webgl : forcer WebGL2)
 ```
 
-- `CARGO_TARGET_DIR` vaut `apps/encre-web/target` par défaut ; `OUT=…` choisit le dossier de sortie.
+- `CARGO_TARGET_DIR` vaut `apps/dowze-note-web/target` par défaut ; `OUT=…` choisit le dossier de sortie.
 - `build.sh` construit aussi le module d'export PDF (`dist/pkg-export/`, chargé à la demande), le module du Web Worker de rendu des tuiles PDF (`dist/pkg-pdf/` + `pdf-worker.mjs`), le worker audio (`pkg-audio/`), le worker de reconnaissance (`pkg-recognize/` + `recognize-worker.mjs`, chargé à la demande), le module des services (`pkg-services/` : calendrier, Learn / chat, chargé à la demande) ; `MODELS=engine/models ./build.sh` copie les modèles PP-OCRv5 dans `dist/models/` (hors précache). Il écrit la version (date + empreinte du wasm) dans `index.html`, `boot.mjs`, `sw.mjs` et la
   liste des fichiers mis en cache par le service worker ; il affiche les tailles (brut, gzip, brotli).
 - Toutes les URL sont relatives : le site fonctionne à la racine comme sous un sous-chemin (GitHub Pages).
 - PWA : installable (manifeste, icônes 192/512 et masquable), hors ligne après la première visite, invite
-  « Mettre à jour » quand une nouvelle version est prête. Données dans IndexedDB (`encre`), stockage
+  « Mettre à jour » quand une nouvelle version est prête. Données dans IndexedDB (`dowze-note`), stockage
   persistant demandé ; un seul onglet écrit à la fois (Web Locks), les autres sont en lecture.
-- CI : job `encre-web` de `.github/workflows/build.yml` (construction + artefact), déployé par le job
+- CI : job `dowze-note-web` de `.github/workflows/build.yml` (construction + artefact), déployé par le job
   `pages` sur la branche `main`.
 
 ### Phase 3 : services du serveur (mesures du 14 novembre 2026)
 
 Serveur `server/` local (PostgreSQL 55432, fournisseurs de démonstration : IA, transcription) et
-`apps/encre-web/bench/mock/providers.py` (Stripe et Google Agenda factices) ; Chromium sans tête.
+`apps/dowze-note-web/bench/mock/providers.py` (Stripe et Google Agenda factices) ; Chromium sans tête.
 
 | Mesure | Valeur |
 |---|---|
@@ -69,7 +69,7 @@ Serveur `server/` local (PostgreSQL 55432, fournisseurs de démonstration : IA, 
 | Transcription (enregistrement de 4 s, serveur de démonstration) | asset envoyé, tâche terminée et segments affichés en ≈ 1 s ; recherche « démonstration » → lecture à 1,1 s |
 | Écriture → texte (« bonjour le monde » écrit avec une police manuscrite, lignes lues par PP-OCRv5 latin) | « bon'our le monde » ; 3,6–3,9 s la première fois (chargement du worker et du modèle de 8 Mo depuis le cache), 14 ms ensuite ; recherche dans l'écriture : 3 pages indexées au repos |
 | OCR d'une image importée (3 lignes imprimées) | 21 s la première fois (détecteur + reconnaisseur, 13 Mo, machine chargée), texte trouvé par la recherche de la bibliothèque (« bibliothèque ») |
-| Graphiques | Insérer → Graphique… / `encre.insertGraph("sin(x)")` : graphe placé et rendu par le canevas ; Convertir → Graphique sur « y = x^2 - 1 » écrit avec la police de test : chaîne complète (lecture, analyse), mais le « x » de cette police est lu « \ » et l'analyseur refuse l'expression (message affiché) |
+| Graphiques | Insérer → Graphique… / `dowzeNote.insertGraph("sin(x)")` : graphe placé et rendu par le canevas ; Convertir → Graphique sur « y = x^2 - 1 » écrit avec la police de test : chaîne complète (lecture, analyse), mais le « x » de cette police est lu « \ » et l'analyseur refuse l'expression (message affiché) |
 | Learn (fournisseur de démonstration) | synthèse en 0,3 s, insérée dans la note en une étape d'annulation ; quiz de 5 questions, séance ; chat : premier texte en 0,16 s (flux SSE lu par `fetch`) ; porte du chat (offre sans `ai_chat`) puis achat « Étude Max » |
 | Calendrier | connexion Google par redirection OAuth (fournisseur factice) et retour sur l'app ; « À venir » : 4 événements ; jour suivant ; « Prendre des notes » crée et ouvre la note de l'événement |
 | Abonnement | 6e note du plan gratuit → incitation « Passer à notes · 3,00 € » → Stripe Checkout factice → retour sur `/billing/success` de l'app → offre « Notes » active ; portail et retour sur `/billing` |
@@ -96,7 +96,7 @@ nb-app avec `i18n-runtime` (catalogues Fluent servis dans `dist/i18n/`, écrits 
 
 ### Accessibilité, phase 7 (mesures du 14 novembre 2026)
 
-Cible WCAG 2.2 AA. Bancs `apps/encre-web/bench/a11y.mjs` (axe-core 4.10.3, règles `wcag2a`,
+Cible WCAG 2.2 AA. Bancs `apps/dowze-note-web/bench/a11y.mjs` (axe-core 4.10.3, règles `wcag2a`,
 `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`, `best-practice`, sur 30 écrans en thème clair et
 sombre, plus accueil et bibliothèque vide : bibliothèque, menus, fenêtres, 8 sections des réglages, sélecteur de notes,
 calendrier, raccourcis, éditeur, réglage d'outil, personnalisation, papier, modèles, recherche,
@@ -115,7 +115,7 @@ pages, Learn, étude, graphique, enregistrement et liste) et `a11y-zoom.mjs`.
 
 ### Mesures (Mac Intel i9-9880H, Radeon Pro 5500M, machine partagée et chargée)
 
-Banc : `encre.replay()` et crochets `window.encre` (voir le README de l'app), pilotés par CDP dans un
+Banc : `dowzeNote.replay()` et crochets `window.dowzeNote` (voir le README de l'app), pilotés par CDP dans un
 Chromium sans tête (profil jetable) ; le panneau de navigateur intégré de l'app Claude sert à la
 vérification des écrans mais limite ses images à ≈ 1 par seconde quand il est masqué et refuse
 l'inscription des service workers (« unknown error when fetching the script ») : les mesures de
@@ -147,12 +147,12 @@ capture, ni les grammaires de coloration (voir « Taille du wasm » dans le READ
 forme du texte (parley, skrifa, harfrust), symphonia (lecture audio), serde_json et Dioxus.
 `wasm-opt -Oz` tourne en CI.
 
-Bancs : `apps/encre-web/bench/` (scripts Node pour Chromium sans tête, voir le README de l'app).
+Bancs : `apps/dowze-note-web/bench/` (scripts Node pour Chromium sans tête, voir le README de l'app).
 Banc de la phase 2 : script CDP (commandes d'édition, rognage, onglets, vue partagée, concentration,
 présentation, modèles, autocollants, image → encre, texte riche, recherche, étude, exports, audio
-avec micro factice `--use-fake-device-for-media-stream`) ; captures `apps/encre-web/captures/p2-*.jpg`.
+avec micro factice `--use-fake-device-for-media-stream`) ; captures `apps/dowze-note-web/captures/p2-*.jpg`.
 
-## Web et PWA — ancien prototype Dioxus (`apps/encre`)
+## Web et PWA — ancien prototype Dioxus (`apps/dowze-note`)
 
 ```bash
 dx serve --platform web --features web --no-default-features          # développement
@@ -168,41 +168,41 @@ Le dossier `public/` contient `manifest.webmanifest`, `sw.mjs` (service worker h
 
 Sur un serveur HTTPS (ou `localhost`), le navigateur propose d'**installer** l'application. Ensuite, elle fonctionne
 sans réseau. Les notes sont conservées dans IndexedDB (stockage persistant demandé).
-GitHub Pages publie désormais la nouvelle coquille (`apps/encre-web`) ; le job `web` construit encore ce prototype comme artefact.
+GitHub Pages publie désormais la nouvelle coquille (`apps/dowze-note-web`) ; le job `web` construit encore ce prototype comme artefact.
 
 ## Android
 
 > L'ancienne voie `dx … --platform android` (prototype Dioxus) est remplacée par la coquille **100 %
-> Rust** `apps/encre-android` : Slint + canevas nb-render, pont TalkBack AccessKit, Android piloté par
+> Rust** `apps/dowze-note-android` : Slint + canevas nb-render, pont TalkBack AccessKit, Android piloté par
 > JNI, classes Java exigées par Android générées en bytecode DEX par du Rust (aucune source Java), sans
-> Gradle. Détails : `apps/encre-android/README.md` ; décision : `docs/adr/ADR-001-interface.md`
+> Gradle. Détails : `apps/dowze-note-android/README.md` ; décision : `docs/adr/ADR-001-interface.md`
 > (addendum Android).
 
 1. Prérequis : JDK 17, SDK (`platforms;android-35`, `build-tools;35.0.0`, `platform-tools`), NDK
    `27.2.12479018`, cibles `aarch64-linux-android` et `x86_64-linux-android`, pdfium
    (`engine/crates/nb-pdf/scripts/fetch-pdfium.sh android-arm64` et `android-x64`).
 2. ```bash
-   cd apps/encre-android
-   cargo test -p dexgen -p encre-android-core -p xtask   # tests hôte
+   cd apps/dowze-note-android
+   cargo test -p dexgen -p dowze-note-android-core -p xtask   # tests hôte
    cargo xtask apk --abi x86_64                          # débogage, émulateur
    cargo xtask apk --release                             # arm64-v8a + x86_64
    cargo xtask aab --release                             # Play Store
    cargo xtask install && cargo xtask run
    ```
-3. Signature de production : `ENCRE_ANDROID_KEYSTORE`, `ENCRE_ANDROID_KEY_ALIAS`,
-   `ENCRE_ANDROID_KEYSTORE_PASS` (sinon clé de débogage, avec avertissement).
+3. Signature de production : `DOWZE_NOTE_ANDROID_KEYSTORE`, `DOWZE_NOTE_ANDROID_KEY_ALIAS`,
+   `DOWZE_NOTE_ANDROID_KEYSTORE_PASS` (sinon clé de débogage, avec avertissement).
 
 ## iOS / iPadOS
 
-> L'ancienne voie `dx … --platform ios` (prototype Dioxus) est abandonnée : Encre pour iPad et iPhone
+> L'ancienne voie `dx … --platform ios` (prototype Dioxus) est abandonnée : Dowze Note pour iPad et iPhone
 > est désormais **UIKit piloté depuis Rust** (`objc2`), sans Swift ni Objective-C — voir
-> `docs/adr/ADR-001-interface.md` (décision finale) et `apps/encre-ios/README.md` (architecture,
+> `docs/adr/ADR-001-interface.md` (décision finale) et `apps/dowze-note-ios/README.md` (architecture,
 > détails, compte développeur, provisionnement, TestFlight).
 
 **Aujourd'hui, sans Xcode** (Command Line Tools seulement) — vérification à la compilation et tests :
 
 ```bash
-cd apps/encre-ios
+cd apps/dowze-note-ios
 ./scripts/check-ios.sh     # tests hôte + check + clippy -D warnings (aarch64-apple-ios, -sim, x86_64-apple-ios) + Info.plist
 ```
 
@@ -216,21 +216,21 @@ cd apps/encre-ios
    ```
 2. Simulateur (cible choisie selon le Mac, Intel ou Apple silicon) :
    ```bash
-   cd apps/encre-ios && ./scripts/build-ios.sh sim
+   cd apps/dowze-note-ios && ./scripts/build-ios.sh sim
    ```
 3. Appareil (équipe Apple Developer, profil de développement, mode développeur sur l'iPad) :
    ```bash
-   ENCRE_TEAM_ID=ABCDE12345 ./scripts/build-ios.sh device
+   DOWZE_NOTE_TEAM_ID=ABCDE12345 ./scripts/build-ios.sh device
    ```
 4. TestFlight / App Store (profil App Store, certificat « Apple Distribution », clé d'API App Store Connect) :
    ```bash
-   ENCRE_TEAM_ID=ABCDE12345 ASC_KEY_ID=… ASC_ISSUER_ID=… ENCRE_BUILD=42 ./scripts/build-ios.sh ipa
+   DOWZE_NOTE_TEAM_ID=ABCDE12345 ASC_KEY_ID=… ASC_ISSUER_ID=… DOWZE_NOTE_BUILD=42 ./scripts/build-ios.sh ipa
    ```
 5. Facultatif, projet Xcode (débogage, Instruments) : `brew install xcodegen`, puis
-   `ENCRE_TEAM_ID=ABCDE12345 ./scripts/gen-xcode.sh && open Encre.xcodeproj` (aucune source Swift /
+   `DOWZE_NOTE_TEAM_ID=ABCDE12345 ./scripts/gen-xcode.sh && open DowzeNote.xcodeproj` (aucune source Swift /
    Objective-C : une phase de script lance `cargo build` et pose l'exécutable dans le paquet).
 
-Le script assemble `Encre.app` sans projet Xcode : exécutable Rust, `Info.plist` (scènes, autorisations
+Le script assemble `DowzeNote.app` sans projet Xcode : exécutable Rust, `Info.plist` (scènes, autorisations
 micro / reconnaissance vocale / photos / caméra, audio en arrière-plan, scène de l'écran externe, types
 `.ntb` `.note` `.pdf`, images, cartes d'étude, archive de bibliothèque, UTI, ouverture sur place),
 catalogue d'assets compilé par `actool` (icône, couleurs), signature `codesign`, installation par
@@ -239,23 +239,23 @@ catalogue d'assets compilé par `actool` (icône, couleurs), signature `codesign
 La transcription locale (whisper.cpp, fonction `transcribe` par défaut) exige **cmake** et un
 compilateur C++ (`brew install cmake`). Sans SDK iOS, `check-ios.sh` la vérifie avec
 `GGML_BLAS=OFF GGML_NATIVE=OFF` ; `--no-default-features` la retire. L'Info.plist déclare aussi le
-schéma `encre://` (retour de la connexion du calendrier et de Stripe), l'accès au réseau local
-(serveur Encre auto-hébergé) et les notifications de rappel. Achats dans l'app : StoreKit d'origine
+schéma `dowze-note://` (retour de la connexion du calendrier et de Stripe), l'accès au réseau local
+(serveur Dowze Note auto-hébergé) et les notifications de rappel. Achats dans l'app : StoreKit d'origine
 (pas de Swift) ; activer « In-App Purchase » sur l'identifiant d'app, créer les produits
-`ch.encre.{notes,study,study_max}.{monthly,yearly}` dans App Store Connect et donner au serveur la clé
-In-App Purchase (`ENCRE_APPLE_IAP_KEY_ID`, `ENCRE_APPLE_IAP_ISSUER_ID`, `ENCRE_APPLE_IAP_PRIVATE_KEY`).
+`ch.dowzenote.{notes,study,study_max}.{monthly,yearly}` dans App Store Connect et donner au serveur la clé
+In-App Purchase (`DOWZE_NOTE_APPLE_IAP_KEY_ID`, `DOWZE_NOTE_APPLE_IAP_ISSUER_ID`, `DOWZE_NOTE_APPLE_IAP_PRIVATE_KEY`).
 Sign in with Apple : activer la capacité sur l'identifiant d'app (le droit
-`com.apple.developer.applesignin` est dans `resources/Encre.entitlements` et
-`resources/xcode/Encre.entitlements`). Le paquet contient `PrivacyInfo.xcprivacy` (manifeste de
+`com.apple.developer.applesignin` est dans `resources/DowzeNote.entitlements` et
+`resources/xcode/DowzeNote.entitlements`). Le paquet contient `PrivacyInfo.xcprivacy` (manifeste de
 confidentialité) ; `check-ios.sh` le valide et un test hôte le compare à
 `docs/conformite/app-store-confidentialite.md`.
 
 ## Tests
 
 ```bash
-cargo test -p encre-core -p encre-import
-cargo build -p encre-core -p encre-import --target wasm32-unknown-unknown
+cargo test -p dowze-note-core -p dowze-note-import
+cargo build -p dowze-note-core -p dowze-note-import --target wasm32-unknown-unknown
 ```
 
-Les tests d'import Notability sur de vrais fichiers ne s'exécutent que si `ENCRE_NOTABILITY_SAMPLES` désigne un
+Les tests d'import Notability sur de vrais fichiers ne s'exécutent que si `DOWZE_NOTE_NOTABILITY_SAMPLES` désigne un
 dossier qui contient des fichiers `.note` / `.ntb`. Ces fichiers ne sont pas fournis.

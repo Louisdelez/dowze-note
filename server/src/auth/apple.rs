@@ -2,7 +2,7 @@
 //!
 //! - **Natif** (`POST /v1/auth/apple/native`) : l'app iOS envoie le jeton d'identité
 //!   d'`ASAuthorizationAppleIDCredential` (audience = identifiant de l'app, déclaré dans
-//!   `ENCRE_OIDC_APPLE_BUNDLE_IDS`), le **nonce brut** dont elle a passé le SHA-256 hexadécimal
+//!   `DOWZE_NOTE_OIDC_APPLE_BUNDLE_IDS`), le **nonce brut** dont elle a passé le SHA-256 hexadécimal
 //!   à la requête, le code d'autorisation (échangé ici contre le jeton de rafraîchissement) et,
 //!   à la première autorisation seulement, le nom.
 //! - **Web** (`form_post`) : le nom arrive une fois dans le champ `user` (voir
@@ -103,7 +103,7 @@ pub struct NativeBody {
     pub authorization_code: Option<String>,
     /// Nonce **brut** ; la requête de l'app porte `sha256(nonce)` en hexadécimal.
     pub nonce: String,
-    /// Identifiant de l'app (défaut : premier de `ENCRE_OIDC_APPLE_BUNDLE_IDS`).
+    /// Identifiant de l'app (défaut : premier de `DOWZE_NOTE_OIDC_APPLE_BUNDLE_IDS`).
     pub client_id: Option<String>,
     /// `fullName.givenName` (première autorisation seulement).
     pub given_name: Option<String>,
@@ -118,7 +118,7 @@ async fn native(State(st): State<AppState>, JsonBody(b): JsonBody<NativeBody>) -
     let client = match &b.client_id {
         Some(c) if pr.cfg.native_client_ids.iter().any(|x| x == c) => c.clone(),
         Some(_) => return Err(ApiError::invalid("client_id non autorisé")),
-        None => pr.cfg.native_client_ids.first().cloned().ok_or_else(|| ApiError::invalid("ENCRE_OIDC_APPLE_BUNDLE_IDS non configuré"))?,
+        None => pr.cfg.native_client_ids.first().cloned().ok_or_else(|| ApiError::invalid("DOWZE_NOTE_OIDC_APPLE_BUNDLE_IDS non configuré"))?,
     };
     let unauthorized = |e: anyhow::Error| ApiError::new(StatusCode::UNAUTHORIZED, "invalid_credentials", e.to_string());
     let identity = pr.verify_native_id_token(&b.identity_token, &client, &b.nonce).await.map_err(unauthorized)?;
@@ -167,7 +167,7 @@ async fn notifications(State(st): State<AppState>, Json(b): Json<NotificationBod
         }
         kind @ ("consent-revoked" | "account-delete") => {
             // L'utilisateur a retiré l'accès (ou supprimé son compte Apple) : identité dissociée,
-            // sessions fermées ; compte Apple supprimé → suppression du compte Encre programmée.
+            // sessions fermées ; compte Apple supprimé → suppression du compte Dowze Note programmée.
             sqlx::query("delete from federated_identities where provider = 'apple' and subject = $1").bind(&sub).execute(&st.db).await?;
             super::revoke_sessions(&st, super::RevokeFilter::User(user), "apple_consent_revoked").await?;
             if kind == "account-delete" {

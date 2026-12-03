@@ -1,6 +1,6 @@
 [package]
 name = "nb-transcribe"
-description = "Encre : transcription des enregistrements (après coup et en direct), modèles whisper, persistance et indexation."
+description = "Dowze Note : transcription des enregistrements (après coup et en direct), modèles whisper, persistance et indexation."
 edition.workspace = true
 license.workspace = true
 version.workspace = true

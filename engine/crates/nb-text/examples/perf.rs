@@ -14,7 +14,7 @@ use nb_text::{FieldSnapshot, FontOptions, FontSystem, TextEditor, TextEngine};
 
 const WORDS: &[&str] = &[
     "le", "texte", "riche", "de", "la", "note", "s'affiche", "sur", "plusieurs", "lignes", "avec", "des", "styles", "variés",
-    "et", "une", "mise", "en", "page", "rapide", "pour", "chaque", "frappe", "au", "clavier", "Encre", "réécrit", "Notability",
+    "et", "une", "mise", "en", "page", "rapide", "pour", "chaque", "frappe", "au", "clavier", "Dowze Note", "réécrit", "Notability",
 ];
 
 fn paragraph(seed: &mut u64, words: usize) -> String {

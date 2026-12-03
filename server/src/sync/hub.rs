@@ -654,7 +654,7 @@ impl Actor {
                     for s in self.subs.values() {
                         let _ = s.sub.events.try_send(ConnEvent::Head(self.note_id));
                     }
-                    metrics::counter!("encre_ops_accepted_total").increment(n as u64);
+                    metrics::counter!("dowze_note_ops_accepted_total").increment(n as u64);
                 }
                 self.since_snapshot_ops += n as u64;
                 self.since_snapshot_bytes += bytes;
@@ -950,7 +950,7 @@ impl Actor {
                     let ct = decoded.as_ref().map(|o| o.client_time).unwrap_or_else(|_| self.app.clock.now_ms());
                     let nw = Self::neutral_bytes(id, w.seq, ct);
                     self.stage_op(staged, nw, 0, true, -1, ct, None);
-                    metrics::counter!("encre_ops_neutralized_total").increment(1);
+                    metrics::counter!("dowze_note_ops_neutralized_total").increment(1);
                     results.push(OpResult { op_id: id, status: Self::reject(code, None, None) });
                 }
             }

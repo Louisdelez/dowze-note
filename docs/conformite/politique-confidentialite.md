@@ -1,4 +1,4 @@
-# Politique de confidentialité d'Encre
+# Politique de confidentialité de Dowze Note
 
 > Brouillon du 14 novembre 2026, à faire relire par un juriste. `<À DÉCIDER>` marque les
 > informations à compléter.
@@ -7,7 +7,7 @@
 **Contact confidentialité** : `<À DÉCIDER : privacy@…>`. **Délégué à la protection des données** :
 `<À DÉCIDER>`.
 
-Encre est une application de prise de notes (écriture manuscrite, texte, PDF, enregistrements
+Dowze Note est une application de prise de notes (écriture manuscrite, texte, PDF, enregistrements
 audio) avec synchronisation, partage, calendrier et fonctions d'étude assistées par IA. Cette
 politique explique quelles données nous traitons, pourquoi, combien de temps, et comment exercer
 vos droits.
@@ -95,7 +95,7 @@ désactiver. **Pour les moins de 16 ans, l'IA est désactivée par défaut.**
 
 ## 5. Enfants et élèves
 
-Encre n'est pas destinée aux enfants de moins de 13 ans en dehors d'un cadre scolaire. Si une
+Dowze Note n'est pas destinée aux enfants de moins de 13 ans en dehors d'un cadre scolaire. Si une
 personne déclare avoir moins de 13 ans sur un compte personnel, le compte est refusé et effacé
 immédiatement. Dans un établissement, les comptes des élèves sont créés ou gérés par
 l'établissement, qui agit comme responsable du traitement et peut demander l'export ou

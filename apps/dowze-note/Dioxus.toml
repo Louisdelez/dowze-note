@@ -1,0 +1,33 @@
+[application]
+name = "dowze-note"
+asset_dir = "assets"
+public_dir = "public"
+
+[web.app]
+title = "Dowze Note"
+
+[web.wasm_opt]
+level = "z"
+
+[permissions]
+microphone = { description = "Dowze Note enregistre l'audio de vos cours et réunions pour le relier à vos notes." }
+photos = { description = "Dowze Note insère vos photos et images dans vos notes." }
+speech = { description = "Dowze Note transcrit vos enregistrements en texte." }
+
+[bundle]
+identifier = "ch.dowzenote.app"
+publisher = "Dowze Note"
+category = "Productivity"
+short_description = "Notes manuscrites, audio et PDF"
+long_description = "Dowze Note : prise de notes manuscrites avec stylet, enregistrement audio synchronisé, annotation de PDF, papiers, cartes de révision et exports."
+copyright = "© 2026 Dowze Note"
+icon = ["icons/icon-32.png", "icons/icon-128.png", "icons/icon-256.png", "icons/icon-512.png", "icons/icon-1024.png", "icons/icon.ico"]
+
+[bundle.macos]
+minimum_system_version = "11.0"
+
+[ios]
+deployment_target = "16.0"
+
+[android]
+min_sdk = 28

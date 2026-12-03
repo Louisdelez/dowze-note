@@ -1,0 +1,860 @@
+// Fenêtre de Dowze Note : barre de menus native, bibliothèque, éditeur, fenêtres modales, réglages.
+import { AboutSlint, Palette, ScrollView } from "std-widgets.slint";
+import { Tr, Theme, Icons } from "theme.slint";
+import { IconButton, TextButton, Dialog, Swatch, Separator, CheckBox, SectionTitle, Slider, LineEdit } from "widgets.slint";
+import { Sys, MissingItem } from "state.slint";
+import { Ai, AiJob, AiTool, AiMsg, AiThread, AiAttach, AiApp, Lib, Ui, Ed, Eng, Au, AuRec, AuSeg, TrRow, TrModel, TrLang, TrHit, SideRow, NoteCard, SnipPart, DeckItem, StudyCard, ToolItem, PresetItem, PageItem, TextBoxItem, CustomRow, TabItem, SwitchItem, PickItem } from "state.slint";
+import { SourcesSection, ModelList, LanguageButton } from "audio_extra.slint";
+import { LibraryScreen } from "library.slint";
+import { Cal, CalItem, CalGroup, CalExam, CalCourse, CalConn, SylClass, SylDate, CalendarModals, ReminderWindow } from "calendar.slint";
+import { EditorScreen } from "editor.slint";
+import { Bill, BillPlan, BillingModals, BillingSettings } from "billing.slint";
+import { Rg, RgKey, RgLang, RgPack, RgPath, RgLabel, RecognitionModals, RecognitionSettings } from "recognize.slint";
+
+export { Bill, BillPlan }
+export { Rg, RgKey, RgLang, RgPack, RgPath, RgLabel }
+export { Cal, CalItem, CalGroup, CalExam, CalCourse, CalConn, SylClass, SylDate, ReminderWindow }
+export { Tr, Theme, Icons, Ai, AiJob, AiTool, AiMsg, AiThread, AiAttach, AiApp, Lib, Ui, Ed, Eng, Au, AuRec, AuSeg, TrRow, TrModel, TrLang, TrHit, SideRow, NoteCard, SnipPart, DeckItem, StudyCard, ToolItem, PresetItem, PageItem, TextBoxItem, CustomRow, TabItem, SwitchItem, PickItem, Sys, MissingItem }
+
+// Fenêtre de présentation (écran externe) : la page en plein écran, sans barres ni menus ;
+// le laser et l'encre suivent la note recopiée (`47-presentation.md`).
+export component PresentWindow inherits Window {
+    title: Tr.t("web-present-encre-presentation");
+    preferred-width: 1280px;
+    preferred-height: 720px;
+    background: #1b1d21;
+    in property <image> page;
+    in property <string> caption;
+    callback exit();
+    out property <length> view-w: self.width;
+    out property <length> view-h: self.height;
+    FocusScope {
+        init => { self.focus(); }
+        key-pressed(e) => {
+            if (e.text == Key.Escape) { root.exit(); return accept; }
+            return reject;
+        }
+        Image { source: root.page; width: parent.width; height: parent.height; image-rendering: smooth; }
+    }
+    if root.caption != "": Rectangle {
+        x: 16px;
+        y: root.height - 40px;
+        width: ct.preferred-width + 20px;
+        height: 26px;
+        border-radius: 13px;
+        background: #0008;
+        ct := Text { text: root.caption; color: #fffc; font-size: 12px; }
+    }
+}
+
+component Choice inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    callback clicked();
+    height: 34px;
+    min-width: t.preferred-width + 24px;
+    border-radius: Theme.radius-s;
+    background: on ? Theme.accent-soft : ta.has-hover ? Theme.surface-2 : Theme.surface;
+    border-width: 1px;
+    border-color: on ? Theme.accent : Theme.border;
+    accessible-role: radio-button;
+    accessible-label: text;
+    accessible-checked: on;
+    accessible-action-default => { clicked(); }
+    t := Text { text: root.text; color: on ? Theme.accent : Theme.text; }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component CustomiseList inherits Rectangle {
+    property <length> row-h: 42px;
+    property <int> drag-index: -1;
+    property <length> drag-dy;
+    property <int> target: drag-index < 0 ? -1 : clamp(round((drag-index * row-h + drag-dy) / row-h), 0, Ed.custom-visible.length - 1);
+    height: Ed.custom-visible.length * row-h + (Ed.custom-hidden.length > 0 ? 30px + Ed.custom-hidden.length * row-h : 0px);
+    accessible-role: list;
+    accessible-label: Tr.t("desktop-app-outils-boite");
+    if drag-index >= 0: Rectangle { y: (target > drag-index ? target + 1 : target) * row-h - 1px; height: 2px; background: Theme.accent; }
+    for t[i] in Ed.custom-visible: Rectangle {
+        property <bool> dragged: drag-index == i;
+        y: i * row-h + (dragged ? drag-dy : 0px);
+        height: row-h - 4px;
+        border-radius: Theme.radius-s;
+        background: dragged ? Theme.surface : Theme.surface-2;
+        drop-shadow-blur: dragged ? 12px : 0px;
+        drop-shadow-color: Theme.shadow;
+        z: dragged ? 10 : 0;
+        accessible-role: list-item;
+        accessible-label: t.label;
+        HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            spacing: 10px;
+            Rectangle {
+                width: 24px;
+                accessible-role: button;
+                accessible-label: Tr.t1("desktop-app-deplacer", t.label);
+                accessible-action-increment => { if (i + 1 < Ed.custom-visible.length) { Ed.customise-move(i, i + 1); } }
+                accessible-action-decrement => { if (i > 0) { Ed.customise-move(i, i - 1); } }
+                Image { source: Icons.grip; width: 16px; colorize: Theme.text-dim; }
+                TouchArea {
+                    mouse-cursor: grab;
+                    pointer-event(e) => {
+                        if (e.kind == PointerEventKind.down) { drag-index = i; drag-dy = 0; }
+                        if (e.kind == PointerEventKind.up) { if (target >= 0 && target != i) { Ed.customise-move(i, target); } drag-index = -1; drag-dy = 0; }
+                        if (e.kind == PointerEventKind.cancel) { drag-index = -1; drag-dy = 0; }
+                    }
+                    moved => { drag-dy = self.mouse-y - self.pressed-y; }
+                }
+            }
+            Image { source: t.icon; width: 18px; colorize: Theme.text; }
+            Text { text: t.label; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+            if t.can-duplicate: IconButton { icon: Icons.copy; label: Tr.t1("desktop-app-dupliquer", t.label); size: 30px; y: 4px; clicked => { Ed.customise-duplicate(i); } }
+            IconButton { icon: Icons.eye-off; label: Tr.t1("desktop-app-masquer", t.label); size: 30px; y: 4px; enabled: Ed.custom-visible.length > 1; clicked => { Ed.customise-hide(i); } }
+        }
+    }
+    if Ed.custom-hidden.length > 0: SectionTitle { y: Ed.custom-visible.length * row-h + 4px; text: Tr.t("desktop-app-outils-masques"); }
+    for t[i] in Ed.custom-hidden: Rectangle {
+        y: Ed.custom-visible.length * row-h + 30px + i * row-h;
+        height: row-h - 4px;
+        border-radius: Theme.radius-s;
+        background: Theme.surface-2;
+        opacity: 0.8;
+        HorizontalLayout {
+            padding-left: 40px;
+            padding-right: 6px;
+            spacing: 10px;
+            Image { source: t.icon; width: 18px; colorize: Theme.text-dim; }
+            Text { text: t.label; color: Theme.text-dim; vertical-alignment: center; horizontal-stretch: 1; }
+            IconButton { icon: Icons.plus; label: Tr.t1("desktop-app-ajouter", t.label); size: 30px; y: 4px; clicked => { Ed.customise-unhide(i); } }
+        }
+    }
+}
+
+component SettingsRow inherits Rectangle {
+    in property <string> id;
+    in property <string> text;
+    in property <image> icon;
+    height: 34px;
+    border-radius: Theme.radius-s;
+    background: Ui.settings-section == id ? Theme.accent-soft : ta.has-hover ? Theme.surface-2 : transparent;
+    accessible-role: list-item;
+    accessible-label: text;
+    accessible-item-selected: Ui.settings-section == id;
+    accessible-action-default => { Ui.settings-section = id; Ui.action("settings:" + id); }
+    HorizontalLayout {
+        padding-left: 10px;
+        spacing: 8px;
+        Image { source: icon; width: 16px; colorize: Ui.settings-section == id ? Theme.accent : Theme.text-dim; }
+        Text { text: root.text; color: Theme.text; vertical-alignment: center; }
+    }
+    ta := TouchArea { clicked => { Ui.settings-section = id; Ui.action("settings:" + id); } }
+}
+
+component Modals inherits Rectangle {
+    if Ui.modal == "edit-folder": Dialog {
+        title: Tr.t("web-dialogs-modifier-dossier");
+        card-width: 420px;
+        dismissed => { Ui.close-modal(); }
+        LineEdit { text <=> Ui.d-title; accessible-label: Tr.t("desktop-app-titre-dossier"); init => { self.focus(); self.select-all(); } }
+        Text { text: Tr.t("ios-tools-couleur"); font-size: Theme.font-s; color: Theme.text-dim; }
+        Rectangle {
+            height: 5 * 26px;
+            for c[i] in Ed.palette: Swatch { x: mod(i, 14) * 26px; y: floor(i / 14) * 26px; size: 24px; swatch: c; selected: Ui.d-emoji == "" && Ui.d-color == c; label: Tr.t("ios-tools-couleur"); clicked => { Ui.d-color = c; Ui.d-emoji = ""; } }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Text { text: Tr.t("desktop-app-emoji"); vertical-alignment: center; color: Theme.text-dim; }
+            LineEdit { text <=> Ui.d-emoji; placeholder-text: Tr.t("desktop-app-facultatif-remplace-couleur"); accessible-label: Tr.t("desktop-app-emoji"); }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Ui.close-modal(); } }
+            TextButton { text: Tr.t("calendar-record"); primary: true; clicked => { if (Ui.d-title != "") { Ui.confirm("edit-folder"); } } }
+        }
+    }
+    if Ui.modal == "rename-note": Dialog {
+        title: Tr.t("ios-library-renommer-note");
+        dismissed => { Ui.close-modal(); }
+        LineEdit { text <=> Ui.d-title; accessible-label: Tr.t("web-editor-titre-note"); init => { self.focus(); self.select-all(); } accepted => { Ui.confirm("rename-note"); } }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Ui.close-modal(); } }
+            TextButton { text: Tr.t("ios-common-renommer"); primary: true; clicked => { Ui.confirm("rename-note"); } }
+        }
+    }
+    if Ui.modal == "delete-notes" || Ui.modal == "delete-folder" || Ui.modal == "purge" || Ui.modal == "empty-trash": Dialog {
+        title: Ui.d-title;
+        dismissed => { Ui.close-modal(); }
+        Text { text: Ui.d-text; wrap: word-wrap; color: Theme.text-dim; }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Ui.close-modal(); } }
+            TextButton { text: Tr.t("account-delete-confirm"); danger: true; clicked => { Ui.confirm(Ui.modal); } }
+        }
+    }
+    if Ui.modal == "move-notes": Dialog {
+        title: Ui.d-title;
+        card-width: 420px;
+        dismissed => { Ui.close-modal(); }
+        ScrollView {
+            height: min(320px, (Ui.d-folders.length + 1) * 36px);
+            VerticalLayout {
+                alignment: start;
+                Choice { text: Tr.t("library-unfiled"); on: Ui.d-target == ""; clicked => { Ui.d-target = ""; } }
+                for f in Ui.d-folders: HorizontalLayout {
+                    padding-left: f.depth * 16px;
+                    Choice { horizontal-stretch: 1; text: (f.emoji != "" ? f.emoji + "  " : "") + f.title; on: Ui.d-target == f.id; clicked => { Ui.d-target = f.id; } }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Ui.close-modal(); } }
+            TextButton { text: Tr.t("tool-hand"); primary: true; clicked => { Ui.confirm("move-notes"); } }
+        }
+    }
+    if Ui.modal == "paper": Dialog {
+        title: Tr.t("desktop-app-papier-format");
+        card-width: 460px;
+        dismissed => { Ui.close-modal(); }
+        HorizontalLayout {
+            spacing: 10px;
+            for p[i] in [Tr.t("web-pages-vierge"), Tr.t("web-pages-lignes"), Tr.t("ios-graph-quadrillage"), Tr.t("template-dot-grid")]: Rectangle {
+                width: 96px;
+                height: 120px;
+                border-radius: 8px;
+                background: #fdfcf8;
+                border-width: Ui.s-paper == i ? 3px : 1px;
+                border-color: Ui.s-paper == i ? Theme.accent : Theme.border;
+                accessible-role: radio-button;
+                accessible-label: Tr.t1("desktop-app-papier", p);
+                accessible-checked: Ui.s-paper == i;
+                accessible-action-default => { Ui.s-paper = i; }
+                for k in (i == 1 || i == 2) ? 7 : 0: Rectangle { x: 6px; y: 14px + k * 13px; width: parent.width - 12px; height: 1px; background: #c8daec; }
+                for k in i == 2 ? 7 : 0: Rectangle { x: 6px + k * 13px; y: 6px; width: 1px; height: parent.height - 30px; background: #c8daec; }
+                for k in i == 3 ? 30 : 0: Rectangle { x: 10px + mod(k, 6) * 14px; y: 12px + floor(k / 6) * 16px; width: 2px; height: 2px; background: #9ab; }
+                Text { y: parent.height - 20px; text: p; font-size: Theme.font-s; color: #333; }
+                TouchArea { clicked => { Ui.s-paper = i; } }
+            }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            for s[i] in ["Letter", "A4", "Legal", "A5"]: Choice { text: s; on: Ui.s-size == i; clicked => { Ui.s-size = i; } }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Ui.close-modal(); } }
+            TextButton { text: Tr.t("desktop-app-page-courante"); clicked => { Ui.confirm("paper-page"); } }
+            TextButton { text: Tr.t("ios-paper-toutes-pages"); primary: true; clicked => { Ui.confirm("paper-all"); } }
+        }
+    }
+    if Ui.modal == "layout-paged" || Ui.modal == "layout-pageless" || Ui.modal == "layout-whiteboard": Dialog {
+        title: Ui.modal == "layout-paged" ? Tr.t("web-dialogs-passer-disposition-paginee") : Ui.modal == "layout-pageless" ? Tr.t("web-dialogs-passer-disposition-sans-pages") : Tr.t("desktop-app-passer-tableau-blanc");
+        dismissed => { Ui.close-modal(); }
+        Text {
+            wrap: word-wrap;
+            color: Theme.text-dim;
+            text: Ui.modal == "layout-paged" ? Tr.t("desktop-app-contenu-suivra-marges-limites-pages") : Ui.modal == "layout-pageless" ? Tr.t("desktop-app-limites-page-disparaissent-contenu-peut") : Tr.t("desktop-app-note-devient-surface-infinie");
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Ui.close-modal(); } }
+            TextButton { text: Tr.t("desktop-learn-continuer"); primary: true; clicked => { Ui.confirm(Ui.modal); } }
+        }
+    }
+    if Ui.modal == "customise": Dialog {
+        title: Tr.t("web-dialogs-personnaliser-boite-outils");
+        card-width: 440px;
+        dismissed => { Ed.customise-done(false); }
+        Text { text: Tr.t("desktop-app-glissez-poignee-reordonner-dupliquez-stylo"); wrap: word-wrap; color: Theme.text-dim; font-size: Theme.font-s; }
+        ScrollView { height: min(440px, cl.height + 8px); cl := CustomiseList { width: 390px; } }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Ed.customise-done(false); } }
+            TextButton { text: Tr.t("common-ok"); primary: true; clicked => { Ed.customise-done(true); } }
+        }
+    }
+    if Ui.modal == "export": Dialog {
+        title: Tr.t1("desktop-app-exporter", Ui.d-title);
+        card-width: 640px;
+        dismissed => { Ui.close-modal(); }
+        Text { text: Tr.t("ios-settings-format"); font-size: Theme.font-s; color: Theme.text-dim; }
+        HorizontalLayout {
+            spacing: 8px;
+            Choice { text: Tr.t("desktop-app-pdf"); on: Ui.d-text == "pdf"; clicked => { Ui.d-text = "pdf"; } }
+            Choice { text: Tr.t("desktop-app-note-encre-notability-ntb"); on: Ui.d-text == "ntb"; clicked => { Ui.d-text = "ntb"; } }
+            Choice { text: Tr.t("desktop-app-images-png"); on: Ui.d-text == "png"; clicked => { Ui.d-text = "png"; } }
+            Choice { text: Tr.t("desktop-app-images-jpeg"); on: Ui.d-text == "jpeg"; clicked => { Ui.d-text = "jpeg"; } }
+        }
+        Text { text: Tr.t("desktop-app-texte-note-zones-corps-tableaux"); font-size: Theme.font-s; color: Theme.text-dim; }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Choice { text: Tr.t("desktop-app-markdown"); on: Ui.d-text == "md"; clicked => { Ui.d-text = "md"; } }
+            Choice { text: Tr.t("desktop-app-rtf"); on: Ui.d-text == "rtf"; clicked => { Ui.d-text = "rtf"; } }
+            Choice { text: Tr.t("ios-export-texte-brut"); on: Ui.d-text == "txt"; clicked => { Ui.d-text = "txt"; } }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Ui.close-modal(); } }
+            TextButton { text: Tr.t("desktop-library-exporter"); primary: true; clicked => { Ui.confirm("export"); } }
+        }
+    }
+    if Ui.modal == "switcher": Dialog {
+        title: Tr.t("ios-switcher-changer-note");
+        card-width: 520px;
+        dismissed => { Ui.close-modal(); }
+        sw-in := LineEdit {
+            placeholder-text: Tr.t("desktop-app-rechercher-note");
+            text: Ui.switcher-query;
+            init => { self.focus(); }
+            edited(t) => { Ui.switcher-filter(t); }
+            accepted(t) => { if (Ui.switcher-items.length > 0) { Ui.switcher-pick(Ui.switcher-items[0].id, Ui.switcher-right); } }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            Choice { text: Tr.t("desktop-app-ouvrir-ici"); on: !Ui.switcher-right; clicked => { Ui.switcher-right = false; } }
+            Choice { text: Tr.t("web-extras-ouvrir-droite"); on: Ui.switcher-right; clicked => { Ui.switcher-right = true; } }
+        }
+        ScrollView {
+            height: min(360px, Ui.switcher-items.length * 46px + 4px);
+            VerticalLayout {
+                for it in Ui.switcher-items: Rectangle {
+                    height: 46px;
+                    border-radius: Theme.radius-s;
+                    background: swt.has-hover ? Theme.surface-2 : transparent;
+                    accessible-role: button;
+                    accessible-label: it.title + ", " + it.subtitle;
+                    accessible-action-default => { Ui.switcher-pick(it.id, Ui.switcher-right); }
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        spacing: 10px;
+                        Image { source: Icons.note; width: 18px; colorize: it.open ? Theme.accent : Theme.text-dim; }
+                        VerticalLayout {
+                            alignment: center;
+                            Text { text: it.title; color: Theme.text; font-weight: 600; overflow: elide; min-height: 22px; vertical-alignment: center; }
+                            Text { text: it.subtitle + (it.open ? Tr.t("desktop-app-ouverte") : ""); color: Theme.text-dim; font-size: Theme.font-s; overflow: elide; }
+                        }
+                    }
+                    swt := TouchArea { clicked => { Ui.switcher-pick(it.id, Ui.switcher-right); } }
+                }
+            }
+        }
+    }
+    if Ui.modal == "templates": Dialog {
+        title: Ui.template-target == "new-note" ? Tr.t("ios-shortcut-nouvelle-note-depuis-modele") : Tr.t("desktop-app-ajouter-page-depuis-modele");
+        card-width: 640px;
+        dismissed => { Ui.close-modal(); }
+        HorizontalLayout {
+            spacing: 6px;
+            Choice { text: Tr.t("web-extras-portrait"); on: !Ui.template-landscape; clicked => { Ui.template-landscape = false; Ui.action("templates-refresh"); } }
+            Choice { text: Tr.t("web-extras-paysage"); on: Ui.template-landscape; clicked => { Ui.template-landscape = true; Ui.action("templates-refresh"); } }
+            Rectangle { horizontal-stretch: 1; }
+            Text { text: Tr.t("desktop-app-format-celui-reglages"); color: Theme.text-dim; font-size: Theme.font-s; vertical-alignment: center; }
+        }
+        Flickable {
+            height: min(440px, ceil(Ui.templates.length / 4) * 178px);
+            content-height: ceil(Ui.templates.length / 4) * 178px;
+            content-width: 4 * 148px;
+            Rectangle {
+                width: 4 * 148px;
+                height: ceil(Ui.templates.length / 4) * 178px;
+                for t[i] in Ui.templates: Rectangle {
+                    x: mod(i, 4) * 148px;
+                    y: floor(i / 4) * 178px;
+                    width: 140px;
+                    height: 170px;
+                    border-radius: 10px;
+                    background: tta.has-hover ? Theme.surface-2 : transparent;
+                    accessible-role: button;
+                    accessible-label: Tr.t2("desktop-app-modele", t.name, t.category);
+                    accessible-action-default => { Ui.template-pick(t.id); }
+                    Rectangle {
+                        x: 10px;
+                        y: 6px;
+                        width: 120px;
+                        height: 124px;
+                        border-radius: 6px;
+                        background: white;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        clip: true;
+                        if t.has-thumb: Image { source: t.thumb; width: parent.width; height: parent.height; image-fit: contain; }
+                    }
+                    Text { x: 6px; y: 134px; width: parent.width - 12px; text: t.name; color: Theme.text; font-weight: 600; horizontal-alignment: center; overflow: elide; }
+                    Text { x: 6px; y: 152px; width: parent.width - 12px; text: t.category; color: Theme.text-dim; font-size: Theme.font-s; horizontal-alignment: center; overflow: elide; }
+                    tta := TouchArea { clicked => { Ui.template-pick(t.id); } }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Ui.close-modal(); } }
+        }
+    }
+    // Consentement d'une app d'IA (écran 53) : thème clair, liste fixe des droits.
+    if Ai.modal == "mcp": Dialog {
+        title: Ai.mcp-state == 2 ? Tr.t("desktop-app-connexion-reussie") : Ai.mcp-state == 3 ? Tr.t("desktop-app-demande-refusee") : Tr.t1("desktop-app-connecter-encre", Ai.mcp-client);
+        card-width: 440px;
+        dismissed => { Ai.mcp-close(); }
+        if Ai.mcp-state <= 1 || Ai.mcp-state == 4: VerticalLayout {
+            spacing: 12px;
+            Rectangle {
+                height: warn.preferred-height + 20px;
+                border-radius: Theme.radius-s;
+                background: #b8862a1f;
+                border-width: 1px;
+                border-color: #b8862a66;
+                warn := Text { x: 10px; width: parent.width - 20px; text: Tr.t("desktop-app-application-non-verifiee-n-autorisez"); wrap: word-wrap; color: Theme.text; font-size: Theme.font-s; }
+            }
+            Rectangle {
+                height: grants.preferred-height;
+                border-radius: Theme.radius-s;
+                background: Theme.surface-2;
+                grants := VerticalLayout {
+                    padding: 12px;
+                    spacing: 6px;
+                    SectionTitle { text: Tr.t1("desktop-app-pourra", Ai.mcp-client); }
+                    for g in Ai.mcp-grants: HorizontalLayout {
+                        spacing: 8px;
+                        Image { source: Icons.check; width: 14px; colorize: Theme.accent; }
+                        Text { text: g; color: Theme.text; wrap: word-wrap; horizontal-stretch: 1; }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Image { source: Icons.close; width: 14px; colorize: Theme.text-dim; }
+                        Text { text: Ai.mcp-allow-write ? Tr.t("desktop-app-creer-notes-accorde") : Tr.t("desktop-app-ne-pourra-rien-creer-modifier"); color: Theme.text-dim; wrap: word-wrap; horizontal-stretch: 1; }
+                    }
+                }
+            }
+            if Ai.mcp-write: CheckBox { text: Tr.t("desktop-app-autoriser-aussi-creation-notes"); checked <=> Ai.mcp-allow-write; }
+            if Ai.mcp-error != "": Text { text: Ai.mcp-error; color: Theme.danger; wrap: word-wrap; }
+            TextButton { text: Ai.mcp-state == 1 ? Tr.t("desktop-learn-envoi") : Tr.t1("desktop-app-autoriser", Ai.mcp-client); primary: true; clicked => { if (Ai.mcp-state != 1) { Ai.mcp-answer(true); } } }
+            HorizontalLayout { alignment: center; TextButton { text: Tr.t("desktop-app-annuler-revenir-arriere"); clicked => { Ai.mcp-answer(false); } } }
+        }
+        if Ai.mcp-state == 2 || Ai.mcp-state == 3: VerticalLayout {
+            spacing: 12px;
+            Text { text: Tr.t1("desktop-app-retournez-continuer", Ai.mcp-client); color: Theme.text-dim; wrap: word-wrap; }
+            HorizontalLayout { alignment: end; TextButton { text: Tr.t("common-close"); primary: true; clicked => { Ai.mcp-close(); } } }
+        }
+    }
+    // Import d'une vidéo YouTube (transcription horodatée, par le serveur).
+    if Ai.modal == "report": Dialog {
+        title: Tr.t("report-button");
+        card-width: 440px;
+        dismissed => { Ai.modal = ""; }
+        Text { text: Tr.t("desktop-app-signalement-aide-ameliorer-reponses-ia"); wrap: word-wrap; color: Theme.text-dim; }
+        SectionTitle { text: Tr.t("desktop-app-motif"); }
+        for r[i] in Ai.report-reasons: Choice {
+            text: r;
+            on: Ai.report-reason == i;
+            clicked => { Ai.report-reason = i; }
+        }
+        LineEdit { placeholder-text: Tr.t("desktop-app-commentaire-facultatif"); text <=> Ai.report-comment; }
+        if Ai.report-state == 4: Text { text: Ai.report-error; color: Theme.danger; wrap: word-wrap; }
+        if Ai.report-state == 2 || Ai.report-state == 3: Text { text: Ai.report-state == 2 ? Tr.t("ai-report-sent") : Tr.t("ai-report-already"); color: Theme.accent; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+            TextButton { text: Ai.report-state >= 2 && Ai.report-state != 4 ? Tr.t("common-close") : Tr.t("common-cancel"); clicked => { Ai.modal = ""; } }
+            if Ai.report-state < 2 || Ai.report-state == 4: TextButton {
+                text: Ai.report-state == 1 ? Tr.t("desktop-learn-envoi") : Tr.t("report-send");
+                primary: true;
+                enabled: Ai.report-reason >= 0 && Ai.report-state != 1;
+                clicked => { Ai.report-send(); }
+            }
+        }
+    }
+    if Ai.modal == "youtube": Dialog {
+        title: Tr.t("desktop-app-importer-video-youtube");
+        card-width: 440px;
+        dismissed => { Ai.modal = ""; }
+        Text { text: Tr.t("desktop-app-encre-cree-note-avec-transcription"); wrap: word-wrap; color: Theme.text-dim; }
+        LineEdit { placeholder-text: Tr.t("desktop-app-https-www-youtube-com-watch"); text <=> Ai.yt-url; accepted => { Ai.yt-import(Ai.yt-url); } }
+        if Ai.yt-state != 0: Text { text: Ai.yt-label; color: Ai.yt-state == 3 ? Theme.danger : Ai.yt-state == 2 ? Theme.accent : Theme.text-dim; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+            TextButton { text: Tr.t("common-close"); clicked => { Ai.modal = ""; } }
+            if Ai.yt-state != 1: TextButton { text: Tr.t("desktop-app-importer"); primary: true; clicked => { Ai.yt-import(Ai.yt-url); } }
+        }
+    }
+    if Ui.modal == "error": Dialog {
+        title: Ui.d-title;
+        dismissed => { Ui.close-modal(); }
+        Text { text: Ui.d-text; wrap: word-wrap; color: Theme.text-dim; }
+        HorizontalLayout { alignment: end; TextButton { text: Tr.t("common-ok"); primary: true; clicked => { Ui.close-modal(); } } }
+    }
+    if Ui.modal == "settings": Dialog {
+        title: Tr.t("settings-title");
+        card-width: 720px;
+        dismissed => { Ui.close-modal(); }
+        HorizontalLayout {
+            spacing: 16px;
+            height: 420px;
+            VerticalLayout {
+                width: 200px;
+                alignment: start;
+                spacing: 2px;
+                SettingsRow { id: "appearance"; text: Tr.t("ios-settings-apparence"); icon: Icons.sun; }
+                SettingsRow { id: "editor"; text: Tr.t("web-settings-editeur-notes"); icon: Icons.pen; }
+                SettingsRow { id: "library"; text: Tr.t("ios-common-bibliotheque"); icon: Icons.files; }
+                SettingsRow { id: "audio"; text: Tr.t("desktop-app-audio-transcription"); icon: Icons.mic; }
+                SettingsRow { id: "recognition"; text: Tr.t("desktop-recognize-ecriture-reconnaissance"); icon: Icons.ink-text; }
+                SettingsRow { id: "deleted"; text: Tr.t("library-trash"); icon: Icons.trash; }
+                SettingsRow { id: "sync"; text: Tr.t("ios-settings-synchronisation"); icon: Icons.cloud; }
+                SettingsRow { id: "subscription"; text: Tr.t("ios-billing-abonnement"); icon: Icons.star; }
+                SettingsRow { id: "ai"; text: Tr.t("desktop-app-ia-apps-ia"); icon: Icons.sparkles; }
+                SettingsRow { id: "system"; text: Tr.t("ios-settings-systeme"); icon: Icons.monitor; }
+                SettingsRow { id: "about"; text: Tr.t("ios-settings-propos"); icon: Icons.info; }
+            }
+            Separator { vertical: true; }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: start;
+                spacing: 12px;
+                if Ui.settings-section == "appearance": VerticalLayout {
+                    spacing: 10px;
+                    Text { text: Tr.t("ios-settings-theme"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        Choice { text: Tr.t("ios-settings-clair"); on: !Ui.dark; clicked => { Ui.set-theme(false); } }
+                        Choice { text: Tr.t("ios-settings-sombre"); on: Ui.dark; clicked => { Ui.set-theme(true); } }
+                    }
+                    CheckBox { text: Tr.t("desktop-app-afficher-bibliotheque-cote-editeur"); checked <=> Ui.show-library-in-editor; toggled => { Ui.settings-changed(); } }
+                    Text { text: Tr.t("desktop-settings-language"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        // Noms des langues dans leur propre langue (jamais traduits).
+                        Choice { text: Tr.t("desktop-app-francais"); on: Ui.locale == "fr"; clicked => { Ui.set-locale("fr"); } }
+                        Choice { text: Tr.t("desktop-app-english"); on: Ui.locale == "en"; clicked => { Ui.set-locale("en"); } }
+                    }
+                    Text { text: Tr.t("desktop-settings-language-hint"); color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; }
+                }
+                if Ui.settings-section == "editor": VerticalLayout {
+                    spacing: 10px;
+                    Text { text: Tr.t("web-settings-ecriture-dessin"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+                    CheckBox { text: Tr.t("desktop-app-reconnaissance-formes-tracer-puis-maintenir"); checked <=> Ui.s-shape-detection; toggled => { Ui.settings-changed(); } }
+                    CheckBox { text: Tr.t("ios-settings-prediction-trait"); checked <=> Ui.s-prediction; toggled => { Ui.settings-changed(); } }
+                    CheckBox { text: Tr.t("desktop-app-ecrire-avec-souris-trackpad-sinon"); checked <=> Ui.s-draw-with-mouse; toggled => { Ui.settings-changed(); } }
+                    Text { text: Tr.t("web-settings-stabilisation-defaut"); color: Theme.text-dim; }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        for s[i] in [Tr.t("web-settings-aucune"), Tr.t("web-settings-faible"), Tr.t("web-settings-moyenne"), Tr.t("web-settings-forte")]: Choice { text: s; on: Ui.s-stabilization == i; clicked => { Ui.s-stabilization = i; Ui.settings-changed(); } }
+                    }
+                    Text { text: Tr.t("ios-settings-nouvelles-notes"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        for s[i] in [Tr.t("web-pages-vierge"), Tr.t("web-pages-lignes"), Tr.t("ios-graph-quadrillage"), Tr.t("template-dot-grid")]: Choice { text: s; on: Ui.s-paper == i; clicked => { Ui.s-paper = i; Ui.settings-changed(); } }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        for s[i] in ["Letter", "A4", "Legal", "A5"]: Choice { text: s; on: Ui.s-size == i; clicked => { Ui.s-size = i; Ui.settings-changed(); } }
+                    }
+                    CheckBox { text: Tr.t("desktop-app-titre-defaut-date"); checked <=> Ui.s-dated-titles; toggled => { Ui.settings-changed(); } }
+                }
+                if Ui.settings-section == "library": VerticalLayout {
+                    spacing: 10px;
+                    Text { text: Tr.t("web-settings-affichage-notes"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        Choice { text: Tr.t("ios-library-grille"); on: Lib.grid; clicked => { Lib.set-grid(true); } }
+                        Choice { text: Tr.t("ios-library-liste"); on: !Lib.grid; clicked => { Lib.set-grid(false); } }
+                    }
+                    Text { text: Tr.t("desktop-app-tri"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        for s[i] in [Tr.t("web-dialogs-nom"), Tr.t("desktop-app-modification"), Tr.t("desktop-app-creation")]: Choice { text: s; on: Lib.sort-key == i; clicked => { Lib.set-sort(i, Lib.sort-asc); } }
+                    }
+                    Text { text: Tr.t("desktop-app-archive"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+                    Text { text: Tr.t("desktop-app-toute-bibliotheque-fichier-zip-notes"); wrap: word-wrap; color: Theme.text-dim; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        TextButton { text: Tr.t("ios-settings-exporter-bibliotheque"); clicked => { Eng.library-export(); } }
+                        TextButton { text: Tr.t("web-settings-restaurer-archive"); clicked => { Eng.library-restore(); } }
+                    }
+                }
+                if Ui.settings-section == "audio": ScrollView {
+                  height: 440px;
+                  VerticalLayout {
+                    padding-right: 12px;
+                    spacing: 10px;
+                    Text { text: Tr.t("desktop-app-audio-transcription"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+                    if !Au.available: Text { text: Tr.t("desktop-app-audio-indisponible-cet-ordinateur"); color: Theme.text-dim; }
+                    if Au.available: SourcesSection { }
+                    if Ui.feat-transcribe: VerticalLayout {
+                        spacing: 8px;
+                        SectionTitle { text: Tr.t("desktop-app-transcription"); }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            Text { text: Tr.t("ios-common-langue"); color: Theme.text; vertical-alignment: center; min-height: 20px; }
+                            LanguageButton { }
+                        }
+                        CheckBox { text: Tr.t("desktop-app-sous-titres-direct-pendant-enregistrement"); checked: Au.live-captions; toggled => { Au.set-live-captions(self.checked); } }
+                        Text { text: Tr.t("desktop-app-modeles-telecharges-premier-usage-cache"); color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; }
+                        ModelList { }
+                    }
+                  }
+                }
+                if Ui.settings-section == "sync": VerticalLayout {
+                    spacing: 10px;
+                    Text { text: Tr.t("ios-settings-synchronisation"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        Image { width: 18px; source: Eng.sync-status == 2 ? Icons.cloud : Icons.cloud-off; colorize: Eng.sync-status == 2 ? Theme.accent : Theme.text-dim; }
+                        Text { text: Eng.sync-label; color: Theme.text; font-weight: 600; min-height: 20px; vertical-alignment: center; }
+                    }
+                    Text { text: Tr.t("desktop-app-desactivee-defaut-notes-restent-cet"); wrap: word-wrap; color: Theme.text-dim; }
+                    Text { text: Tr.t("desktop-app-adresse-serveur"); color: Theme.text-dim; font-size: Theme.font-s; }
+                    LineEdit { placeholder-text: Tr.t("desktop-app-wss-serveur-exemple-v1-sync"); text <=> Eng.sync-url; }
+                    Text { text: Tr.t("web-settings-jeton-acces"); color: Theme.text-dim; font-size: Theme.font-s; }
+                    LineEdit { placeholder-text: Tr.t("desktop-app-jeton"); input-type: password; text <=> Eng.sync-token; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        TextButton { text: Tr.t("web-find-appliquer"); primary: true; clicked => { Eng.sync-apply(Eng.sync-url, Eng.sync-token); } }
+                        TextButton { text: Tr.t("web-settings-desactiver"); clicked => { Eng.sync-url = ""; Eng.sync-apply("", ""); } }
+                    }
+                    Text { text: Tr.t1("desktop-app-modification-s-attente-envoi", Eng.sync-pending); color: Theme.text-dim; }
+                    if Eng.sync-peers.length > 0: Text { text: Tr.t("desktop-app-presents-note"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+                    for p in Eng.sync-peers: Text { text: "• " + p; color: Theme.text; }
+                    if Eng.sync-error != "": Text { text: Eng.sync-error; wrap: word-wrap; color: Theme.danger; font-size: Theme.font-s; }
+                }
+                if Ui.settings-section == "subscription": bsv := ScrollView {
+                  height: 440px;
+                  min-width: 200px;
+                  BillingSettings { width: bsv.visible-width; padding-right: 12px; }
+                }
+                if Ui.settings-section == "system": VerticalLayout {
+                    spacing: 10px;
+                    Text { text: Tr.t("desktop-app-demarrage"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+                    CheckBox { text: Tr.t("desktop-app-ouvrir-encre-ouverture-session"); checked: Sys.autostart; enabled: Sys.tray; toggled => { Sys.set-autostart(self.checked); } }
+                    if Sys.autostart-note != "": Text { text: Sys.autostart-note; wrap: word-wrap; color: Theme.text-dim; font-size: Theme.font-s; }
+                    if Sys.needs-approval: TextButton { text: Tr.t("desktop-audio-extra-ouvrir-reglages-systeme"); clicked => { Sys.open-login-settings(); } }
+                    CheckBox { text: Tr.t("desktop-app-icone-barre-menus-reunions-enregistrement"); checked: Sys.tray; toggled => { Sys.set-tray(self.checked); } }
+                    if !Sys.tray: Text { text: Tr.t("desktop-app-sans-icone-encre-ne-s"); wrap: word-wrap; color: Theme.text-dim; font-size: Theme.font-s; }
+                    CheckBox { text: Tr.t("desktop-app-garder-ordinateur-eveille-pendant-enregistrement"); checked: Sys.keep-awake; toggled => { Sys.set-keep-awake(self.checked); } }
+                    Text { text: Tr.t("desktop-app-mises-jour"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        Text { text: Tr.t("desktop-app-canal"); color: Theme.text-dim; vertical-alignment: center; }
+                        Choice { text: Tr.t("desktop-app-stable"); on: Sys.channel == 0; clicked => { Sys.set-channel(0); } }
+                        Choice { text: Tr.t("desktop-app-beta"); on: Sys.channel == 1; clicked => { Sys.set-channel(1); } }
+                    }
+                    Text { text: Sys.update-label; wrap: word-wrap; color: Theme.text; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        TextButton { text: Tr.t("desktop-app-rechercher-mises-jour"); enabled: Sys.can-check && Sys.services; clicked => { Sys.check-updates(); } }
+                        if Sys.update-ready: TextButton { text: Tr.t("desktop-app-redemarrer-mettre-jour"); primary: true; clicked => { Sys.restart-update(); } }
+                    }
+                    if !Sys.services: Text { text: Tr.t("desktop-app-services-systeme-inactifs-session-captures"); wrap: word-wrap; color: Theme.text-dim; font-size: Theme.font-s; }
+                }
+                if Ui.settings-section == "recognition": rsv := ScrollView {
+                    height: 440px;
+                    RecognitionSettings { width: rsv.visible-width; padding-right: 12px; }
+                }
+                if Ui.settings-section == "ai": VerticalLayout {
+                    spacing: 10px;
+                    Text { text: Tr.t("desktop-app-ia"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+                    Text { text: Ai.enabled ? Tr.t1("desktop-app-serveur", Ai.server) : Tr.t("desktop-app-fonctions-ia-passent-serveur-encre"); wrap: word-wrap; color: Theme.text-dim; }
+                    if Ai.badge != "": Text { text: Tr.t1("desktop-app-usage-mois-ci", Ai.badge); color: Ai.exhausted ? Theme.danger : Theme.text; }
+                    Text { text: Tr.t("desktop-app-apps-ia"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+                    Text { text: Tr.t("desktop-app-apps-ia-peuvent-chercher-lire"); wrap: word-wrap; color: Theme.text-dim; font-size: Theme.font-s; }
+                    for a in Ai.apps: HorizontalLayout {
+                        spacing: 8px;
+                        Image { source: Icons.plug; width: 18px; colorize: Theme.accent; }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            Text { text: a.name; color: Theme.text; font-weight: 600; min-height: 20px; }
+                            Text { text: a.scopes; color: Theme.text-dim; font-size: Theme.font-s; }
+                        }
+                        TextButton { text: Tr.t("desktop-app-revoquer"); danger: true; clicked => { Ai.app-revoke(a.id); } }
+                    }
+                    if Ai.apps.length == 0 && Ai.enabled: Text { text: Tr.t("desktop-app-aucune-app-connectee"); color: Theme.text-dim; font-size: Theme.font-s; }
+                    Text { text: Tr.t("desktop-app-autoriser-app-lien-encre-mcp"); color: Theme.text-dim; font-size: Theme.font-s; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        LineEdit { placeholder-text: Tr.t("desktop-app-encre-mcp-consent-request-id"); text <=> Ai.mcp-link; accepted => { Ai.mcp-open(Ai.mcp-link); } }
+                        TextButton { text: Tr.t("ios-library-ouvrir"); clicked => { Ai.mcp-open(Ai.mcp-link); } }
+                    }
+                }
+                if Ui.settings-section == "deleted": VerticalLayout {
+                    spacing: 10px;
+                    Text { text: Tr.t("library-trash"); font-weight: 700; color: Theme.text; min-height: 22px; vertical-alignment: center; }
+                    Text { text: Tr.t1("desktop-app-note-s-recuperables-pendant-30", Lib.trash-count); wrap: word-wrap; color: Theme.text-dim; }
+                    HorizontalLayout {
+                        alignment: start;
+                        TextButton { text: Tr.t("desktop-app-afficher-notes-supprimees"); clicked => { Ui.close-modal(); Lib.select-row("trash"); } }
+                    }
+                }
+                if Ui.settings-section == "about": VerticalLayout {
+                    spacing: 10px;
+                    Text { text: "Dowze Note " + Ui.version; font-size: Theme.font-l; font-weight: 700; color: Theme.text; }
+                    Text { text: Tr.t("desktop-app-prise-notes-manuscrites-icones-lucide"); wrap: word-wrap; color: Theme.text-dim; }
+                    // Exigé par la licence Slint « Royalty-free » (§2.a).
+                    AboutSlint { }
+                }
+            }
+        }
+        HorizontalLayout { alignment: end; TextButton { text: Tr.t("common-close"); primary: true; clicked => { Ui.close-modal(); } } }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: Tr.t("web-library-encre");
+    preferred-width: 1280px;
+    preferred-height: 820px;
+    min-width: 760px;
+    min-height: 520px;
+    background: Theme.bg;
+    default-font-size: 14px;
+    icon: @image-url("../assets/icons/notebook-pen.svg");
+    out property <length> pane-a-w: editor.pane-a-w;
+    out property <length> pane-a-h: editor.pane-a-h;
+    out property <length> pane-b-w: editor.pane-b-w;
+    out property <length> pane-b-h: editor.pane-b-h;
+    callback menu(string);
+    callback key(string, bool, bool, bool) -> bool;
+    in-out property <int> focus-request;
+    public function sync-palette() {
+        Theme.dark = Ui.dark;
+        Palette.color-scheme = Ui.dark ? ColorScheme.dark : ColorScheme.light;
+    }
+    init => { self.sync-palette(); }
+
+    MenuBar {
+        Menu {
+            title: Tr.t("desktop-app-fichier");
+            MenuItem { title: Tr.t("desktop-library-nouvelle-note-avec-enregistrement"); shortcut: @keys(Control + N); activated => { root.menu("record-note"); } }
+            MenuItem { title: Tr.t("ios-library-nouvelle-note"); activated => { root.menu("new-note"); } }
+            MenuItem { title: Tr.t("ios-shortcut-nouvelle-fenetre"); shortcut: @keys(Control + Shift + N); activated => { root.menu("new-window"); } }
+            MenuSeparator { }
+            MenuItem { title: Tr.t("ios-library-importer"); shortcut: @keys(Control + O); activated => { root.menu("import"); } }
+            MenuItem { title: Tr.t("desktop-library-exporter"); shortcut: @keys(Control + E); activated => { root.menu("export"); } }
+            MenuItem { title: Tr.t("desktop-app-imprimer"); shortcut: @keys(Control + P); activated => { root.menu("print"); } }
+            MenuItem { title: Tr.t("desktop-app-exporter-pages-images"); activated => { root.menu("export-images"); } }
+            MenuItem { title: Tr.t("desktop-app-importer-video-youtube-2"); enabled: Ai.enabled && Ai.can-youtube; activated => { Ai.modal = "youtube"; } }
+            MenuItem { title: Tr.t("desktop-app-convertir-document-office-serveur"); enabled: Ai.can-convert; activated => { Ai.convert-office(); } }
+            MenuSeparator { }
+            MenuItem { title: Tr.t("ios-settings-exporter-bibliotheque"); activated => { Eng.library-export(); } }
+            MenuItem { title: Tr.t("web-settings-restaurer-archive"); activated => { Eng.library-restore(); } }
+            MenuSeparator { }
+            MenuItem { title: Tr.t("desktop-app-reglages"); shortcut: @keys(Control + ","); activated => { root.menu("settings"); } }
+            MenuItem { title: Tr.t("desktop-app-fermer-fenetre"); shortcut: @keys(Control + W); activated => { root.menu("close-window"); } }
+        }
+        Menu {
+            title: Tr.t("desktop-app-edition");
+            MenuItem { title: Tr.t("common-cancel"); shortcut: @keys(Control + Z); activated => { root.menu("undo"); } }
+            MenuItem { title: Tr.t("ios-editor-retablir"); shortcut: @keys(Control + Shift + Z); activated => { root.menu("redo"); } }
+            MenuSeparator { }
+            MenuItem { title: Tr.t("ios-menu-couper"); shortcut: @keys(Control + X); activated => { root.menu("cut"); } }
+            MenuItem { title: Tr.t("ios-menu-copier"); shortcut: @keys(Control + C); activated => { root.menu("copy"); } }
+            MenuItem { title: Tr.t("ios-menu-coller"); shortcut: @keys(Control + V); activated => { root.menu("paste"); } }
+            MenuItem { title: Tr.t("ios-shortcut-tout-selectionner"); shortcut: @keys(Control + A); activated => { root.menu("select-all"); } }
+            MenuSeparator { }
+            MenuItem { title: Tr.t("ios-features-rechercher"); shortcut: @keys(Control + F); activated => { root.menu("find"); } }
+        }
+        Menu {
+            title: Tr.t("ios-keys-affichage");
+            MenuItem { title: Tr.t("ios-shortcut-zoom-avant"); shortcut: @keys(Control + "+"); activated => { root.menu("zoom-in"); } }
+            MenuItem { title: Tr.t("ios-shortcut-zoom-arriere"); shortcut: @keys(Control + "-"); activated => { root.menu("zoom-out"); } }
+            MenuItem { title: Tr.t("desktop-app-taille-reelle"); shortcut: @keys(Control + "0"); activated => { root.menu("zoom-reset"); } }
+            MenuSeparator { }
+            MenuItem { title: Tr.t("ios-common-bibliotheque"); shortcut: @keys(Control + L); activated => { root.menu("library"); } }
+            MenuItem { title: Tr.t("ios-editor-gestionnaire-pages"); shortcut: @keys(Control + Alt + P); activated => { root.menu("pages"); } }
+            MenuItem { title: Tr.t("ios-editor-changer-note"); shortcut: @keys(Control + K); activated => { root.menu("switcher"); } }
+            MenuItem { title: Tr.t("ios-editor-mode-concentration"); shortcut: @keys(Control + "."); activated => { root.menu("focus-mode"); } }
+            MenuItem { title: Tr.t("desktop-app-etude-ia"); activated => { Ai.toggle-learn(); } }
+            MenuItem { title: Tr.t("desktop-learn-discussion"); activated => { Ai.toggle-chat(); } }
+            MenuItem { title: Tr.t("web-editor-presenter-autre-ecran"); activated => { root.menu("present"); } }
+            MenuItem { title: Tr.t("desktop-app-basculer-clair-sombre"); activated => { root.menu("theme"); } }
+        }
+        Menu {
+            title: Tr.t("ios-shortcut-aide");
+            MenuItem { title: Tr.t("desktop-app-propos-encre"); activated => { root.menu("about"); } }
+        }
+    }
+
+    keys := FocusScope {
+        // Raccourcis non couverts par le menu (lettres d'outils, ⌘1…⌘9, Échap) : reçus seulement
+        // si aucun champ de texte ne les a consommés.
+        init => { self.focus(); }
+        key-pressed(e) => {
+            if (root.key(e.text, e.modifiers.shift, e.modifiers.meta || e.modifiers.control, e.modifiers.alt)) { return accept; }
+            return reject;
+        }
+        lib := LibraryScreen { visible: Ui.screen == 0; }
+        editor := EditorScreen { visible: Ui.screen == 1; }
+        Modals { }
+        CalendarModals { }
+        BillingModals { }
+        RecognitionModals { }
+    }
+    changed focus-request => { keys.focus(); }
+    if Ui.toast != "": Rectangle {
+        x: (root.width - self.width) / 2;
+        y: root.height - 90px;
+        width: tt.preferred-width + 32px;
+        height: 36px;
+        border-radius: 18px;
+        background: #222c;
+        // Hauteur pleine : les capitales accentuées (É, À) ne sont pas rognées.
+        tt := Text { text: Ui.toast; color: white; height: parent.height; vertical-alignment: center; }
+    }
+    // Pilule « Enregistrement en cours dans {titre} » (hors de la note qui enregistre).
+    if Au.elsewhere-title != "": Rectangle {
+        x: (root.width - self.width) / 2;
+        y: root.height - 136px;
+        width: pill-row.preferred-width + 24px;
+        height: 36px;
+        border-radius: 18px;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.danger;
+        drop-shadow-blur: 10px;
+        drop-shadow-color: Theme.shadow;
+        accessible-role: groupbox;
+        accessible-label: Tr.t1("desktop-app-enregistrement-cours-2", Au.elsewhere-title);
+        pill-row := HorizontalLayout {
+            x: 12px;
+            spacing: 8px;
+            alignment: start;
+            Rectangle { width: 10px; Rectangle { y: (parent.height - 10px) / 2; width: 10px; height: 10px; border-radius: 5px; background: Theme.danger; } }
+            Text { text: Tr.t2("desktop-app-enregistrement-cours-3", Au.elsewhere-title, Au.elapsed); color: Theme.text; font-size: Theme.font-s; vertical-alignment: center; }
+            TextButton { y: 4px; height: 28px; text: Tr.t("desktop-app-retourner-note"); clicked => { Au.return-to-recording(); } }
+        }
+    }
+    // Fermeture pendant une capture : confirmation.
+    if Au.quit-confirm: Dialog {
+        title: Tr.t("desktop-app-enregistrement-cours");
+        dismissed => { Au.quit-answer(false); }
+        Text { text: Tr.t("desktop-app-enregistrement-sera-arrete-sauvegarde-sa"); wrap: word-wrap; color: Theme.text; }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("desktop-app-continuer-enregistrement"); clicked => { Au.quit-answer(false); } }
+            TextButton { text: Tr.t("desktop-app-arreter-fermer"); danger: true; clicked => { Au.quit-answer(true); } }
+        }
+    }
+}

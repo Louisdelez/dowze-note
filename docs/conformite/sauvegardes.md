@@ -9,11 +9,11 @@
 |---|---|---|---|
 | PostgreSQL | sauvegarde physique continue (WAL archivé + base complète, ex. pgBackRest ou service géré) | continue, base complète quotidienne | 35 jours, restauration à l'instant près sur 7 jours |
 | Stockage objet (notes, instantanés, assets, exports) | versionnement du compartiment + réplication vers une seconde région de l'UE | continue | versions non courantes supprimées après 35 jours |
-| Secrets (`ENCRE_SIGNING_SECRET`, `ENCRE_DATA_KEY`, clés des magasins) | coffre de secrets de l'hébergeur, jamais dans les sauvegardes de données | à chaque rotation | versions précédentes 35 jours |
+| Secrets (`DOWZE_NOTE_SIGNING_SECRET`, `DOWZE_NOTE_DATA_KEY`, clés des magasins) | coffre de secrets de l'hébergeur, jamais dans les sauvegardes de données | à chaque rotation | versions précédentes 35 jours |
 
 Les sauvegardes sont chiffrées au repos `<À VÉRIFIER chez l'hébergeur>`, dans l'UE, accessibles à
 deux personnes nommées `<À DÉCIDER>`, chaque accès journalisé. Les jetons de calendrier et URL ICS
-restent chiffrés avec `ENCRE_DATA_KEY` à l'intérieur des sauvegardes.
+restent chiffrés avec `DOWZE_NOTE_DATA_KEY` à l'intérieur des sauvegardes.
 
 ## Effacement et sauvegardes
 
@@ -24,11 +24,11 @@ jusqu'à leur rotation (35 jours au plus), sans être utilisée. Les objets supp
 ## Restauration
 
 1. Restaurer la base (et, si besoin, le stockage objet) à l'instant choisi.
-2. Démarrer le serveur avec `ENCRE_OPERATOR_TOKEN` défini, **sans ouvrir le trafic public**.
+2. Démarrer le serveur avec `DOWZE_NOTE_OPERATOR_TOKEN` défini, **sans ouvrir le trafic public**.
 3. Rejouer les effacements survenus après l'instant restauré :
 
    ```sh
-   curl -X POST -H "Authorization: Bearer $ENCRE_OPERATOR_TOKEN" \
+   curl -X POST -H "Authorization: Bearer $DOWZE_NOTE_OPERATOR_TOKEN" \
         https://<api>/v1/operator/privacy/replay-deletions
    ```
 

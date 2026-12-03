@@ -1,6 +1,6 @@
 //! Calendrier (§16) : connexions Google / Microsoft (OAuth, jeton de rafraîchissement chiffré
 //! AES-GCM), agrégation des événements avec cache de 5 min, liens événement → note et série →
-//! dossier, événements créés dans Encre.
+//! dossier, événements créés dans Dowze Note.
 //!
 //! Fournisseurs derrière [`CalendarProvider`] : Google Calendar et Microsoft Graph (appels REST,
 //! non testés contre les services réels) et un fournisseur factice (`fake`) pour les tests.
@@ -346,7 +346,7 @@ async fn finish(st: AppState, provider: String, p: CallbackParams) -> ApiResult<
         .execute(&st.db)
         .await?;
     st.calendar_cache.0.remove(&user);
-    let to = s.return_to.filter(|r| st.cfg.oauth_redirect_prefixes.iter().any(|p| r.starts_with(p.as_str()))).unwrap_or_else(|| "encre://calendar-connected".into());
+    let to = s.return_to.filter(|r| st.cfg.oauth_redirect_prefixes.iter().any(|p| r.starts_with(p.as_str()))).unwrap_or_else(|| "dowze-note://calendar-connected".into());
     Ok(Redirect::to(&to).into_response())
 }
 
@@ -417,7 +417,7 @@ async fn events(State(st): State<AppState>, user: AuthUser, Query(q): Query<Rang
         };
         sqlx::query("update calendar_connections set health = $2 where connection_id = $1").bind(id).bind(health).execute(&st.db).await?;
     }
-    // Événements créés dans Encre. Récurrence (règle complète ou raccourci) développée par
+    // Événements créés dans Dowze Note. Récurrence (règle complète ou raccourci) développée par
     // nb-calendar dans le fuseau propre de l'événement (`tzid`), à défaut celui du compte : une
     // réunion de 09:00 à Zurich reste à 09:00 à Zurich de part et d'autre du changement d'heure,
     // quel que soit le fuseau du compte ou de l'appareil qui la lit.
@@ -437,7 +437,7 @@ async fn events(State(st): State<AppState>, user: AuthUser, Query(q): Query<Rang
             // Événement ponctuel.
             if s < q.to_ms && e.max(s + 1) > q.from_ms {
                 all.push(CalEvent {
-                    event_key: format!("encre:{id}:{s}"),
+                    event_key: format!("dowze-note:{id}:{s}"),
                     series_key: None,
                     title: title.clone(),
                     start_ms: s,
@@ -463,8 +463,8 @@ async fn events(State(st): State<AppState>, user: AuthUser, Query(q): Query<Rang
         );
         ev.rrule = Some(rule);
         for mut o in ev.occurrences(q.from_ms, q.to_ms, account_tz, persona) {
-            o.event_key = format!("encre:{id}:{}", o.start_ms);
-            o.series_key = Some(format!("encre:{id}"));
+            o.event_key = format!("dowze-note:{id}:{}", o.start_ms);
+            o.series_key = Some(format!("dowze-note:{id}"));
             o.all_day = all_day;
             all.push(o.into());
         }

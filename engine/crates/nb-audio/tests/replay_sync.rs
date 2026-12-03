@@ -28,7 +28,7 @@ fn recording(note: &mut Note, start: i64, dur: i64, wall: i64, segments: Vec<Rec
     note.set_time(wall);
     note.set_audio_time(None);
     note.commit(Payload::CreateRecording(Box::new(RecordingProps {
-        asset: AssetMeta { file_name: "encre-rec-x.ogg".into(), ..AssetMeta::default() },
+        asset: AssetMeta { file_name: "dowze-note-rec-x.ogg".into(), ..AssetMeta::default() },
         start_time: start,
         end_time: start + dur,
         name: String::new(),

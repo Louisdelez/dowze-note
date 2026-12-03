@@ -1,6 +1,6 @@
 [package]
 name = "nb-store"
-description = "Encre : stockage local (bibliothèque, journal d'ops, instantanés, assets, audio, vignettes)."
+description = "Dowze Note : stockage local (bibliothèque, journal d'ops, instantanés, assets, audio, vignettes)."
 edition.workspace = true
 license.workspace = true
 version.workspace = true

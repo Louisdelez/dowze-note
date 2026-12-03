@@ -82,7 +82,7 @@ pub fn reorder(ids: &[EntityId]) -> Vec<Payload> {
     ids.iter().enumerate().map(|(i, &id)| modify(id, RecordingPatch { z: Some(Some(i as i64)), ..Default::default() })).collect()
 }
 
-/// Heuristique « audio importé » : pas un fichier produit par Encre.
+/// Heuristique « audio importé » : pas un fichier produit par Dowze Note.
 pub fn looks_imported(rec: &RecordingInfo) -> bool {
     !rec.asset.file_name.starts_with(FILE_PREFIX)
 }
@@ -142,7 +142,7 @@ pub fn render_merge(sorted: &[RecordingInfo], name: &str, mut open: impl FnMut(&
     let end = sorted.iter().map(|r| r.end_time).max().unwrap_or(start);
     let mut enc = OpusEncoder::new()?;
     let id = format!("merge-{start}-{end}");
-    let mut w = OggOpusWriter::new(Vec::new(), stream_serial(&id), enc.pre_skip(), &[("ENCODER", "Encre")])?;
+    let mut w = OggOpusWriter::new(Vec::new(), stream_serial(&id), enc.pre_skip(), &[("ENCODER", "Dowze Note")])?;
     let mut packets = Vec::new();
     let mut kept = Vec::new();
     let mut written: u64 = 0; // échantillons
@@ -266,7 +266,7 @@ pub fn encode_pcm(pcm: &[f32], format: ExportFormat) -> Result<Vec<u8>> {
             if format == ExportFormat::M4a {
                 return Ok(m4a_opus_bytes(&packets, enc.pre_skip(), pcm.len() as u64));
             }
-            let mut w = OggOpusWriter::new(Vec::new(), 1, enc.pre_skip(), &[("ENCODER", "Encre")])?;
+            let mut w = OggOpusWriter::new(Vec::new(), 1, enc.pre_skip(), &[("ENCODER", "Dowze Note")])?;
             for p in packets {
                 w.push(p)?;
             }

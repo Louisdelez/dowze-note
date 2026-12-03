@@ -104,7 +104,7 @@ pub fn sample_pdf() -> Vec<u8> {
         let mut page = doc.start_page_with(PageSettings::from_wh(612.0, 792.0).unwrap());
         let mut s = page.surface();
         s.set_fill(Some(fill(20, 20, 20)));
-        text(&mut s, &font, 72.0, 100.0, 28.0, "Encre: page un");
+        text(&mut s, &font, 72.0, 100.0, 28.0, "Dowze Note: page un");
         text(
             &mut s,
             &font,
@@ -158,7 +158,7 @@ pub fn sample_pdf() -> Vec<u8> {
             LinkAnnotation::new(
                 Rect::from_xywh(340.0, 686.0, 100.0, 18.0).unwrap(),
                 Target::Action(Action::Link(LinkAction::new(
-                    "https://example.org/encre".into(),
+                    "https://example.org/dowze-note".into(),
                 ))),
             ),
             None,

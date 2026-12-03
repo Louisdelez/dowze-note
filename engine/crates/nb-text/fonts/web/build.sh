@@ -19,7 +19,7 @@ sub $INTER "$SRC/InterVariable-Italic.ttf"   --unicodes='*' --unicodes-="$LATIN"
 sub "$SRC/JetBrainsMono.ttf"          --unicodes="$MONO" -o JetBrainsMono-Latin.ttf
 sub "$SRC/JetBrainsMono-Italic.ttf"   --unicodes="$MONO" -o JetBrainsMono-Latin-Italic.ttf
 hb-subset --no-hinting --layout-features=kern --variations="wght=400 opsz=14" \
-    "$SRC/InterVariable.ttf" --unicodes="$FALLBACK" -o EncreFallback.ttf
+    "$SRC/InterVariable.ttf" --unicodes="$FALLBACK" -o DowzeNoteFallback.ttf
 for f in *.ttf ../NotoSansArabic.ttf ../NotoSansHebrew.ttf ../LibertinusMath-Regular.otf; do
     printf '%-32s %8d o  gzip %8d o  brotli %8d o\n' "$f" "$(wc -c < "$f")" "$(gzip -9 -c "$f" | wc -c)" "$(brotli -c -q 11 "$f" | wc -c)"
 done

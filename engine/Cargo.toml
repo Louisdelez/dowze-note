@@ -1,4 +1,4 @@
-# Moteur de production Encre (nouvelle architecture, voir docs/PLAN_PRODUCTION.md §3).
+# Moteur de production Dowze Note (nouvelle architecture, voir docs/PLAN_PRODUCTION.md §3).
 # Indépendant du prototype Dioxus (workspace racine).
 [workspace]
 resolver = "2"

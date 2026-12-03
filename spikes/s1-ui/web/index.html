@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Encre — spike S1 (web)</title>
+  <title>Dowze Note — spike S1 (web)</title>
   <style>
     html, body { margin: 0; height: 100%; background: #f5f3ee; overflow: hidden; }
     #canvas { width: 100vw; height: 100vh; display: block; outline: none; }
@@ -21,7 +21,7 @@
     const status = document.getElementById('status');
     status.textContent = 'WebGPU: ' + (navigator.gpu ? 'disponible' : 'absent (repli WebGL2)');
     const t0 = performance.now();
-    import init from './encre_s1_ui.js';
+    import init from './dowze_note_s1_ui.js';
     await init();
     console.log('wasm init', (performance.now() - t0).toFixed(1), 'ms');
   </script>

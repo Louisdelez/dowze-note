@@ -189,7 +189,7 @@ impl Shell {
             let line = format!("{} · tuiles {}/{} (niv. {})", c.status_line(), stats.tiles_cached, stats.tiles_visible, stats.level);
             #[cfg(not(target_arch = "wasm32"))]
             if let Some(w) = &self.window {
-                w.set_title(&format!("Encre S2 — {line}"));
+                w.set_title(&format!("Dowze Note S2 — {line}"));
             }
             #[cfg(target_arch = "wasm32")]
             crate::web_input::set_status(&line);
@@ -399,7 +399,7 @@ impl Shell {
 
     fn print_final_stats(&self) {
         if let Some(c) = &self.canvas {
-            println!("\n=== Encre S2 — statistiques de session ===");
+            println!("\n=== Dowze Note S2 — statistiques de session ===");
             println!("latence entrée→présentation : {}", c.latency.summary());
             println!("{}", c.latency.ascii(2.0, 15));
             println!("rendu+présentation : {}", c.frame_ms.summary());
@@ -469,7 +469,7 @@ impl ApplicationHandler for Shell {
         if self.window.is_some() {
             return;
         }
-        let attrs = Window::default_attributes().with_title("Encre S2").with_inner_size(winit::dpi::LogicalSize::new(1100.0, 900.0));
+        let attrs = Window::default_attributes().with_title("Dowze Note S2").with_inner_size(winit::dpi::LogicalSize::new(1100.0, 900.0));
         #[cfg(target_arch = "wasm32")]
         let attrs = {
             use winit::platform::web::WindowAttributesExtWebSys;

@@ -1,6 +1,6 @@
 [package]
 name = "nb-render"
-description = "Rendu GPU d'Encre (wgpu) : tessellation lyon, papier, tuiles 512 px, couche de trait en direct, rendu hors écran PNG."
+description = "Rendu GPU de Dowze Note (wgpu) : tessellation lyon, papier, tuiles 512 px, couche de trait en direct, rendu hors écran PNG."
 edition.workspace = true
 license.workspace = true
 version.workspace = true

@@ -436,7 +436,7 @@ pub fn write(events: &[Event], name: &str) -> String {
         EventTime::DateTime { local, zone: Zone::Named(n) } => format!("{p};TZID={n}:{}", local.format("%Y%m%dT%H%M%S")),
         EventTime::DateTime { local, .. } => format!("{p}:{}", local.format("%Y%m%dT%H%M%S")),
     };
-    let mut out = vec!["BEGIN:VCALENDAR".to_string(), "VERSION:2.0".into(), "PRODID:-//Encre//nb-calendar//FR".into(), format!("X-WR-CALNAME:{}", esc(name))];
+    let mut out = vec!["BEGIN:VCALENDAR".to_string(), "VERSION:2.0".into(), "PRODID:-//Dowze Note//nb-calendar//FR".into(), format!("X-WR-CALNAME:{}", esc(name))];
     for e in events {
         out.push("BEGIN:VEVENT".into());
         out.push(format!("UID:{}", e.uid));

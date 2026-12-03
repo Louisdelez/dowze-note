@@ -25,7 +25,7 @@ pub const FLAG_BOS: u8 = 0x02;
 pub const FLAG_EOS: u8 = 0x04;
 /// Paquets par page (1 s de trames de 20 ms).
 pub const PACKETS_PER_PAGE: usize = 50;
-/// Type MIME des enregistrements Encre.
+/// Type MIME des enregistrements Dowze Note.
 pub const MIME_OGG_OPUS: &str = "audio/ogg; codecs=opus";
 
 const CRC_TABLE: [u32; 256] = {

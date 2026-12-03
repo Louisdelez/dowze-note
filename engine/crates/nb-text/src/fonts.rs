@@ -6,7 +6,7 @@
 //! * **`embedded-fonts`** (défaut, natif) : Inter (texte), JetBrains Mono (code), Noto Sans
 //!   Arabic et Hebrew (RTL), Libertinus Math (formules) sont inclus dans le binaire. Toutes
 //!   sous licence SIL OFL 1.1 ; les licences sont dans `fonts/`.
-//! * **sans `embedded-fonts`** (Web) : seule une police de repli minimale (`EncreFallback`,
+//! * **sans `embedded-fonts`** (Web) : seule une police de repli minimale (`DowzeNoteFallback`,
 //!   Inter instancié, ASCII + Latin-1, ≈ 15 Ko gzip) est incluse. La coquille charge les
 //!   **paquets** ([`FontPack`], fichiers de `fonts/web/`) et les enregistre avec
 //!   [`register_pack_font`] ; le texte mis en page avant leur arrivée utilise le repli, puis
@@ -68,10 +68,10 @@ pub fn bundled_fonts() -> &'static [BundledFont] {
 pub(crate) const MATH_FONT: &[u8] = include_bytes!("../fonts/LibertinusMath-Regular.otf");
 
 /// Famille de la police de repli minimale (mode sans polices embarquées).
-pub const FALLBACK_FAMILY: &str = "Encre Fallback";
+pub const FALLBACK_FAMILY: &str = "Dowze Note Fallback";
 
 #[cfg(not(feature = "embedded-fonts"))]
-const FALLBACK_FONT: &[u8] = include_bytes!("../fonts/web/EncreFallback.ttf");
+const FALLBACK_FONT: &[u8] = include_bytes!("../fonts/web/DowzeNoteFallback.ttf");
 
 // ---------------------------------------------------------------- paquets
 
@@ -373,7 +373,7 @@ pub fn web_pack_manifest() -> String {
             })
         })
         .collect();
-    serde_json::to_string_pretty(&serde_json::json!({ "fallback": "web/EncreFallback.ttf (inclus dans le module)", "packs": packs })).unwrap_or_default()
+    serde_json::to_string_pretty(&serde_json::json!({ "fallback": "web/DowzeNoteFallback.ttf (inclus dans le module)", "packs": packs })).unwrap_or_default()
 }
 
 // ------------------------------------------------------------------ base

@@ -1,6 +1,6 @@
 [package]
 name = "nb-recognize"
-description = "Encre : reconnaissance d'écriture en ligne (depuis les traits), OCR des PDF et images, maths manuscrites → LaTeX. Moteurs : Vision (Apple), Windows Ink, modèles ouverts (rten, Rust pur, wasm), emplacement commercial (MyScript)."
+description = "Dowze Note : reconnaissance d'écriture en ligne (depuis les traits), OCR des PDF et images, maths manuscrites → LaTeX. Moteurs : Vision (Apple), Windows Ink, modèles ouverts (rten, Rust pur, wasm), emplacement commercial (MyScript)."
 edition.workspace = true
 license.workspace = true
 version.workspace = true
@@ -12,7 +12,7 @@ default = []
 # d'écriture ; Apache-2.0), Pix2Text MFR (maths ; MIT).
 onnx = ["dep:rten", "dep:rten-tensor"]
 # TrOCR (écriture, anglais) : RECHERCHE SEULEMENT (poids affinés sur IAM, non commercial).
-# Hors défaut ; en release, la construction exige ENCRE_ALLOW_RESEARCH_MODELS=1.
+# Hors défaut ; en release, la construction exige DOWZE_NOTE_ALLOW_RESEARCH_MODELS=1.
 trocr-research = ["onnx"]
 # OCR léger de repli par ocrs (Rust pur, wasm ; alphabet ASCII sans accents).
 ocrs = ["onnx", "dep:ocrs"]

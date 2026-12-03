@@ -2,8 +2,8 @@
 //!
 //! Schéma des clés : `docs/mdm/README.md` (mêmes noms sur iOS, macOS, Android, Windows, Linux).
 //! Chaque coquille fournit un [`ManagedConfigSource`] qui lit les valeurs brutes de sa plateforme
-//! (`com.apple.configuration.managed`, préférences forcées `ch.encre.Encre`, `RestrictionsManager`,
-//! registre `HKLM\SOFTWARE\Policies\Encre\Encre`, `/etc/encre/policies.json`). [`Policies::effective`]
+//! (`com.apple.configuration.managed`, préférences forcées `ch.dowzenote.DowzeNote`, `RestrictionsManager`,
+//! registre `HKLM\SOFTWARE\Policies\Dowze Note\Dowze Note`, `/etc/dowze-note/policies.json`). [`Policies::effective`]
 //! fusionne la configuration gérée, les contrôles de l'organisation (`policies` de
 //! `GET /v1/me/entitlements`) et les capacités du plan en gardant la règle la plus restrictive.
 
@@ -37,7 +37,7 @@ impl ManagedConfigSource for Unmanaged {
     }
 }
 
-/// Source depuis un objet JSON (Linux `/etc/encre/policies.json`, tests, coquilles qui
+/// Source depuis un objet JSON (Linux `/etc/dowze-note/policies.json`, tests, coquilles qui
 /// convertissent leur dictionnaire natif en JSON).
 pub struct JsonSource(pub Value);
 
@@ -330,13 +330,13 @@ mod tests {
     #[test]
     fn read_and_merge_most_restrictive() {
         let src = JsonSource(json!({
-            "LicenseKey": "ENCRE-1", "AiFeaturesAllowed": "0", "CameraAllowed": 1, "WebClipAllowed": false,
+            "LicenseKey": "DOWZENOTE-1", "AiFeaturesAllowed": "0", "CameraAllowed": 1, "WebClipAllowed": false,
             "AllowedExportDestinations": "email, google_drive ,ftp", "GoogleDriveAllowedDomains": ["Ecole.example"],
             "AllowedAccountDomains": ["ecole.example"], "ServerUrl": "http://insecure"
         }));
         let m = ManagedConfig::read(&src);
         assert!(m.is_managed());
-        assert_eq!(m.license_key.as_deref(), Some("ENCRE-1"));
+        assert_eq!(m.license_key.as_deref(), Some("DOWZENOTE-1"));
         assert_eq!(m.server_url, None, "https exigé");
         assert_eq!(m.allowed_export_destinations, Some(vec!["email".to_string(), "google_drive".into()]));
         let org = json!({ "link_sharing": false, "export_targets": ["email", "print"], "ai": true, "sso_required": "google" });

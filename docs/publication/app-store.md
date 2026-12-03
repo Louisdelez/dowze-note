@@ -1,6 +1,6 @@
-# App Store Connect — fiche d'Encre (iPad, iPhone)
+# App Store Connect — fiche de Dowze Note (iPad, iPhone)
 
-> **Brouillon.** Textes rédigés pour Encre, en français (fr-FR) et en anglais (en-US). Toute valeur
+> **Brouillon.** Textes rédigés pour Dowze Note, en français (fr-FR) et en anglais (en-US). Toute valeur
 > inconnue est notée `<À DÉCIDER>` et reprise dans [`README.md`](README.md). Les longueurs ont été
 > mesurées par script (`len()` Python, en caractères Unicode ; octets UTF-8 indiqués quand la limite
 > peut être appliquée en octets). Données collectées et étiquette « Confidentialité de l'app » :
@@ -12,13 +12,13 @@
 
 | Champ | Valeur | Source |
 |---|---|---|
-| Plateformes | iPadOS et iOS (`TARGETED_DEVICE_FAMILY: "1,2"`), iOS/iPadOS 17.0 minimum | `apps/encre-ios/project.yml` |
-| Identifiant de paquet | `ch.encre.Encre` | `project.yml` (`PRODUCT_BUNDLE_IDENTIFIER`), `docs/BUILD.md` |
-| SKU | `<À DÉCIDER>` (proposition : `ENCRE-IOS-001`) | — |
-| Équipe Apple (Team ID) | `<À DÉCIDER>` (variable `ENCRE_TEAM_ID`, jamais versionnée) | `project.yml` |
+| Plateformes | iPadOS et iOS (`TARGETED_DEVICE_FAMILY: "1,2"`), iOS/iPadOS 17.0 minimum | `apps/dowze-note-ios/project.yml` |
+| Identifiant de paquet | `ch.dowzenote.DowzeNote` | `project.yml` (`PRODUCT_BUNDLE_IDENTIFIER`), `docs/BUILD.md` |
+| SKU | `<À DÉCIDER>` (proposition : `DOWZENOTE-IOS-001`) | — |
+| Équipe Apple (Team ID) | `<À DÉCIDER>` (variable `DOWZE_NOTE_TEAM_ID`, jamais versionnée) | `project.yml` |
 | Version marketing / build | `0.1.0` / `1` dans le dépôt ; à fixer pour la 1re soumission (`<À DÉCIDER>`) | `project.yml` |
 | Langue principale | Français ; localisation supplémentaire : anglais (U.S.) | `Info.plist` (`CFBundleDevelopmentRegion = fr`, `CFBundleLocalizations = fr, en`) |
-| Mac | **Pas de Mac App Store pour l'instant.** L'app Mac est l'app de bureau (Slint), distribuée hors store (Developer ID + notarisation, `ch.encre.desktop`), avec paiement Stripe : incompatible en l'état avec le Mac App Store (sandbox absente, achats intégrés obligatoires). Voir [`checklist-release.md`](checklist-release.md) §2. | `apps/encre-desktop/packaging/` |
+| Mac | **Pas de Mac App Store pour l'instant.** L'app Mac est l'app de bureau (Slint), distribuée hors store (Developer ID + notarisation, `ch.dowzenote.desktop`), avec paiement Stripe : incompatible en l'état avec le Mac App Store (sandbox absente, achats intégrés obligatoires). Voir [`checklist-release.md`](checklist-release.md) §2. | `apps/dowze-note-desktop/packaging/` |
 
 URL à fournir (toutes `<À DÉCIDER>`) : assistance `<URL_ASSISTANCE>`, marketing `<URL_MARKETING>`,
 politique de confidentialité `<URL_CONFIDENTIALITE>`, conditions d'utilisation (CLUF) `<URL_CONDITIONS>`
@@ -28,22 +28,22 @@ politique de confidentialité `<URL_CONFIDENTIALITE>`, conditions d'utilisation 
 
 <!-- count:as_name max=30 -->
 ```text
-Encre
+Dowze Note
 ```
 Longueur : 5 / 30. Identique en fr-FR et en-US.
 
-Le nom « Encre » seul peut déjà être réservé dans App Store Connect (les noms sont uniques). Replis,
+Le nom « Dowze Note » seul peut déjà être réservé dans App Store Connect (les noms sont uniques). Replis,
 dans l'ordre (`<À DÉCIDER>` selon disponibilité) :
 
 <!-- count:as_name_fb_fr max=30 -->
 ```text
-Encre – Notes manuscrites
+Dowze Note – Notes manuscrites
 ```
 Longueur (fr-FR) : 25 / 30.
 
 <!-- count:as_name_fb_en max=30 -->
 ```text
-Encre – Handwritten Notes
+Dowze Note – Handwritten Notes
 ```
 Longueur (en-US) : 25 / 30.
 
@@ -102,7 +102,7 @@ en-US : 97 / 100.
 
 <!-- count:as_desc_fr max=4000 -->
 ```text
-Encre est un carnet numérique pour écrire à la main, annoter vos documents et garder le fil de ce qui s'est dit en cours ou en réunion.
+Dowze Note est un carnet numérique pour écrire à la main, annoter vos documents et garder le fil de ce qui s'est dit en cours ou en réunion.
 
 ÉCRIRE COMME SUR LE PAPIER
 • Stylos sensibles à la pression et à l'inclinaison de l'Apple Pencil, crayon, surligneur, gomme au trait ou partielle, lasso.
@@ -132,7 +132,7 @@ ORGANISER ET RETROUVER
 • Sur iPad : plusieurs fenêtres, vue partagée de deux notes, mode concentration et présentation sur un écran externe.
 
 SYNCHRONISER ET PARTAGER
-• Un compte Encre : lien envoyé par e-mail, mot de passe, Se connecter avec Apple, Google ou Microsoft, ou l'authentification unique de votre établissement.
+• Un compte Dowze Note : lien envoyé par e-mail, mot de passe, Se connecter avec Apple, Google ou Microsoft, ou l'authentification unique de votre établissement.
 • Vos notes vous suivent sur iPad, iPhone, Mac, Windows, Linux et le web.
 • Partage par lien, écriture à plusieurs en direct et commentaires.
 • Galerie communautaire de notes et de modèles, avec signalement et modération (publication réservée aux 16 ans et plus).
@@ -147,7 +147,7 @@ VOTRE VIE PRIVÉE
 Licences en volume, authentification unique et configuration gérée (MDM) : l'établissement choisit les fonctions disponibles, y compris l'IA, le partage et les achats.
 
 ABONNEMENTS
-Encre se télécharge gratuitement, avec un nombre limité de notes. Les abonnements mensuels ou annuels débloquent les notes illimitées et des quotas plus larges pour la transcription et les outils d'étude. Le paiement est prélevé sur votre compte Apple à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf s'il est résilié au moins 24 heures avant la fin de la période en cours. Gérez ou résiliez-le dans les réglages de votre compte App Store.
+Dowze Note se télécharge gratuitement, avec un nombre limité de notes. Les abonnements mensuels ou annuels débloquent les notes illimitées et des quotas plus larges pour la transcription et les outils d'étude. Le paiement est prélevé sur votre compte Apple à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf s'il est résilié au moins 24 heures avant la fin de la période en cours. Gérez ou résiliez-le dans les réglages de votre compte App Store.
 
 Conditions d'utilisation : <URL_CONDITIONS>
 Politique de confidentialité : <URL_CONFIDENTIALITE>
@@ -156,7 +156,7 @@ fr-FR : 3433 / 4 000 (avant remplacement des deux URL).
 
 <!-- count:as_desc_en max=4000 -->
 ```text
-Encre is a digital notebook for writing by hand, marking up your documents and keeping track of what was said in class or in a meeting.
+Dowze Note is a digital notebook for writing by hand, marking up your documents and keeping track of what was said in class or in a meeting.
 
 WRITE THE WAY YOU DO ON PAPER
 • Pens that respond to Apple Pencil pressure and tilt, pencil, highlighter, stroke or partial eraser, lasso.
@@ -186,7 +186,7 @@ ORGANIZE AND FIND
 • On iPad: multiple windows, two notes side by side, focus mode and presenting on an external display.
 
 SYNC AND SHARE
-• One Encre account: email link, password, Sign in with Apple, Google or Microsoft, or your organization's single sign-on.
+• One Dowze Note account: email link, password, Sign in with Apple, Google or Microsoft, or your organization's single sign-on.
 • Your notes follow you on iPad, iPhone, Mac, Windows, Linux and the web.
 • Share by link, write together in real time and leave comments.
 • Community gallery of notes and templates, with reporting and moderation (publishing requires age 16+).
@@ -201,7 +201,7 @@ SCHOOLS AND ORGANIZATIONS
 Volume licenses, single sign-on and managed configuration (MDM): the organization decides which features are available, including AI, sharing and purchases.
 
 SUBSCRIPTIONS
-Encre is free to download with a limited number of notes. Monthly or yearly subscriptions unlock unlimited notes and higher limits for transcription and study tools. Payment is charged to your Apple Account when you confirm the purchase. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel them in your App Store account settings.
+Dowze Note is free to download with a limited number of notes. Monthly or yearly subscriptions unlock unlimited notes and higher limits for transcription and study tools. Payment is charged to your Apple Account when you confirm the purchase. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel them in your App Store account settings.
 
 Terms of Use: <URL_CONDITIONS>
 Privacy Policy: <URL_CONFIDENTIALITE>
@@ -267,40 +267,40 @@ coordonnées de contact publiées (`<URL_ASSISTANCE>`).
 
 ## 8. Achats intégrés (abonnements)
 
-Identifiants déjà codés dans l'app (`apps/encre-ios/crates/encre-ios-core/src/store_kit.rs`,
-`PRODUCTS`) et dans `docs/BUILD.md`. Ils doivent rester identiques à `ENCRE_APPLE_PRODUCTS` du serveur
+Identifiants déjà codés dans l'app (`apps/dowze-note-ios/crates/dowze-note-ios-core/src/store_kit.rs`,
+`PRODUCTS`) et dans `docs/BUILD.md`. Ils doivent rester identiques à `DOWZE_NOTE_APPLE_PRODUCTS` du serveur
 (`produit=plan:période`).
 
 | Identifiant produit | Type | Plan serveur | Période | Nom affiché fr / en | Prix |
 |---|---|---|---|---|---|
-| `ch.encre.notes.monthly` | abonnement auto-renouvelable | `notes` | mensuelle | Encre Notes (mensuel) / Encre Notes (monthly) | `<À DÉCIDER>` |
-| `ch.encre.notes.yearly` | idem | `notes` | annuelle | Encre Notes (annuel) / Encre Notes (yearly) | `<À DÉCIDER>` |
-| `ch.encre.study.monthly` | idem | `study` | mensuelle | Encre Étude (mensuel) / Encre Study (monthly) | `<À DÉCIDER>` |
-| `ch.encre.study.yearly` | idem | `study` | annuelle | Encre Étude (annuel) / Encre Study (yearly) | `<À DÉCIDER>` |
-| `ch.encre.study_max.monthly` | idem | `study_max` | mensuelle | Encre Étude Max (mensuel) / Encre Study Max (monthly) | `<À DÉCIDER>` |
-| `ch.encre.study_max.yearly` | idem | `study_max` | annuelle | Encre Étude Max (annuel) / Encre Study Max (yearly) | `<À DÉCIDER>` |
-| `ch.encre.perpetual` *(option)* | non consommable | `perpetual` | `once` | Licence perpétuelle / Lifetime licence | `<À DÉCIDER>` — produit **non** présent dans `PRODUCTS` : à ajouter côté app si retenu |
+| `ch.dowzenote.notes.monthly` | abonnement auto-renouvelable | `notes` | mensuelle | Dowze Note Notes (mensuel) / Dowze Note Notes (monthly) | `<À DÉCIDER>` |
+| `ch.dowzenote.notes.yearly` | idem | `notes` | annuelle | Dowze Note Notes (annuel) / Dowze Note Notes (yearly) | `<À DÉCIDER>` |
+| `ch.dowzenote.study.monthly` | idem | `study` | mensuelle | Dowze Note Étude (mensuel) / Dowze Note Study (monthly) | `<À DÉCIDER>` |
+| `ch.dowzenote.study.yearly` | idem | `study` | annuelle | Dowze Note Étude (annuel) / Dowze Note Study (yearly) | `<À DÉCIDER>` |
+| `ch.dowzenote.study_max.monthly` | idem | `study_max` | mensuelle | Dowze Note Étude Max (mensuel) / Dowze Note Study Max (monthly) | `<À DÉCIDER>` |
+| `ch.dowzenote.study_max.yearly` | idem | `study_max` | annuelle | Dowze Note Étude Max (annuel) / Dowze Note Study Max (yearly) | `<À DÉCIDER>` |
+| `ch.dowzenote.perpetual` *(option)* | non consommable | `perpetual` | `once` | Licence perpétuelle / Lifetime licence | `<À DÉCIDER>` — produit **non** présent dans `PRODUCTS` : à ajouter côté app si retenu |
 
-* Groupe d'abonnements : **un seul groupe** (proposition « Encre ») pour que l'utilisateur passe d'un
+* Groupe d'abonnements : **un seul groupe** (proposition « Dowze Note ») pour que l'utilisateur passe d'un
   niveau à l'autre ; ordre de niveau : Étude Max > Étude > Notes.
 * Essais, offres d'introduction, codes d'offre : `<À DÉCIDER>` (l'app sait déjà ouvrir l'écran des
   codes d'offre).
 * Valeur à poser sur le serveur, exemple **sans secret** :
-  `ENCRE_APPLE_PRODUCTS=ch.encre.notes.monthly=notes:monthly,ch.encre.notes.yearly=notes:yearly,ch.encre.study.monthly=study:monthly,ch.encre.study.yearly=study:yearly,ch.encre.study_max.monthly=study_max:monthly,ch.encre.study_max.yearly=study_max:yearly`
+  `DOWZE_NOTE_APPLE_PRODUCTS=ch.dowzenote.notes.monthly=notes:monthly,ch.dowzenote.notes.yearly=notes:yearly,ch.dowzenote.study.monthly=study:monthly,ch.dowzenote.study.yearly=study:yearly,ch.dowzenote.study_max.monthly=study_max:monthly,ch.dowzenote.study_max.yearly=study_max:yearly`
 * Chaque produit doit avoir une capture d'écran de l'écran d'achat et une note de revue (exigée par
   App Store Connect à la première soumission d'un achat intégré).
 * Dans l'app (directive 3.1.2) : titre, durée et prix de chaque abonnement visibles avant l'achat ;
   liens vers les conditions et la confidentialité sur l'écran d'achat ; bouton « Restaurer ».
-* Paiement Stripe : **jamais proposé dans l'app iOS** (lien `encre://billing` réservé au bureau et au
+* Paiement Stripe : **jamais proposé dans l'app iOS** (lien `dowze-note://billing` réservé au bureau et au
   web). Avec `PurchasesAllowed = false` (MDM), aucun bouton d'achat.
 
 ## 9. Conformité à l'exportation (chiffrement)
 
 * **Réponse : `ITSAppUsesNonExemptEncryption = NO`** — déjà déclaré dans
-  `apps/encre-ios/resources/Info.plist` (et dans l'Info.plist dérivé pour Xcode), ce qui évite la
+  `apps/dowze-note-ios/resources/Info.plist` (et dans l'Info.plist dérivé pour Xcode), ce qui évite la
   question à chaque build TestFlight.
 * Justification : l'app n'utilise le chiffrement que pour protéger ses échanges réseau (HTTPS et
-  WebSocket sécurisé `wss://` vers le serveur Encre, TLS par `rustls` ; `NSURLSession` pour le
+  WebSocket sécurisé `wss://` vers le serveur Dowze Note, TLS par `rustls` ; `NSURLSession` pour le
   calendrier). Aucun algorithme propriétaire, aucune fonction de chiffrement offerte à l'utilisateur.
   Le chiffrement AES-256-GCM des jetons de calendrier est fait **sur le serveur**, pas dans l'app.
 * Point à confirmer `<À DÉCIDER>` (juridique) : `rustls` est une implémentation TLS embarquée, et non
@@ -319,7 +319,7 @@ dans le dépôt). Création : [`checklist-release.md`](checklist-release.md) §6
 
 <!-- count:as_review_en max=4000 -->
 ```text
-Encre is a note-taking app for handwriting, PDF annotation and audio recording synced to notes.
+Dowze Note is a note-taking app for handwriting, PDF annotation and audio recording synced to notes.
 
 SIGN-IN
 Use the demo account below (email + password). It has an active paid plan so every feature can be tested without a purchase. Other sign-in options: email link, Sign in with Apple, Google, Microsoft, and organization SSO.
@@ -339,7 +339,7 @@ COMMUNITY GALLERY
 Users aged 16+ can publish notes to a public gallery. Every item can be reported (… > Report); reports are reviewed by our moderation team within <DELAI_MODERATION>. Moderation contact: <EMAIL_MODERATION>.
 
 PERMISSIONS
-Microphone: recording lectures and meetings. Camera: scanning documents. Photos: inserting images, saving exported pages. Notifications: class reminders from a connected calendar. Local network: optional self-hosted Encre server.
+Microphone: recording lectures and meetings. Camera: scanning documents. Photos: inserting images, saving exported pages. Notifications: class reminders from a connected calendar. Local network: optional self-hosted Dowze Note server.
 
 No ads, no third-party analytics or tracking SDKs.
 ```
@@ -347,7 +347,7 @@ Longueur : 1949 / 4 000.
 
 <!-- count:as_review_fr max=4000 -->
 ```text
-Encre est une app de prise de notes : écriture manuscrite, annotation de PDF et enregistrement audio synchronisé avec les notes.
+Dowze Note est une app de prise de notes : écriture manuscrite, annotation de PDF et enregistrement audio synchronisé avec les notes.
 
 CONNEXION
 Utilisez le compte de démonstration ci-dessous (e-mail + mot de passe). Il dispose d'une offre payante active : toutes les fonctions peuvent être testées sans achat. Autres moyens de connexion : lien par e-mail, Se connecter avec Apple, Google, Microsoft, authentification unique d'une organisation.
@@ -367,7 +367,7 @@ GALERIE COMMUNAUTAIRE
 Les utilisateurs de 16 ans et plus peuvent publier des notes dans une galerie publique. Chaque publication peut être signalée (… > Signaler) ; la modération traite les signalements sous <DELAI_MODERATION>. Contact : <EMAIL_MODERATION>.
 
 AUTORISATIONS
-Micro : enregistrer cours et réunions. Appareil photo : numériser des documents. Photos : insérer des images, enregistrer des pages exportées. Notifications : rappels de cours d'un calendrier connecté. Réseau local : serveur Encre auto-hébergé, facultatif.
+Micro : enregistrer cours et réunions. Appareil photo : numériser des documents. Photos : insérer des images, enregistrer des pages exportées. Notifications : rappels de cours d'un calendrier connecté. Réseau local : serveur Dowze Note auto-hébergé, facultatif.
 
 Aucune publicité, aucun SDK d'analyse ou de pistage tiers.
 ```
@@ -381,12 +381,12 @@ suppression du compte), et vérifier que l'écran d'information sur l'IA existe 
 
 | Exigence | État constaté | Action |
 |---|---|---|
-| **Connexion avec Apple** (directive 4.8) : l'app propose Google et Microsoft, elle doit donc offrir une option équivalente respectueuse de la vie privée ; Se connecter avec Apple la satisfait | serveur prêt (`ENCRE_OIDC_APPLE_*`) ; **aucun écran de connexion dans l'app iOS** (seule une adresse de serveur et un jeton dans Réglages › Synchronisation) ; droit `com.apple.developer.applesignin` **absent** de `resources/Encre.entitlements` ; le README iOS indique « Sign in with Apple viendra en phase 3 » | bloquant : écran de connexion ; bouton natif (`ASAuthorizationAppleIDProvider`, droit à ajouter et capacité à activer sur l'App ID) ou parcours web `ASWebAuthenticationSession` (Services ID Apple) |
+| **Connexion avec Apple** (directive 4.8) : l'app propose Google et Microsoft, elle doit donc offrir une option équivalente respectueuse de la vie privée ; Se connecter avec Apple la satisfait | serveur prêt (`DOWZE_NOTE_OIDC_APPLE_*`) ; **aucun écran de connexion dans l'app iOS** (seule une adresse de serveur et un jeton dans Réglages › Synchronisation) ; droit `com.apple.developer.applesignin` **absent** de `resources/DowzeNote.entitlements` ; le README iOS indique « Sign in with Apple viendra en phase 3 » | bloquant : écran de connexion ; bouton natif (`ASAuthorizationAppleIDProvider`, droit à ajouter et capacité à activer sur l'App ID) ou parcours web `ASWebAuthenticationSession` (Services ID Apple) |
 | **Suppression du compte dans l'app** (5.1.1(v)) | serveur : `DELETE /v1/me` (grâce de 30 jours) ; **aucun écran dans l'app iOS** | bloquant : écran Réglages › Compte |
 | **Révocation des jetons Apple** à la suppression d'un compte créé avec Se connecter avec Apple | aucun appel à `https://appleid.apple.com/auth/revoke` trouvé dans `server/src` | à ajouter côté serveur avant la sortie |
 | **Partage de données avec une IA tierce** (5.1.2(i) : informer et obtenir l'accord explicite avant d'envoyer des données personnelles à une IA tierce) | aucun écran de consentement « IA / Anthropic » trouvé dans `nb-app` (seul le consentement MCP existe) | écran d'information et d'accord avant la 1re utilisation de l'IA |
 | Contenu généré (1.2) | signalement côté serveur ; blocage par l'utilisateur non prévu | voir §7.3 |
 | Texte d'autorisation **reconnaissance vocale** | `NSSpeechRecognitionUsageDescription` déclaré alors que la transcription passe par whisper.cpp (`nb-transcribe`) | retirer la clé si `SFSpeechRecognizer` n'est pas utilisé |
-| **Manifeste de confidentialité** `PrivacyInfo.xcprivacy` | **absent** de `apps/encre-ios` | à créer (voir [`checklist-release.md`](checklist-release.md) §3) |
-| Achats Sandbox pendant l'examen | serveur : repli Sandbox si `ENCRE_APPLE_ENVIRONMENTS` contient `Sandbox` | poser la variable en production |
+| **Manifeste de confidentialité** `PrivacyInfo.xcprivacy` | **absent** de `apps/dowze-note-ios` | à créer (voir [`checklist-release.md`](checklist-release.md) §3) |
+| Achats Sandbox pendant l'examen | serveur : repli Sandbox si `DOWZE_NOTE_APPLE_ENVIRONMENTS` contient `Sandbox` | poser la variable en production |
 | `NSAllowsLocalNetworking` | justifié par le serveur auto-hébergé | expliqué dans les notes (§10) |

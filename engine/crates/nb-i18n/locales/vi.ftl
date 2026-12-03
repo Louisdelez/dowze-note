@@ -1,4 +1,4 @@
-# Encre — Vietnamese catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
+# Dowze Note — Vietnamese catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
 
 ## Định dạng
 
@@ -107,7 +107,7 @@ library-dated-note = Ghi chú ngày { $date }
 library-untitled = Không tên
 library-folders = Thư mục
 library-copy-title = { $title } (bản sao)
-library-export-archive-name = Thư viện Encre.zip
+library-export-archive-name = Thư viện Dowze Note.zip
 library-folder-not-found = Không tìm thấy thư mục.
 library-folder-too-deep = Thư mục chỉ có thể lồng nhau tối đa sáu cấp.
 library-move-impossible = Không thể di chuyển: thao tác này sẽ tạo vòng lặp hoặc quá nhiều cấp.
@@ -145,7 +145,7 @@ editor-no-open-note = Không có ghi chú nào đang mở.
 
 audio-recording-elsewhere = Đang có bản ghi âm trong một ghi chú khác.
 audio-recording-other-tab = Đang ghi âm trong một tab khác.
-audio-mic-permission-denied = Encre không thể dùng micrô. Hãy cho phép trong cài đặt hệ thống.
+audio-mic-permission-denied = Dowze Note không thể dùng micrô. Hãy cho phép trong cài đặt hệ thống.
 audio-no-microphone = Không có micrô khả dụng. Hãy kết nối hoặc bật micrô.
 audio-mic-in-use = Một ứng dụng khác đang dùng micrô.
 audio-format-unsupported = Định dạng âm thanh này không được hỗ trợ.
@@ -168,7 +168,7 @@ audio-cannot-delete-recording-note = Bạn không thể xóa ghi chú khi đang 
 audio-still-saving = Chờ một chút: bản ghi âm vẫn đang được lưu.
 audio-recording-in-progress = Đang ghi âm.
 audio-stop-before-update = Hãy dừng ghi âm trước khi cài đặt bản cập nhật.
-audio-system-audio-unavailable = Không thể dùng âm thanh của máy tính. Hãy cho phép Encre trong cài đặt hệ thống.
+audio-system-audio-unavailable = Không thể dùng âm thanh của máy tính. Hãy cho phép Dowze Note trong cài đặt hệ thống.
 audio-unavailable = Âm thanh không khả dụng.
 audio-unknown-recording = Không tìm thấy bản ghi âm.
 
@@ -307,7 +307,7 @@ ai-error-uploading-body = Hãy chờ đến khi hình ảnh tải lên xong.
 ai-error-nothing-to-insert-title = Không có gì để chèn
 ai-error-nothing-to-insert-body = Hãy tạo nội dung trước.
 ai-error-outdated-title = Cần cập nhật
-ai-error-outdated-body = Phiên bản Encre này quá cũ đối với máy chủ.
+ai-error-outdated-body = Phiên bản Dowze Note này quá cũ đối với máy chủ.
 ai-error-generic-title = Đã xảy ra sự cố
 ai-error-generic-body = Mã: { $code }
 ai-progress-summary = Đang viết bản tóm tắt…
@@ -439,7 +439,7 @@ calendar-state-not-connected = Kết nối lịch của bạn để có một gh
 calendar-state-no-calendar = Không có lịch? Hãy tự thêm sự kiện của bạn.
 calendar-state-loading = Đang tải sự kiện…
 calendar-state-no-events = Lịch này không có sự kiện nào.
-calendar-state-no-access = Encre không thể xem lịch của bạn. Hãy kết nối lại và cho phép truy cập lịch.
+calendar-state-no-access = Dowze Note không thể xem lịch của bạn. Hãy kết nối lại và cho phép truy cập lịch.
 calendar-state-reconnect = Kết nối lại lịch để xem các sự kiện của bạn.
 calendar-state-load-failed = Không thể tải lịch. Hãy thử lại.
 calendar-form-missing-name = Hãy đặt tên cho sự kiện.
@@ -538,7 +538,7 @@ paywall-flashcard-limit = { $remaining ->
 purchase-error-cancelled = Đã hủy giao dịch mua.
 purchase-error-not-allowed = Tính năng mua đã bị tắt trên thiết bị này.
 purchase-error-unavailable = Sản phẩm này không khả dụng.
-purchase-error-other-account = Giao dịch mua này thuộc về một tài khoản Encre khác.
+purchase-error-other-account = Giao dịch mua này thuộc về một tài khoản Dowze Note khác.
 purchase-error-invalid = Không thể xác minh giao dịch mua.
 purchase-error-store = Cửa hàng ứng dụng không phản hồi.
 purchase-error-network = Bạn cần có kết nối để mua.

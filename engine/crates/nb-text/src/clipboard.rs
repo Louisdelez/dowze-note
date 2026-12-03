@@ -1,7 +1,7 @@
-//! Presse-papiers : fragment riche (format Encre en JSON), texte brut, HTML, Markdown.
+//! Presse-papiers : fragment riche (format Dowze Note en JSON), texte brut, HTML, Markdown.
 //!
 //! La coquille de chaque plateforme lit et écrit le presse-papiers système ; ce module ne fait
-//! que convertir. Types MIME : [`RICH_MIME`] pour le format Encre (copie entre notes, styles
+//! que convertir. Types MIME : [`RICH_MIME`] pour le format Dowze Note (copie entre notes, styles
 //! exacts), `text/html`, `text/markdown`, `text/plain`.
 
 use std::ops::Range;
@@ -13,8 +13,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::snapshot::FieldSnapshot;
 
-/// Type MIME du format riche Encre.
-pub const RICH_MIME: &str = "application/x-encre-rich-text+json";
+/// Type MIME du format riche Dowze Note.
+pub const RICH_MIME: &str = "application/x-dowze-note-rich-text+json";
 /// Version du format riche.
 pub const RICH_FORMAT: u32 = 1;
 

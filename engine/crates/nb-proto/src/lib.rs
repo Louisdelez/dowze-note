@@ -1,10 +1,10 @@
-//! # nb-proto — protocole de synchronisation Encre (client ↔ serveur)
+//! # nb-proto — protocole de synchronisation Dowze Note (client ↔ serveur)
 //!
 //! Types de fil partagés par le client (`nb-sync`) et le serveur, d'après
 //! `docs/specs/api-serveur.md` §4.3, §5 et §11. Tout passe dans des trames WebSocket
 //! **binaires** : un octet de version de protocole suivi d'une [`Envelope`] encodée en postcard
 //! (voir [`encode`] / [`decode`]). Les mêmes types servent aux corps binaires REST
-//! (`application/vnd.encre.ops`) : [`OpBatch`], [`OpResults`], [`LogChunk`].
+//! (`application/vnd.dowze-note.ops`) : [`OpBatch`], [`OpResults`], [`LogChunk`].
 //!
 //! Les ops voyagent **déjà encodées** ([`WireOp::bytes`], format `nb_model::codec::encode_op`)
 //! avec leur identifiant et leur rang en clair : le serveur valide l'ordre et les tailles et
@@ -378,7 +378,7 @@ pub enum MutationKind {
     },
     /// `trash.empty`.
     TrashEmpty,
-    /// `folder.restore` (extension Encre, ajoutée en fin d'enum) : le dossier mis à la corbeille
+    /// `folder.restore` (extension Dowze Note, ajoutée en fin d'enum) : le dossier mis à la corbeille
     /// par `folder.delete` revient, avec ses sous-dossiers et les notes qui y ont été envoyées en
     /// même temps ; il retourne à la racine si son parent n'existe plus.
     FolderRestore {

@@ -1,4 +1,4 @@
-//! # nb-text — texte riche d'Encre : mise en page et édition
+//! # nb-text — texte riche de Dowze Note : mise en page et édition
 //!
 //! Le texte vit dans `nb-model` (RGA de caractères + marques de style ancrées aux caractères,
 //! styles de paragraphe lus au saut de ligne qui précède). Ce crate le **met en page** et

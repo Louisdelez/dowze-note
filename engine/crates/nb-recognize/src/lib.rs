@@ -1,4 +1,4 @@
-//! # nb-recognize — reconnaissance d'écriture, OCR et maths d'Encre
+//! # nb-recognize — reconnaissance d'écriture, OCR et maths de Dowze Note
 //!
 //! Plan de production §3.6 et phase 4 ; inventaire §11 ; écrans 14 (Convertir) et 37 (graphe).
 //!

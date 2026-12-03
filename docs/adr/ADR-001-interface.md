@@ -1,4 +1,4 @@
-# ADR-001 — Interface d'Encre : Slint + canevas wgpu (option A) ou coquilles natives (option B)
+# ADR-001 — Interface de Dowze Note : Slint + canevas wgpu (option A) ou coquilles natives (option B)
 
 - **Statut** : proposé (spike S1 de la phase 0, réalisé dans `spikes/s1-ui`) ; à signer avant la phase 1
 - **Date** : 13 novembre 2026
@@ -67,7 +67,7 @@ dupliquer, masquer/réafficher ; plateau de styles favoris par outil ; popover d
 14 × 5 et curseur 14 crans ; outil texte créant de vraies zones de texte éditables) ; page = texture
 wgpu rendue par notre code à chaque image (fond animé + traits anti-crénelés qui suivent le
 pointeur) ; vue partagée de deux notes avec séparateur ; feuilles modales ; seconde fenêtre ;
-thème clair/sombre ; barre de menus. Design original (identité « Encre », icônes Lucide sous
+thème clair/sombre ; barre de menus. Design original (identité « Dowze Note », icônes Lucide sous
 licence ISC). Un binaire `baseline` dessine **le même canevas** directement dans une surface
 winit + wgpu, sans interface, pour isoler le surcoût de Slint.
 
@@ -100,7 +100,7 @@ winit + wgpu, sans interface, pour isoler le surcoût de Slint.
 | Première image (`main` → première image, à chaud) | Slint + Skia 0,90–0,94 s ; référence winit + wgpu seule 0,52–0,69 s (initialisation Metal/wgpu) ; premier lancement d'un binaire neuf 2–5 s |
 | Binaire macOS release x86_64 (Skia) | 27,9 Mo, 22,0 Mo strippé (FemtoVG : 23,6 Mo) |
 | APK Android arm64 (Skia) | 11,3 Mo |
-| Web : `encre_s1_ui_bg.wasm` (`opt-level=z`, LTO, sans `wasm-opt`) | 6,7 Mo, **2,3 Mo gzip** + 163 Ko de JS |
+| Web : `dowze_note_s1_ui_bg.wasm` (`opt-level=z`, LTO, sans `wasm-opt`) | 6,7 Mo, **2,3 Mo gzip** + 163 Ko de JS |
 
 ### Fonctions (✔ vérifié, ◐ partiel, ✘ absent)
 
@@ -160,7 +160,7 @@ Texte lu dans `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` de la caisse `slin
 
 **Conclusion : une application commerciale propriétaire sur ordinateur, mobile et Web est permise
 sans redevance**, sous réserve de l'attribution. Points d'attention : une future API de greffons
-d'Encre ne doit pas exposer les types Slint ; la licence est attachée à chaque version (une
+de Dowze Note ne doit pas exposer les types Slint ; la licence est attachée à chaque version (une
 évolution défavorable n'affecterait que les versions futures) ; la licence commerciale payante
 (« Slint Software 3.0 ») reste une issue si besoin de support.
 
@@ -233,7 +233,7 @@ Conséquences : plus de code d'interopérabilité (FFI) à écrire et à tester,
 peut être écrite et vérifiée à la compilation (`cargo check --target aarch64-apple-ios`) dès maintenant ; l'édition
 de liens, la signature et l'exécution attendent l'installation de Xcode.
 
-## Retour d'expérience de la phase 1 (coquille ordinateur `apps/encre-desktop`, cœur `nb-app`)
+## Retour d'expérience de la phase 1 (coquille ordinateur `apps/dowze-note-desktop`, cœur `nb-app`)
 
 La phase 1 confirme l'option retenue pour l'ordinateur (Slint 1.18 + Skia sur wgpu, canevas
 `nb-render` dans une texture partagée). Points appris, utiles aux autres coquilles :
@@ -247,7 +247,7 @@ La phase 1 confirme l'option retenue pour l'ordinateur (Slint 1.18 + Skia sur wg
 * **Texture wgpu partagée** : `slint::Image::try_from(wgpu::Texture)` + notificateur de rendu
   (`GraphicsAPI::WGPU30` donne le `Device` / `Queue` de Slint) fonctionne avec Skia et FemtoVG.
   Limite : avec Skia, `Window::take_snapshot` **n'inclut pas** les textures importées (page vide
-  sur la capture) ; les captures scriptées utilisent donc FemtoVG (`ENCRE_RENDERER`). Écran
+  sur la capture) ; les captures scriptées utilisent donc FemtoVG (`DOWZE_NOTE_RENDERER`). Écran
   verrouillé : aucune image n'est produite, la coquille rend les panneaux elle-même avant une
   capture.
 * **Stylet** : le `PointerEvent` de Slint ne transporte ni pression, ni inclinaison, ni type de
@@ -279,13 +279,13 @@ La phase 1 confirme l'option retenue pour l'ordinateur (Slint 1.18 + Skia sur wg
   géométrie du texte en édition pour `UITextInput`).
 * **Non vérifié ici** : affichage à l'écran par Skia (session verrouillée pendant la phase ; le
   banc du spike montrait 60 images/s), pression réelle (pas de tablette), composition IME
-  asiatique, compilation Windows/Linux (déléguée au job CI `encre-desktop`).
+  asiatique, compilation Windows/Linux (déléguée au job CI `dowze-note-desktop`).
 
 ## Addendum Android (14 novembre 2026) : Slint + pont d'accessibilité en Rust (hybride)
 
 **Décision** : Android reste en **Slint 1.18** (mêmes écrans `.slint` que l'ordinateur, dans une fenêtre
 mobile), avec un **pont TalkBack écrit en Rust** : arbre d'éléments de Slint → AccessKit →
-`accesskit_android`. Pas de vues Android natives. Coquille : `apps/encre-android`.
+`accesskit_android`. Pas de vues Android natives. Coquille : `apps/dowze-note-android`.
 
 ### Faits établis
 
@@ -297,20 +297,20 @@ mobile), avec un **pont TalkBack écrit en Rust** : arbre d'éléments de Slint 
 
 ### Mise en œuvre et vérification (émulateur API 35, tablette 1600×2560)
 
-* `apps/encre-android/crates/encre-android/src/a11y.rs` : toutes les 300 ms, et seulement si
-  l'empreinte change, parcours de l'arbre Slint → `encre_android_core::a11y::build_tree` (arbre
+* `apps/dowze-note-android/crates/dowze-note-android/src/a11y.rs` : toutes les 300 ms, et seulement si
+  l'empreinte change, parcours de l'arbre Slint → `dowze_note_android_core::a11y::build_tree` (arbre
   AccessKit plat dans l'ordre de lecture, testé sur l'hôte) → `InjectingAdapter::update_if_active`
   sur la *decor view* de `NativeActivity`. Les actions de TalkBack (activer, incrémenter, valeur)
   reviennent sur le fil de Slint (`invoke_from_event_loop`) ; les événements de survol de
   l'exploration tactile, qui arrivent dans la file d'entrée native et non dans la vue, sont
   réexpédiés à la vue (`dispatchGenericMotionEvent`).
 * **Vérifié** : `uiautomator dump` (qui lit les mêmes `AccessibilityNodeInfo` que TalkBack) liste
-  l'arbre d'Encre : 30 nœuds sur la bibliothèque (boutons « Réglages », « Nouveau »,
+  l'arbre de Dowze Note : 30 nœuds sur la bibliothèque (boutons « Réglages », « Nouveau »,
   « Trier par », champ « Rechercher des notes et des dossiers », éléments de liste des
   collections, etc.) avec classes Android (`Button`, `EditText`, `ListView`…) et bornes justes.
   Les textes statiques passent par la valeur AccessKit (convention d'AccessKit, corrigée après la
   première mesure). TalkBack (`com.google.android.marvin.talkback`) est présent dans l'image
-  `google_apis` ; voir `apps/encre-android/README.md` pour l'état de l'essai TalkBack lui-même.
+  `google_apis` ; voir `apps/dowze-note-android/README.md` pour l'état de l'essai TalkBack lui-même.
 * Arbre hiérarchique par géométrie (chaque élément sous le plus petit conteneur — liste, élément
   de liste, groupe, repère — qui contient son centre), doublons retirés (texte qui répète
   l'étiquette de son bouton, champ interne d'un champ de saisie), identités indépendantes de la
@@ -327,7 +327,7 @@ Cinq classes Java sont exigées par la plate-forme : une activité qui reçoit
 le **service au premier plan** de l'enregistrement (`foregroundServiceType="microphone"`), un
 `ContentProvider` pour la feuille de partage (remplace AndroidX `FileProvider`) un `Runnable`
 pour poster sur le fil UI et le rappel du retour prédictif. **Aucune n'est écrite en Java** : le crate `dexgen` (Rust, ≈ 600 lignes)
-émet directement le bytecode DEX à partir de la table `encre_android_core::jclasses` ; tous les
+émet directement le bytecode DEX à partir de la table `dowze_note_android_core::jclasses` ; tous les
 corps sont des méthodes `native` Rust enregistrées dans `JNI_OnLoad`, sauf trois corps triviaux
 émis en bytecode (`super.<init>()`, `System.loadLibrary`, `return true`). Vérifié : `dexdump`
 accepte le fichier, ART charge les classes et la bibliothèque depuis l'initialiseur statique de
@@ -339,7 +339,7 @@ deux tiers, sous licences compatibles.
 
 Le `PointerEvent` de Slint ne porte ni pression ni inclinaison, et sur Android 1.18 un
 `TouchArea` ne reçoit pas les déplacements d'un toucher en `pointer-event`. Le backend Android de
-Slint est donc vendu avec trois petits correctifs (`apps/encre-android/vendor/`) : crochet sur
+Slint est donc vendu avec trois petits correctifs (`apps/dowze-note-android/vendor/`) : crochet sur
 chaque `MotionEvent` brut (pression, `AXIS_TILT`, orientation, type d'outil, échantillons
 historiques, survol, bouton du stylet), molette (`todo!()` en amont, plantage), choix des backends
 wgpu. Les déplacements d'un geste commencé sur le canevas sont envoyés à l'éditeur par le crochet.
@@ -347,7 +347,7 @@ wgpu. Les déplacements d'un geste commencé sur le canevas sont envoyés à l'�
 ### Retour du système et clavier logiciel
 
 * Retour prédictif (Android 13+) : `enableOnBackInvokedCallback` et une cinquième classe générée,
-  `BackCallback implements OnBackInvokedCallback`, enregistrée seulement quand Encre a une surface à
+  `BackCallback implements OnBackInvokedCallback`, enregistrée seulement quand Dowze Note a une surface à
   fermer ou un écran à quitter ; avant Android 13, crochet sur la touche Retour (backend Slint
   corrigé). Ordre : feuille, popover, gestionnaire de pages, recherche, édition de texte, éditeur →
   bibliothèque ; la bibliothèque laisse le système fermer l'app.
@@ -365,11 +365,11 @@ wgpu. Les déplacements d'un geste commencé sur le canevas sont envoyés à l'�
 * Piège trouvé : remplacer un modèle Slint (`set_*(ModelRc::new(…))`) recrée les éléments répétés ;
   un appui en cours sur l'un d'eux est perdu. La coquille Android ne remplace plus un modèle que si
   son contenu change. **La coquille de bureau a le même motif** (`push_editor` dans
-  `apps/encre-desktop/src/window.rs`) : à la souris le clic est bref et passe, mais un écran tactile
+  `apps/dowze-note-desktop/src/window.rs`) : à la souris le clic est bref et passe, mais un écran tactile
   sous Windows ou Linux y serait exposé.
 
 * Éditeur de graphe : la feuille mobile réutilise le global `Rg` de
-  `apps/encre-desktop/ui/recognize.slint` et les commandes de nb-app (`PreviewGraph`, `InsertGraph`,
+  `apps/dowze-note-desktop/ui/recognize.slint` et les commandes de nb-app (`PreviewGraph`, `InsertGraph`,
   `UpdateGraph`, `GraphFromSelection`, `RotateGraph`) ; seule la mise en page change (carte à deux
   colonnes sur tablette, plein écran empilé sur téléphone).
 * Plus aucun chemin sous `/data/local/tmp` dans la version : sans `getFilesDir()`, l'application
@@ -379,6 +379,6 @@ wgpu. Les déplacements d'un geste commencé sur le canevas sont envoyés à l'�
 
 * Android partage l'interface de l'ordinateur (bibliothèque, éditeur, boîte à outils, popovers,
   pages, étude, audio) ; seuls la bibliothèque compacte du téléphone, les feuilles d'actions et les
-  réglages sont propres à Android (`apps/encre-android/ui/mobile.slint`).
+  réglages sont propres à Android (`apps/dowze-note-android/ui/mobile.slint`).
 * Risque principal : dépendance à une API interne de test de Slint (`ElementHandle`) et à un
   backend corrigé ; parade : version de Slint épinglée (`=1.18.1`), correctifs à proposer en amont.

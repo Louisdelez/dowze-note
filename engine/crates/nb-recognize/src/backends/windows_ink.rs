@@ -153,7 +153,7 @@ impl WindowsInkRecognizer {
             let strokes = r.GetStrokes().map(|v| v.into_iter().filter_map(|s| s.Id().ok()).filter_map(|i| ids.get(&i).copied()).collect()).unwrap_or_default();
             words.push(WordHyp { text, alternatives: cands.into_iter().skip(1).collect(), confidence: None, bbox: None, strokes });
         }
-        // Les mots sont rendus dans l'ordre de lecture ; regroupés par ligne d'Encre.
+        // Les mots sont rendus dans l'ordre de lecture ; regroupés par ligne de Dowze Note.
         let seg = crate::segment::segment(strokes, &Default::default());
         let mut lines: Vec<LineHyp> = seg.lines.iter().map(|_| LineHyp::default()).collect();
         for w in words {

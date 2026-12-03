@@ -1,10 +1,10 @@
-//! # nb-i18n — localisation d'Encre
+//! # nb-i18n — localisation de Dowze Note
 //!
 //! * Catalogues [Fluent](https://projectfluent.org) intégrés au binaire (`locales/*.ftl`) : le
 //!   français est la langue de référence, l'anglais la langue de repli ; 21 autres langues sont
 //!   des **brouillons traduits automatiquement** (en-tête de chaque fichier) à faire relire.
-//! * Identifiants propres à Encre (`library-untitled-note`, `audio-mic-in-use`…), textes écrits
-//!   pour Encre : les sens viennent de `docs/specs/chaines-par-ecran.md`, pas la formulation.
+//! * Identifiants propres à Dowze Note (`library-untitled-note`, `audio-mic-in-use`…), textes écrits
+//!   pour Dowze Note : les sens viennent de `docs/specs/chaines-par-ecran.md`, pas la formulation.
 //! * Pluriels CLDR (via `intl_pluralrules`, intégré à `fluent-bundle`), dates, heures, temps
 //!   relatif et durées par messages de catalogue, nombres par table de séparateurs. Pas d'ICU4X :
 //!   ses données de dates et de nombres pèsent plusieurs centaines de kilo-octets compressés par

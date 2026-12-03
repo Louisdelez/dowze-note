@@ -1,4 +1,4 @@
-# Encre Privacy Policy
+# Dowze Note Privacy Policy
 
 > Draft of 14 November 2026, to be reviewed by a lawyer. `<TO DECIDE>` marks missing details.
 > The French version (`politique-confidentialite.md`) is the reference.
@@ -6,7 +6,7 @@
 **Controller**: `<TO DECIDE: company name, address, registration number>`.
 **Privacy contact**: `<TO DECIDE: privacy@…>`. **Data protection officer**: `<TO DECIDE>`.
 
-Encre is a note-taking app (handwriting, text, PDFs, audio recordings) with sync, sharing, a
+Dowze Note is a note-taking app (handwriting, text, PDFs, audio recordings) with sync, sharing, a
 calendar and AI-assisted study features. This policy explains what data we process, why, for how
 long, and how to exercise your rights.
 
@@ -89,7 +89,7 @@ organisation or managed device can also turn it off. **AI is off by default for 
 
 ## 5. Children and students
 
-Encre is not intended for children under 13 outside a school setting. If someone states they are
+Dowze Note is not intended for children under 13 outside a school setting. If someone states they are
 under 13 on a personal account, the account is refused and erased immediately. In a school,
 student accounts are created or managed by the school, which acts as controller and can request
 the export or erasure of a student's data; we then act as processor (see the data processing

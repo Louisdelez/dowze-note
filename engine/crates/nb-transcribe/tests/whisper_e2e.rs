@@ -90,7 +90,7 @@ fn batch_wer_language_and_timestamps() {
 
 #[test]
 #[ignore = "modèles whisper + say"]
-fn batch_from_encre_opus_and_small_chunks_match_wav() {
+fn batch_from_dowze_note_opus_and_small_chunks_match_wav() {
     let Some(fx) = fixtures() else { return };
     let mut rec = recognizer("base");
     let (_, text, wav) = &fx[0];

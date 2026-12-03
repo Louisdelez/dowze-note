@@ -1,4 +1,4 @@
-# nb-render — rendu GPU d'Encre (wgpu 30)
+# nb-render — rendu GPU de Dowze Note (wgpu 30)
 
 Rendu des pages et de l'encre sur **wgpu 30** : Metal / Vulkan / D3D12 en natif, **WebGPU** et
 **WebGL2** (repli) sur le web. Décision et alternatives : `docs/adr/ADR-003-moteur-encre.md`.
@@ -13,7 +13,7 @@ Rendu des pages et de l'encre sur **wgpu 30** : Metal / Vulkan / D3D12 en natif,
 | `paper` | `Page` (rectangle, marges, papier) et `Paper` (`Flair` lignes / grille / points, espacement, couleurs, épaisseur 0,5, rayon des points 1, `bleeds`, `centered`). Letter 612 × 792 et marges 36 par défaut. |
 | `camera` | Zoom (pixels par point), origine, cadrage de page, zoom autour d'un point, transformations page → clip et écran → clip. |
 | `offscreen` | Rendu hors écran complet → RGBA → PNG ; décodage PNG et comparaison ; **vignettes** (`render_thumbnail` : plus petit côté ≥ 864 px, Letter → 864 × 1118). |
-| `graph` (fonction `graph`, par défaut) | Graphes de fonctions : géométrie `nb-plot` (courbes, axes, graduations, quadrillage, marqueurs) en polylignes épaissies, **étiquettes** mises en page par `nb-text` (`label::LabelShaper`, parley + polices embarquées : lettres, chiffres, π) et remplies en règle non nulle. Image de référence `golden/graph.png` (`tests/graph.rs`, `ENCRE_UPDATE_GOLDEN=1` pour la réécrire). |
+| `graph` (fonction `graph`, par défaut) | Graphes de fonctions : géométrie `nb-plot` (courbes, axes, graduations, quadrillage, marqueurs) en polylignes épaissies, **étiquettes** mises en page par `nb-text` (`label::LabelShaper`, parley + polices embarquées : lettres, chiffres, π) et remplies en règle non nulle. Image de référence `golden/graph.png` (`tests/graph.rs`, `DOWZE_NOTE_UPDATE_GOLDEN=1` pour la réécrire). |
 | `gpu` | Demande d'adaptateur/périphérique ; contexte sans fenêtre (`headless`, natif). |
 | `shaders/ink.wgsl` | Encre (alpha prémultiplié), mode « multiplier », grain du crayon (bruit de valeur identique à `nb_ink::noise`), hachures du ruban, papier analytique anticrénelé, composition des tuiles. |
 

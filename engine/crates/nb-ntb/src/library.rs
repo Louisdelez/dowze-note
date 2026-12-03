@@ -6,8 +6,8 @@
 //!   de révisions d'étude par note ;
 //! * `notes/<uuid>.ntb` : chaque note au format `.ntb` (journal disponible, assets référencés,
 //!   vignette), lisible par tout lecteur `.ntb`, avec deux entrées privées pour une
-//!   restauration sans perte : `encre/snapshot` (instantané local s'il existe, le journal ayant
-//!   pu être compacté) et `encre/ops` (journal natif après l'instantané, ops d'étude comprises,
+//!   restauration sans perte : `dowze-note/snapshot` (instantané local s'il existe, le journal ayant
+//!   pu être compacté) et `dowze-note/ops` (journal natif après l'instantané, ops d'étude comprises,
 //!   qui n'ont pas d'équivalent `.ntb`) ;
 //! * `audio/<uuid>` : flux audio bruts pas encore convertis en asset.
 //!
@@ -34,8 +34,8 @@ use crate::codec::BundleHeader;
 
 /// Version du format d'archive.
 pub const LIBRARY_FORMAT: u32 = 1;
-const SNAPSHOT_ENTRY: &str = "encre/snapshot";
-const OPS_ENTRY: &str = "encre/ops";
+const SNAPSHOT_ENTRY: &str = "dowze-note/snapshot";
+const OPS_ENTRY: &str = "dowze-note/ops";
 
 /// `library.json`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -37,9 +37,9 @@ fn golden_styles() {
     d.style(p, "couleur", CharStylePatch { color: Some(Some(Color::rgb(0xe1, 0x4e, 0x41))), ..cs() });
     d.style(p, "2 et", CharStylePatch { superscript: Some(true), ..cs() });
     d.style(p, "2O", CharStylePatch { subscript: Some(true), ..cs() });
-    let p = d.plain("Code en ligne `let x = 1;` et un lien vers encre.app ici.");
+    let p = d.plain("Code en ligne `let x = 1;` et un lien vers dowze-note.app ici.");
     d.style(p, "let x = 1;", CharStylePatch { code: Some(true), ..cs() });
-    d.style(p, "encre.app", CharStylePatch { link: Some(Some("https://encre.app".into())), ..cs() });
+    d.style(p, "dowze-note.app", CharStylePatch { link: Some(Some("https://dowze-note.app".into())), ..cs() });
     let p = d.plain("Légende 12 pt en JetBrains Mono, et Inter 21 pt gras italique.");
     d.style(p, "Légende 12 pt en JetBrains Mono", CharStylePatch { font_size: Some(Some(12.0)), font_family: Some(Some("JetBrains Mono".into())), ..cs() });
     d.style(p, "Inter 21 pt gras italique", CharStylePatch { font_size: Some(Some(21.0)), bold: Some(true), italic: Some(true), ..cs() });

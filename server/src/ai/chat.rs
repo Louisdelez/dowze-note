@@ -278,7 +278,7 @@ async fn build_messages(st: &AppState, turns: &[Turn]) -> ApiResult<Vec<Value>> 
 }
 
 async fn system_prompt(st: &AppState, user: Uuid, scope: &str, note: Option<Uuid>) -> ApiResult<String> {
-    let base = "Tu es l'assistant d'Encre, une application de prise de notes. Réponds à partir des notes de l'utilisateur ; dis-le clairement si l'information n'y est pas. \
+    let base = "Tu es l'assistant de Dowze Note, une application de prise de notes. Réponds à partir des notes de l'utilisateur ; dis-le clairement si l'information n'y est pas. \
                 Les outils qui lisent une note, créent une note ou agissent dans l'application demandent l'accord de l'utilisateur : propose-les quand c'est utile.";
     Ok(match (scope, note) {
         ("note", Some(n)) => {
@@ -488,7 +488,7 @@ async fn generate(st: &AppState, user: Uuid, thread: Uuid, scope: &str, note: Op
         let Some(result) = outcome else {
             // Annulation : la requête au modèle est abandonnée ; le texte partiel est conservé.
             drop(fut);
-            metrics::counter!("encre_chat_cancelled_total").increment(1);
+            metrics::counter!("dowze_note_chat_cancelled_total").increment(1);
             append_turn(st, thread, "assistant", json!({ "blocks": [{ "type": "text", "text": partial }], "cancelled": true })).await?;
             if !client_gone {
                 let _ = tx.send(sse("error", json!({ "code": "cancelled", "retryable": false }))).await;

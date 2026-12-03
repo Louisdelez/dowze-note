@@ -194,7 +194,7 @@ async fn comments(State(st): State<AppState>, user: AuthUser, Path(id): Path<Uui
 }
 
 fn up_to_seq(h: &HeaderMap) -> ApiResult<i64> {
-    h.get("encre-up-to-seq").and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok()).ok_or_else(|| ApiError::invalid("en-tête Encre-Up-To-Seq requis"))
+    h.get("dowze-note-up-to-seq").and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok()).ok_or_else(|| ApiError::invalid("en-tête Dowze-Note-Up-To-Seq requis"))
 }
 
 async fn put_thumbnail(State(st): State<AppState>, user: AuthUser, Path(id): Path<Uuid>, headers: HeaderMap, body: Bytes) -> ApiResult<StatusCode> {
@@ -243,7 +243,7 @@ async fn get_thumbnail(State(st): State<AppState>, user: AuthUser, Path(id): Pat
     let (seq, key, mime) = row.ok_or_else(ApiError::not_found)?;
     let data = st.store.get(&key).await?;
     let mut r = ([(header::CONTENT_TYPE, HeaderValue::from_str(&mime).expect("ascii"))], data).into_response();
-    r.headers_mut().insert("encre-up-to-seq", HeaderValue::from(seq));
+    r.headers_mut().insert("dowze-note-up-to-seq", HeaderValue::from(seq));
     Ok(r)
 }
 

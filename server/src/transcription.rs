@@ -373,7 +373,7 @@ async fn http_chunk(State(st): State<AppState>, user: AuthUser, Path((sid, index
     let row: Option<(Uuid, Option<String>)> = sqlx::query_as("select note_id, language from live_sessions where session_id = $1 and user_id = $2 and state = 'active'")
         .bind(sid).bind(user.user_id).fetch_optional(&st.db).await?;
     let (note, language) = row.ok_or_else(ApiError::not_found)?;
-    let start_ms: i64 = headers.get("encre-start-ms").and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok()).unwrap_or(0);
+    let start_ms: i64 = headers.get("dowze-note-start-ms").and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok()).unwrap_or(0);
     let ctx = LiveCtx { session_id: sid, user: user.user_id, note, language };
     let segs = live_chunk(&st, &ctx, index, start_ms, &body).await?;
     Ok(Json(json!({ "chunk_index": index, "duplicate": segs.is_none(), "segments": segs.unwrap_or_default() })))
@@ -415,7 +415,7 @@ pub struct Candidate {
 /// Moteur de reconnaissance d'écriture côté serveur (la voie principale reste locale).
 #[async_trait]
 pub trait HandwritingRecognizer: Send + Sync + 'static {
-    /// Reconnaît des traits encodés (chemins Encre, codec `nb_model::path`).
+    /// Reconnaît des traits encodés (chemins Dowze Note, codec `nb_model::path`).
     async fn recognize(&self, language: &str, strokes: &[Vec<u8>], math: bool) -> anyhow::Result<Vec<Candidate>>;
 }
 

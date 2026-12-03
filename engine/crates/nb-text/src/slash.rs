@@ -65,7 +65,7 @@ impl SlashCommand {
         }
     }
 
-    /// Libellé français (traduction Encre).
+    /// Libellé français (traduction Dowze Note).
     pub fn label_fr(self) -> &'static str {
         match self {
             SlashCommand::Heading1 => "Titre 1",

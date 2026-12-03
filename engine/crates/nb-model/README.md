@@ -1,6 +1,6 @@
-# nb-model — modèle de données d'Encre
+# nb-model — modèle de données de Dowze Note
 
-`nb-model` est le noyau de données d'Encre. Une note y est un **journal d'opérations CRDT**,
+`nb-model` est le noyau de données de Dowze Note. Une note y est un **journal d'opérations CRDT**,
 matérialisé en un état que le moteur de rendu interroge. Le crate n'a ni interface, ni E/S,
 ni threads, ni horloge système, ni aléa : il se compile pour `wasm32-unknown-unknown`.
 
@@ -158,7 +158,7 @@ Une op est transitoire si elle porte `transient` (interaction + délai), ou si c
 journalisée et expire. `PresenceTracker` garde la présence des pairs et les ops des interactions
 en cours.
 
-### Graphes de fonctions (extension Encre, écran 37)
+### Graphes de fonctions (extension Dowze Note, écran 37)
 
 - `EntityBody::Graph(Box<GraphState>)`, `EntityKind::Graph`, ops `Payload::CreateGraph` et
   `Payload::ModifyGraphs` (placées après `Study`, en fin d'enum : compatibilité postcard),
@@ -200,7 +200,7 @@ en cours.
 
 `Payload::ntb_kind()` donne le discriminant `.ntb` de chaque op, ou `None` pour une extension.
 
-| `.ntb` | Encre | Notes pour le convertisseur |
+| `.ntb` | Dowze Note | Notes pour le convertisseur |
 |---|---|---|
 | 1 `SetMetadata` | `SetMetadata` | Enveloppe `Set*` sans valeur (« non défini ») → valeur de création, puis défaut |
 | 2 `AssetCloudPersisted` | `AssetPersisted` | site 65535 |

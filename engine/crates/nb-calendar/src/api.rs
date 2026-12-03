@@ -13,7 +13,7 @@
 //! | `GET /v1/calendar/changes?since=` | journal des événements bruts (séries + exceptions) depuis `since` |
 //! | `GET/POST /v1/calendar/ics-subscriptions`, `DELETE …/{id}` | flux ICS interrogé par le serveur |
 //! | `GET /v1/calendar/links`, `PUT/DELETE …/events/{key}`, `…/series/{key}` | notes et dossiers liés |
-//! | `GET/POST /v1/calendar/manual-events`, `PATCH/DELETE …/{id}` | événements créés dans Encre |
+//! | `GET/POST /v1/calendar/manual-events`, `PATCH/DELETE …/{id}` | événements créés dans Dowze Note |
 //! | `POST /v1/calendar/syllabus/extract` | import de syllabus par IA |
 //!
 //! Le serveur prévient aussi par WebSocket : `notify {"type": "calendar_changed", "seq"}`.
@@ -182,7 +182,7 @@ pub mod req {
     pub fn events(from_ms: i64, to_ms: i64) -> HttpRequest {
         HttpRequest::get(format!("/v1/calendar/events?from_ms={from_ms}&to_ms={to_ms}"))
     }
-    /// `POST /v1/calendar/manual-events` (événement créé dans Encre).
+    /// `POST /v1/calendar/manual-events` (événement créé dans Dowze Note).
     pub fn manual_create(body: &serde_json::Value) -> HttpRequest {
         HttpRequest::json("POST", "/v1/calendar/manual-events".into(), body)
     }

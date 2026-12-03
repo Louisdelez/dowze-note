@@ -409,7 +409,7 @@ pub(crate) fn flatten_annotations(doc: &mut Document) -> usize {
                 s.dict.set("Type", "XObject");
                 s.dict.set("Subtype", "Form");
             }
-            let name = format!("EncreAP{k}");
+            let name = format!("DowzeNoteAP{k}");
             content.extend_from_slice(format!("q {} {} {} {} {} {} cm /{name} Do Q\n", a[0], a[1], a[2], a[3], a[4], a[5]).as_bytes());
             names.push((name, *sid));
         }

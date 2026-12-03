@@ -1,14 +1,14 @@
-//! E-mails : modèles FR / EN (Fluent, `locales/mail/*.ftl`, rédaction propre à Encre) et
+//! E-mails : modèles FR / EN (Fluent, `locales/mail/*.ftl`, rédaction propre à Dowze Note) et
 //! transports derrière le trait [`Mailer`].
 //!
 //! | Transport | Activation (environnement uniquement) |
 //! |---|---|
-//! | journal (développement, défaut) | `ENCRE_MAIL_TRANSPORT=log` ou rien de configuré |
-//! | SMTP (`lettre`, TLS rustls) | `ENCRE_SMTP_URL` (`smtps://user:pass@hôte:465`, `smtp://hôte:587?tls=required`), `ENCRE_MAIL_FROM` |
-//! | API HTTP | `ENCRE_MAIL_HTTP_URL`, `ENCRE_MAIL_HTTP_TOKEN`, `ENCRE_MAIL_HTTP_FORMAT` (`resend` par défaut : `{from,to,subject,text,html}` + `Authorization: Bearer` ; `postmark` : `{From,To,Subject,TextBody,HtmlBody}` + `X-Postmark-Server-Token`), `ENCRE_MAIL_FROM` |
+//! | journal (développement, défaut) | `DOWZE_NOTE_MAIL_TRANSPORT=log` ou rien de configuré |
+//! | SMTP (`lettre`, TLS rustls) | `DOWZE_NOTE_SMTP_URL` (`smtps://user:pass@hôte:465`, `smtp://hôte:587?tls=required`), `DOWZE_NOTE_MAIL_FROM` |
+//! | API HTTP | `DOWZE_NOTE_MAIL_HTTP_URL`, `DOWZE_NOTE_MAIL_HTTP_TOKEN`, `DOWZE_NOTE_MAIL_HTTP_FORMAT` (`resend` par défaut : `{from,to,subject,text,html}` + `Authorization: Bearer` ; `postmark` : `{From,To,Subject,TextBody,HtmlBody}` + `X-Postmark-Server-Token`), `DOWZE_NOTE_MAIL_FROM` |
 //!
-//! `ENCRE_MAIL_TRANSPORT` (`log`, `smtp`, `http`) force le choix ; sinon SMTP si `ENCRE_SMTP_URL`
-//! est défini, puis HTTP si `ENCRE_MAIL_HTTP_URL` l'est.
+//! `DOWZE_NOTE_MAIL_TRANSPORT` (`log`, `smtp`, `http`) force le choix ; sinon SMTP si `DOWZE_NOTE_SMTP_URL`
+//! est défini, puis HTTP si `DOWZE_NOTE_MAIL_HTTP_URL` l'est.
 
 use std::sync::Arc;
 
@@ -162,24 +162,24 @@ impl Mailer for HttpMailer {
 /// Transport choisi par l'environnement (voir l'en-tête du module).
 pub fn from_env(http: &reqwest::Client) -> Arc<dyn Mailer> {
     let var = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
-    let from = var("ENCRE_MAIL_FROM").unwrap_or_else(|| "Encre <no-reply@localhost>".into());
-    let choice = var("ENCRE_MAIL_TRANSPORT").unwrap_or_else(|| {
-        if var("ENCRE_SMTP_URL").is_some() {
+    let from = var("DOWZE_NOTE_MAIL_FROM").unwrap_or_else(|| "Dowze Note <no-reply@localhost>".into());
+    let choice = var("DOWZE_NOTE_MAIL_TRANSPORT").unwrap_or_else(|| {
+        if var("DOWZE_NOTE_SMTP_URL").is_some() {
             "smtp".into()
-        } else if var("ENCRE_MAIL_HTTP_URL").is_some() {
+        } else if var("DOWZE_NOTE_MAIL_HTTP_URL").is_some() {
             "http".into()
         } else {
             "log".into()
         }
     });
     let built: anyhow::Result<Arc<dyn Mailer>> = match choice.as_str() {
-        "smtp" => var("ENCRE_SMTP_URL").ok_or_else(|| anyhow::anyhow!("ENCRE_SMTP_URL absent")).and_then(|u| Ok(Arc::new(SmtpMailer::new(&u, &from)?) as Arc<dyn Mailer>)),
-        "http" => match (var("ENCRE_MAIL_HTTP_URL"), var("ENCRE_MAIL_HTTP_TOKEN")) {
+        "smtp" => var("DOWZE_NOTE_SMTP_URL").ok_or_else(|| anyhow::anyhow!("DOWZE_NOTE_SMTP_URL absent")).and_then(|u| Ok(Arc::new(SmtpMailer::new(&u, &from)?) as Arc<dyn Mailer>)),
+        "http" => match (var("DOWZE_NOTE_MAIL_HTTP_URL"), var("DOWZE_NOTE_MAIL_HTTP_TOKEN")) {
             (Some(url), Some(token)) => {
-                let format = if var("ENCRE_MAIL_HTTP_FORMAT").as_deref() == Some("postmark") { HttpFormat::Postmark } else { HttpFormat::Resend };
+                let format = if var("DOWZE_NOTE_MAIL_HTTP_FORMAT").as_deref() == Some("postmark") { HttpFormat::Postmark } else { HttpFormat::Resend };
                 Ok(Arc::new(HttpMailer::new(http.clone(), url, token, from, format)))
             }
-            _ => Err(anyhow::anyhow!("ENCRE_MAIL_HTTP_URL et ENCRE_MAIL_HTTP_TOKEN requis")),
+            _ => Err(anyhow::anyhow!("DOWZE_NOTE_MAIL_HTTP_URL et DOWZE_NOTE_MAIL_HTTP_TOKEN requis")),
         },
         _ => Ok(Arc::new(LogMailer)),
     };
@@ -351,7 +351,7 @@ pub fn render(to: &str, locale: &str, name: Option<&str>, t: &Template) -> Mail 
         }
     };
     let k = t.key();
-    let subject = msg(locale, &format!("{k}-subject"), &a).unwrap_or_else(|| "Encre".into());
+    let subject = msg(locale, &format!("{k}-subject"), &a).unwrap_or_else(|| "Dowze Note".into());
     let body = msg(locale, &format!("{k}-body"), &a).unwrap_or_default();
     let action = msg(locale, &format!("{k}-action"), &a);
     let mut na = FluentArgs::new();
@@ -446,8 +446,8 @@ mod tests {
             Template::DeletionScheduled { at_ms: 1_797_000_000_000 },
             Template::DeletionCancelled,
             Template::ExportReady { link: "https://x/e".into(), days: 7 },
-            Template::OrgInvite { org: "Collège".into(), link: "encre://o".into() },
-            Template::OrgInviteReminder { org: "Collège".into(), link: "encre://o".into() },
+            Template::OrgInvite { org: "Collège".into(), link: "dowze-note://o".into() },
+            Template::OrgInviteReminder { org: "Collège".into(), link: "dowze-note://o".into() },
             Template::NoteShared { title: "Chimie".into(), sender: "Léa".into(), message: Some("Pour demain <b>".into()), link: "https://x/n".into() },
             Template::NoteInvite { title: "Chimie".into(), sender: "Léa".into(), message: None, link: "https://x/n".into() },
             Template::McpConsent { link: "https://x/c".into() },
@@ -460,7 +460,7 @@ mod tests {
             for t in &samples {
                 assert!(Template::KEYS.contains(&t.key()));
                 let m = render("a@b.c", l, Some("Sam"), t);
-                assert!(!m.subject.is_empty() && m.subject != "Encre", "{l}/{}", t.key());
+                assert!(!m.subject.is_empty() && m.subject != "Dowze Note", "{l}/{}", t.key());
                 assert!(!m.body.contains("{ $") && !m.body.contains('{'), "{l}/{} : {}", t.key(), m.body);
                 let html = m.html.unwrap();
                 assert!(!html.contains("<b>"), "HTML échappé");

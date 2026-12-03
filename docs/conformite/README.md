@@ -41,7 +41,7 @@ du carnet d'adresses, historique de navigation. Les adresses IP servent à la li
 
 | Droit | Route | Comportement |
 |---|---|---|
-| Accès, portabilité (art. 15, 20) | `POST /v1/me/export`, `GET /v1/me/export/{job}` | archive ZIP : profil, appareils, abonnements, notes (métadonnées, journal `journal.encre`, commentaires), contenus binaires intégrés jusqu'à 64 Mio puis liens signés, IA, calendrier (sans jetons), organisation, droits d'abonnement, galerie, autocollants, assistance, journal de confidentialité (`server/src/compliance.rs::export_extras`). Lien envoyé par e-mail, valable 7 jours ; archive supprimée du stockage ensuite. |
+| Accès, portabilité (art. 15, 20) | `POST /v1/me/export`, `GET /v1/me/export/{job}` | archive ZIP : profil, appareils, abonnements, notes (métadonnées, journal `journal.dowzenote`, commentaires), contenus binaires intégrés jusqu'à 64 Mio puis liens signés, IA, calendrier (sans jetons), organisation, droits d'abonnement, galerie, autocollants, assistance, journal de confidentialité (`server/src/compliance.rs::export_extras`). Lien envoyé par e-mail, valable 7 jours ; archive supprimée du stockage ensuite. |
 | Rectification | `PATCH /v1/me`, `PUT /v1/me/settings` | nom, avatar, langue, fuseau, profil, réglage IA |
 | Effacement (art. 17) | `DELETE /v1/me` | délai de grâce de 30 jours (se reconnecter annule), puis **effacement en cascade** (`compliance::erase_user`) : toutes les tables ci-dessus, objets du stockage (archives d'export, galerie, instantanés, miniatures, assets devenus orphelins), notes privées vidées immédiatement, espaces partagés transmis au plus ancien membre, ligne `users` conservée comme pierre tombale anonymisée (`deleted+<id>@invalid`). |
 | Opposition, limitation | réglage IA (`ai_enabled`), télémétrie sur consentement, déconnexion d'un calendrier, retrait de la galerie | — |
@@ -66,12 +66,12 @@ Données conservées après effacement, et pourquoi :
 
 Les spécifications imposent seulement l'âge minimum de 16 ans pour la galerie
 (`docs/specs/ecrans/40-galerie.md` §4.7) et l'absence de Learn en déploiement scolaire géré
-(`docs/specs/offres-quotas.md`). Le reste est une politique d'Encre, choisie pour la protection
+(`docs/specs/offres-quotas.md`). Le reste est une politique de Dowze Note, choisie pour la protection
 dès la conception (art. 25 RGPD) :
 
 | Contrôle | Règle | Code |
 |---|---|---|
-| Barrière d'âge neutre | `PUT /v1/me/age { age }` : seule la tranche est conservée ; seuils `ENCRE_AGE_CHILD` (13) et `ENCRE_AGE_ADULT` (16, majorité numérique la plus haute de l'UE) | `compliance::put_age` |
+| Barrière d'âge neutre | `PUT /v1/me/age { age }` : seule la tranche est conservée ; seuils `DOWZE_NOTE_AGE_CHILD` (13) et `DOWZE_NOTE_AGE_ADULT` (16, majorité numérique la plus haute de l'UE) | `compliance::put_age` |
 | Moins de 13 ans, compte personnel | refus `403 parental_consent_required` et **effacement immédiat** (aucune donnée gardée) | idem |
 | Moins de 13 ans, compte d'établissement | autorisé : l'établissement agit pour les parents (exception scolaire COPPA, consentement de l'établissement) | `Profile::managed` |
 | IA des mineurs | désactivée à la déclaration ; mineur sur compte personnel (13-15 ans) : réactivation explicite possible ; moins de 13 ans sur compte personnel : impossible ; compte géré : selon `PUT /v1/orgs/{id}/privacy { minor_ai }` (par défaut non) | `compliance::ai_restriction`, `entitlements::require_ai` |
@@ -86,21 +86,21 @@ dès la conception (art. 25 RGPD) :
 Configuration MDM côté appareil : `docs/mdm/` (`AiFeaturesAllowed`, `PurchasesAllowed`,
 `LicenseKey`…).
 
-## 4. Durées de conservation (`ENCRE_RETENTION_*`)
+## 4. Durées de conservation (`DOWZE_NOTE_RETENTION_*`)
 
 | Donnée | Défaut | Variable |
 |---|---|---|
-| Délai de grâce avant effacement du compte | 30 jours | `ENCRE_RETENTION_DELETION_GRACE_DAYS` |
-| Corbeille | 30 jours | `ENCRE_TRASH_RETENTION_DAYS` |
-| Historique complet des notes | 90 jours (puis instantané) | `ENCRE_HISTORY_RETENTION_DAYS` |
-| Archives d'export | 7 jours | `ENCRE_RETENTION_EXPORT_DAYS` |
-| Tâches terminées (IA, transcription, export) | 90 jours | `ENCRE_RETENTION_JOBS_DAYS` |
-| Demandes d'assistance | 2 ans | `ENCRE_RETENTION_SUPPORT_DAYS` |
-| Télémétrie anonyme | 90 jours | `ENCRE_RETENTION_TELEMETRY_DAYS` |
-| Sessions expirées ou révoquées | 30 jours | `ENCRE_RETENTION_SESSIONS_DAYS` |
-| Journal d'audit des organisations | 2 ans | `ENCRE_RETENTION_ORG_AUDIT_DAYS` (0 = sans limite) |
-| Journal de confidentialité | 6 ans | `ENCRE_RETENTION_PRIVACY_EVENTS_DAYS` |
-| Discussions IA inactives | conservées jusqu'à suppression | `ENCRE_RETENTION_AI_CHAT_DAYS` (0 = sans limite) |
+| Délai de grâce avant effacement du compte | 30 jours | `DOWZE_NOTE_RETENTION_DELETION_GRACE_DAYS` |
+| Corbeille | 30 jours | `DOWZE_NOTE_TRASH_RETENTION_DAYS` |
+| Historique complet des notes | 90 jours (puis instantané) | `DOWZE_NOTE_HISTORY_RETENTION_DAYS` |
+| Archives d'export | 7 jours | `DOWZE_NOTE_RETENTION_EXPORT_DAYS` |
+| Tâches terminées (IA, transcription, export) | 90 jours | `DOWZE_NOTE_RETENTION_JOBS_DAYS` |
+| Demandes d'assistance | 2 ans | `DOWZE_NOTE_RETENTION_SUPPORT_DAYS` |
+| Télémétrie anonyme | 90 jours | `DOWZE_NOTE_RETENTION_TELEMETRY_DAYS` |
+| Sessions expirées ou révoquées | 30 jours | `DOWZE_NOTE_RETENTION_SESSIONS_DAYS` |
+| Journal d'audit des organisations | 2 ans | `DOWZE_NOTE_RETENTION_ORG_AUDIT_DAYS` (0 = sans limite) |
+| Journal de confidentialité | 6 ans | `DOWZE_NOTE_RETENTION_PRIVACY_EVENTS_DAYS` |
+| Discussions IA inactives | conservées jusqu'à suppression | `DOWZE_NOTE_RETENTION_AI_CHAT_DAYS` (0 = sans limite) |
 | Sauvegardes | 35 jours | voir `sauvegardes.md` |
 | Assets non référencés | 30 jours (immédiat lors d'un effacement de compte) | — |
 

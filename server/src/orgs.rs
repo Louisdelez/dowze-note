@@ -224,7 +224,7 @@ async fn invite(State(st): State<AppState>, user: AuthUser, Path(id): Path<Uuid>
             .bind(id).bind(&email).bind(uid).bind(&b.role).bind(now).bind(auto).execute(&st.db).await?;
         used += 1;
         let inviter_locale = crate::mailer::user_locale(&st, user.user_id).await;
-        let _ = crate::mailer::send(&st, &email, crate::mailer::Template::OrgInvite { org: name.clone(), link: format!("encre://orgs/{id}/join") }, inviter_locale.as_deref()).await;
+        let _ = crate::mailer::send(&st, &email, crate::mailer::Template::OrgInvite { org: name.clone(), link: format!("dowze-note://orgs/{id}/join") }, inviter_locale.as_deref()).await;
         audit_event(&st, id, "member.invited", Some(user.user_id), "email", &email, json!({ "role": b.role })).await;
         invited.push(email);
     }
@@ -295,7 +295,7 @@ async fn resend(State(st): State<AppState>, user: AuthUser, Path((id, uid)): Pat
     let email = email.ok_or_else(ApiError::not_found)?;
     let org: String = sqlx::query_scalar("select name from orgs where org_id = $1").bind(id).fetch_one(&st.db).await?;
     let inviter_locale = crate::mailer::user_locale(&st, user.user_id).await;
-    let _ = crate::mailer::send(&st, &email, crate::mailer::Template::OrgInviteReminder { org, link: format!("encre://orgs/{id}/join") }, inviter_locale.as_deref()).await;
+    let _ = crate::mailer::send(&st, &email, crate::mailer::Template::OrgInviteReminder { org, link: format!("dowze-note://orgs/{id}/join") }, inviter_locale.as_deref()).await;
     Ok(StatusCode::ACCEPTED)
 }
 
@@ -364,7 +364,7 @@ async fn add_domain(State(st): State<AppState>, user: AuthUser, Path(id): Path<U
     if !d.contains('.') || d.contains('/') || d.contains('@') {
         return Err(ApiError::invalid("domaine invalide"));
     }
-    let token = format!("encre-verification={}", random_token());
+    let token = format!("dowze-note-verification={}", random_token());
     sqlx::query("insert into org_domains (org_id, domain, verify_token) values ($1,$2,$3) on conflict (org_id, domain) do update set verify_token = excluded.verify_token")
         .bind(id).bind(&d).bind(&token).execute(&st.db).await?;
     Ok(Json(json!({ "domain": d, "txt_record": token })))
@@ -560,7 +560,7 @@ async fn add_license(State(st): State<AppState>, user: AuthUser, Path(id): Path<
         return Err(ApiError::invalid("seats"));
     }
     let lid = new_id();
-    let key = format!("ENCRE-{}-{}-{}", random_code(5), random_code(5), random_code(5));
+    let key = format!("DOWZENOTE-{}-{}-{}", random_code(5), random_code(5), random_code(5));
     sqlx::query("insert into org_licenses (license_id, org_id, license_key, seats, created_at_ms) values ($1,$2,$3,$4,$5)").bind(lid).bind(id).bind(&key).bind(b.seats).bind(st.clock.now_ms()).execute(&st.db).await?;
     audit_event(&st, id, "license.created", Some(user.user_id), "license", &lid.to_string(), json!({ "seats": b.seats })).await;
     Ok((StatusCode::CREATED, Json(json!({ "license_id": lid, "license_key": key, "seats": b.seats }))))

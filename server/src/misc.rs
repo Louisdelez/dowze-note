@@ -238,8 +238,8 @@ async fn readyz(State(st): State<AppState>) -> Response {
 }
 
 async fn metrics_route(State(st): State<AppState>) -> Response {
-    metrics::gauge!("encre_note_actors").set(st.hub.active_notes() as f64);
-    metrics::gauge!("encre_db_pool_size").set(st.db.size() as f64);
+    metrics::gauge!("dowze_note_note_actors").set(st.hub.active_notes() as f64);
+    metrics::gauge!("dowze_note_db_pool_size").set(st.db.size() as f64);
     match &st.metrics {
         Some(h) => ([(axum::http::header::CONTENT_TYPE, "text/plain; version=0.0.4")], h.render()).into_response(),
         None => (StatusCode::NOT_FOUND, "métriques désactivées").into_response(),

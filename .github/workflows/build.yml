@@ -1,4 +1,4 @@
-# Intégration continue d'Encre : moteur, bureau (macOS, Windows, Linux), Web, iOS et serveur.
+# Intégration continue de Dowze Note : moteur, bureau (macOS, Windows, Linux), Web, iOS et serveur.
 name: build
 
 on:
@@ -53,7 +53,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: apps/encre-desktop
+          workspaces: apps/dowze-note-desktop
       - name: Dépendances système (Linux)
         if: runner.os == 'Linux'
         run: >
@@ -62,10 +62,10 @@ jobs:
           libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libdbus-1-dev
           libgtk-3-dev libxdo-dev libayatana-appindicator3-dev pkg-config cmake
       - name: Construction
-        working-directory: apps/encre-desktop
+        working-directory: apps/dowze-note-desktop
         run: cargo build --release
       - name: Tests
-        working-directory: apps/encre-desktop
+        working-directory: apps/dowze-note-desktop
         run: cargo test --release
 
   web:
@@ -78,9 +78,9 @@ jobs:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: apps/encre-web
+          workspaces: apps/dowze-note-web
       - name: Vérification
-        working-directory: apps/encre-web
+        working-directory: apps/dowze-note-web
         run: cargo check --target wasm32-unknown-unknown
 
   ios:
@@ -94,10 +94,10 @@ jobs:
           components: clippy
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: apps/encre-ios
+          workspaces: apps/dowze-note-ios
       - run: brew install cmake || true
       - name: Vérification des trois cibles
-        working-directory: apps/encre-ios
+        working-directory: apps/dowze-note-ios
         run: ./scripts/check-ios.sh
 
   server:
@@ -107,11 +107,11 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_USER: encre
+          POSTGRES_USER: dowze_note
           POSTGRES_HOST_AUTH_METHOD: trust
         ports: ["55432:5432"]
         options: >-
-          --health-cmd "pg_isready -U encre" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "pg_isready -U dowze_note" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -123,7 +123,7 @@ jobs:
       - name: Tests
         working-directory: server
         env:
-          ENCRE_TEST_DATABASE_URL: postgres://encre@127.0.0.1:55432/postgres
+          DOWZE_NOTE_TEST_DATABASE_URL: postgres://dowze_note@127.0.0.1:55432/postgres
         run: cargo test
       - name: Clippy
         working-directory: server

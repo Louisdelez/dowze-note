@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vérifie un catalogue Fluent d'Encre contre la référence anglaise.
+"""Vérifie un catalogue Fluent de Dowze Note contre la référence anglaise.
 
 Usage : python3 -I tools/check_ftl.py locales/xx.ftl [locales/en.ftl]
 Contrôles : mêmes identifiants, mêmes variables ($nom) par message, sélecteurs avec une variante

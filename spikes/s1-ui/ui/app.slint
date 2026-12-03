@@ -111,7 +111,7 @@ component DialogHost inherits Rectangle {
         HorizontalLayout { alignment: end; TextButton { text: "Terminé"; primary: true; clicked => { Dialogs.open = DialogKind.none; } } }
     }
     if Dialogs.open == DialogKind.about: Dialog {
-        title: "À propos d'Encre (spike S1)";
+        title: "À propos de Dowze Note (spike S1)";
         card-width: 420px;
         dismissed => { Dialogs.open = DialogKind.none; }
         Text {
@@ -126,7 +126,7 @@ component DialogHost inherits Rectangle {
 }
 
 export component AppWindow inherits Window {
-    title: "Encre — spike S1";
+    title: "Dowze Note — spike S1";
     preferred-width: 1280px;
     preferred-height: 820px;
     min-width: 720px;
@@ -163,7 +163,7 @@ export component AppWindow inherits Window {
         }
         Menu {
             title: "Aide";
-            MenuItem { title: "À propos d'Encre"; activated => { Dialogs.open = DialogKind.about; } }
+            MenuItem { title: "À propos de Dowze Note"; activated => { Dialogs.open = DialogKind.about; } }
         }
     }
 
@@ -182,7 +182,7 @@ export component AppWindow inherits Window {
 
 // Secondary window (multi-window test): a single editor without split view.
 export component NoteWindow inherits Window {
-    title: "Encre — " + Editor.title-a;
+    title: "Dowze Note — " + Editor.title-a;
     preferred-width: 900px;
     preferred-height: 700px;
     background: Theme.bg;

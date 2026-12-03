@@ -208,7 +208,7 @@ async fn password_reset(State(st): State<AppState>, JsonBody(b): JsonBody<ResetB
     let uid: Option<Uuid> = sqlx::query_scalar("select user_id from users where email = $1 and deleted_at_ms is null").bind(&email).fetch_optional(&st.db).await?;
     if let Some(uid) = uid {
         let t = create_auth_token(&st, "password_reset", &email, Some(uid), json!({}), 3_600_000).await?;
-        let link = format!("encre://auth/reset?token={t}");
+        let link = format!("dowze-note://auth/reset?token={t}");
         let _ = crate::mailer::send(&st, &email, crate::mailer::Template::PasswordReset { link }, None).await;
     }
     // Réponse identique que le compte existe ou non.
@@ -238,14 +238,14 @@ fn check_redirect(st: &AppState, uri: &str) -> ApiResult<()> {
 
 /// Termine une connexion navigateur : code d'autorisation vers l'application.
 pub(crate) async fn finish_browser_login(st: &AppState, user_id: Uuid, app: &AppOAuth) -> ApiResult<Response> {
-    let redirect_uri = app.redirect_uri.clone().unwrap_or_else(|| "encre://auth".into());
+    let redirect_uri = app.redirect_uri.clone().unwrap_or_else(|| "dowze-note://auth".into());
     check_redirect(st, &redirect_uri)?;
     super::cancel_pending_deletion(st, user_id).await?;
     let code = random_token();
     sqlx::query("insert into oauth_codes (code_hash, user_id, client_id, redirect_uri, code_challenge, expires_at_ms) values ($1,$2,$3,$4,$5,$6)")
         .bind(hash_token(&code))
         .bind(user_id)
-        .bind(app.client_id.clone().unwrap_or_else(|| "encre".into()))
+        .bind(app.client_id.clone().unwrap_or_else(|| "dowze-note".into()))
         .bind(&redirect_uri)
         .bind(&app.code_challenge)
         .bind(st.clock.now_ms() + 120_000)
@@ -302,14 +302,14 @@ struct TokenQuery {
 }
 
 async fn magic_callback(State(st): State<AppState>, Query(q): Query<TokenQuery>) -> ApiResult<Response> {
-    // Sans paramètres OAuth : l'application ouvre `encre://auth/magic` et appelle `/verify`.
+    // Sans paramètres OAuth : l'application ouvre `dowze-note://auth/magic` et appelle `/verify`.
     let row: Option<(Value,)> = sqlx::query_as("select data from auth_tokens where token_hash = $1 and kind = 'magic_link'")
         .bind(hash_token(&q.token))
         .fetch_optional(&st.db)
         .await?;
     let app: AppOAuth = row.and_then(|r| serde_json::from_value(r.0).ok()).unwrap_or_default();
     if app.redirect_uri.is_none() {
-        return Ok(Redirect::to(&format!("encre://auth/magic?token={}", q.token)).into_response());
+        return Ok(Redirect::to(&format!("dowze-note://auth/magic?token={}", q.token)).into_response());
     }
     let (email, _, _) = consume_auth_token(&st, "magic_link", &q.token).await?;
     let user_id = user_for_email(&st, &email).await?;
@@ -525,11 +525,11 @@ async fn oauth_authorize(State(st): State<AppState>, Query(q): Query<AuthorizeQu
         .map(|p| format!("<p><a class=\"b\" href=\"/v1/auth/federated/{p}/start?{}\">Continuer avec {}</a></p>", esc(&qs), esc(p)))
         .collect();
     let page = format!(
-        "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Connexion à Encre</title>\
+        "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Connexion à Dowze Note</title>\
 <style>body{{font-family:system-ui;max-width:420px;margin:48px auto;padding:0 16px}}.b{{display:block;padding:10px;border:1px solid #888;border-radius:8px;text-align:center;text-decoration:none;color:inherit}}</style></head>\
-<body><h1>Connexion à Encre</h1>{buttons}<form id=\"m\"><p><input type=\"email\" name=\"email\" placeholder=\"Adresse e-mail\" required style=\"width:100%;padding:10px\"></p><p><button class=\"b\" style=\"width:100%\">Recevoir un lien de connexion</button></p></form><p id=\"r\"></p>\
+<body><h1>Connexion à Dowze Note</h1>{buttons}<form id=\"m\"><p><input type=\"email\" name=\"email\" placeholder=\"Adresse e-mail\" required style=\"width:100%;padding:10px\"></p><p><button class=\"b\" style=\"width:100%\">Recevoir un lien de connexion</button></p></form><p id=\"r\"></p>\
 <script>document.getElementById('m').onsubmit=async e=>{{e.preventDefault();const p=new URLSearchParams('{}');const b={{email:e.target.email.value,client_id:p.get('client_id'),redirect_uri:p.get('redirect_uri'),code_challenge:p.get('code_challenge'),state:p.get('state')}};\
-const r=await fetch('/v1/auth/magic-link',{{method:'POST',headers:{{'content-type':'application/json','encre-client':'web/0 (authorize)'}},body:JSON.stringify(b)}});document.getElementById('r').textContent=r.ok?'Lien envoyé, consultez votre messagerie.':'Échec de l\\'envoi.'}}</script></body></html>",
+const r=await fetch('/v1/auth/magic-link',{{method:'POST',headers:{{'content-type':'application/json','dowze-note-client':'web/0 (authorize)'}},body:JSON.stringify(b)}});document.getElementById('r').textContent=r.ok?'Lien envoyé, consultez votre messagerie.':'Échec de l\\'envoi.'}}</script></body></html>",
         qs.replace('\'', "%27")
     );
     Ok(Html(page))

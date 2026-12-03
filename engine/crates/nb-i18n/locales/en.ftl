@@ -1,4 +1,4 @@
-# Encre — English catalog (written alongside the French reference; same keys).
+# Dowze Note — English catalog (written alongside the French reference; same keys).
 
 ## Formats
 
@@ -115,7 +115,7 @@ library-dated-note = Note from { $date }
 library-untitled = Untitled
 library-folders = Folders
 library-copy-title = { $title } (copy)
-library-export-archive-name = Encre Library.zip
+library-export-archive-name = Dowze Note Library.zip
 library-folder-not-found = Folder not found.
 library-folder-too-deep = Folders can be nested six levels deep at most.
 library-move-impossible = Can't move this: it would create a loop or too many levels.
@@ -153,7 +153,7 @@ editor-no-open-note = No note is open.
 
 audio-recording-elsewhere = A recording is already running in another note.
 audio-recording-other-tab = A recording is running in another tab.
-audio-mic-permission-denied = Encre can't use the microphone. Allow it in your system settings.
+audio-mic-permission-denied = Dowze Note can't use the microphone. Allow it in your system settings.
 audio-no-microphone = No microphone available. Connect or turn on a microphone.
 audio-mic-in-use = Another app is using the microphone.
 audio-format-unsupported = This audio format isn't supported.
@@ -176,7 +176,7 @@ audio-cannot-delete-recording-note = You can't delete a note while it's recordin
 audio-still-saving = One moment: the recording is still being saved.
 audio-recording-in-progress = A recording is in progress.
 audio-stop-before-update = Stop recording before installing the update.
-audio-system-audio-unavailable = Computer audio isn't available. Allow Encre in your system settings.
+audio-system-audio-unavailable = Computer audio isn't available. Allow Dowze Note in your system settings.
 audio-unavailable = Audio isn't available.
 audio-unknown-recording = Recording not found.
 
@@ -315,7 +315,7 @@ ai-error-uploading-body = Wait until the images finish uploading.
 ai-error-nothing-to-insert-title = Nothing to insert
 ai-error-nothing-to-insert-body = Generate the content first.
 ai-error-outdated-title = Update needed
-ai-error-outdated-body = This version of Encre is too old for the server.
+ai-error-outdated-body = This version of Dowze Note is too old for the server.
 ai-error-generic-title = Something went wrong
 ai-error-generic-body = Code: { $code }
 ai-progress-summary = Writing the summary…
@@ -451,7 +451,7 @@ calendar-state-not-connected = Connect your calendar to get a note for every cla
 calendar-state-no-calendar = No calendar? Add your events yourself.
 calendar-state-loading = Loading events…
 calendar-state-no-events = This calendar has no events.
-calendar-state-no-access = Encre can't see your calendar. Reconnect it and allow calendar access.
+calendar-state-no-access = Dowze Note can't see your calendar. Reconnect it and allow calendar access.
 calendar-state-reconnect = Reconnect your calendar to see your events.
 calendar-state-load-failed = The calendar couldn't be loaded. Try again.
 calendar-form-missing-name = Give the event a name.
@@ -554,7 +554,7 @@ paywall-flashcard-limit = { $remaining ->
 purchase-error-cancelled = Purchase cancelled.
 purchase-error-not-allowed = Purchases are turned off on this device.
 purchase-error-unavailable = This product isn't available.
-purchase-error-other-account = This purchase belongs to another Encre account.
+purchase-error-other-account = This purchase belongs to another Dowze Note account.
 purchase-error-invalid = The purchase couldn't be verified.
 purchase-error-store = The app store isn't responding.
 purchase-error-network = You need a connection to buy.

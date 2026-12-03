@@ -1,6 +1,6 @@
 [package]
 name = "nb-calendar"
-description = "Encre : calendrier (cours, examens, réunions), récurrences RRULE, fuseaux, import ICS, carte de rappel, dossiers et notes depuis le calendrier, import de syllabus."
+description = "Dowze Note : calendrier (cours, examens, réunions), récurrences RRULE, fuseaux, import ICS, carte de rappel, dossiers et notes depuis le calendrier, import de syllabus."
 edition.workspace = true
 license.workspace = true
 version.workspace = true

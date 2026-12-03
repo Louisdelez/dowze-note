@@ -1,16 +1,16 @@
 //! Stripe (web et desktop) : Checkout, portail client, changement d'offre au prorata,
 //! résiliation et reprise, nombre de sièges des organisations, webhooks signés et idempotents.
 //!
-//! Le secret (`ENCRE_STRIPE_SECRET_KEY`) et le secret de signature des webhooks
-//! (`ENCRE_STRIPE_WEBHOOK_SECRET`) viennent uniquement de l'environnement ; les prix de
-//! `ENCRE_STRIPE_PRICES` (`plan:période=price_…`). `ENCRE_STRIPE_API_BASE` sert aux essais.
+//! Le secret (`DOWZE_NOTE_STRIPE_SECRET_KEY`) et le secret de signature des webhooks
+//! (`DOWZE_NOTE_STRIPE_WEBHOOK_SECRET`) viennent uniquement de l'environnement ; les prix de
+//! `DOWZE_NOTE_STRIPE_PRICES` (`plan:période=price_…`). `DOWZE_NOTE_STRIPE_API_BASE` sert aux essais.
 //!
 //! Événements traités (le prestataire factice des tests émet le même format) :
 //!
 //! | Événement | Effet |
 //! |---|---|
 //! | `checkout.session.completed` | client mémorisé ; abonnement (ou achat unique, `mode: payment`) octroyé |
-//! | `customer.subscription.created` / `.updated` | état, échéance, offre (prix → plan), sièges ; `past_due` → délai de grâce (`ENCRE_BILLING_GRACE_DAYS`, 7 j) ; `cancel_at_period_end` → `cancelled` jusqu'à l'échéance |
+//! | `customer.subscription.created` / `.updated` | état, échéance, offre (prix → plan), sièges ; `past_due` → délai de grâce (`DOWZE_NOTE_BILLING_GRACE_DAYS`, 7 j) ; `cancel_at_period_end` → `cancelled` jusqu'à l'échéance |
 //! | `customer.subscription.deleted` | `expired` |
 //! | `invoice.payment_failed` | délai de grâce ouvert (sans le prolonger) |
 //! | `invoice.paid` / `.payment_succeeded` | retour à `active`, nouvelle échéance |
@@ -56,10 +56,10 @@ impl StripeSettings {
     pub fn from_config(cfg: &crate::config::Config) -> Option<StripeSettings> {
         let env = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
         let key = cfg.stripe_secret_key.clone()?;
-        let ret = env("ENCRE_BILLING_RETURN_URL").unwrap_or_else(|| format!("{}/billing", cfg.public_url.trim_end_matches('/')));
+        let ret = env("DOWZE_NOTE_BILLING_RETURN_URL").unwrap_or_else(|| format!("{}/billing", cfg.public_url.trim_end_matches('/')));
         Some(StripeSettings {
             secret_key: key,
-            api_base: env("ENCRE_STRIPE_API_BASE").unwrap_or_else(|| "https://api.stripe.com".into()),
+            api_base: env("DOWZE_NOTE_STRIPE_API_BASE").unwrap_or_else(|| "https://api.stripe.com".into()),
             prices: cfg.stripe_prices.clone(),
             success_url: format!("{ret}/success?session_id={{CHECKOUT_SESSION_ID}}"),
             cancel_url: format!("{ret}/cancel"),

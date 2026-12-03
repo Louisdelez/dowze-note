@@ -152,7 +152,7 @@ pub struct CalendarView {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CalendarRequest {
     pub id: u64,
-    /// `path` relatif au serveur Encre, sauf si `external` (URL absolue d'un flux ICS lu par le
+    /// `path` relatif au serveur Dowze Note, sauf si `external` (URL absolue d'un flux ICS lu par le
     /// client : suivre au plus 5 redirections https, 20 s, 5 Mo).
     pub http: HttpRequest,
     pub external: bool,
@@ -189,7 +189,7 @@ pub enum CalendarCommand {
     Refresh,
     /// `Connecter` (Google, Microsoft) : réponse [`CalendarReply::OpenUrl`].
     Connect { provider: String, return_to: Option<String> },
-    /// Retour du navigateur (`encre://calendar-connected[?error=…]`).
+    /// Retour du navigateur (`dowze-note://calendar-connected[?error=…]`).
     OAuthReturned { url: String },
     Disconnect { connection_id: String },
     /// Dialogue « Ajouter l'URL d'un calendrier ».
@@ -670,9 +670,9 @@ impl CalendarController {
                     self.save(&lib.store);
                     return CalendarReply::Ok;
                 }
-                // Événement manuel d'un autre appareil (rendu par le serveur) : `encre:<id>[:…]`,
+                // Événement manuel d'un autre appareil (rendu par le serveur) : `dowze-note:<id>[:…]`,
                 // `<id>[:…]` ou l'identifiant seul.
-                let id = uid.strip_prefix("encre:").unwrap_or(&uid);
+                let id = uid.strip_prefix("dowze-note:").unwrap_or(&uid);
                 let id = id.split([':', '@']).next().unwrap_or(id).to_string();
                 if self.remote.iter().any(|o| agenda::manual_server_id(o) == Some(id.as_str())) {
                     self.remote.retain(|o| agenda::manual_server_id(o) != Some(id.as_str()));
@@ -1196,7 +1196,7 @@ mod tests {
         assert!(matches!(cal.view(NOW).connection, ConnectionState::Connecting { .. }));
         let r = respond(&mut cal, &mut lib, "/v1/calendar/connections/google/start", 200, serde_json::json!({ "authorize_url": "https://accounts.example/auth?x" }));
         assert_eq!(r, CalendarReply::OpenUrl { url: "https://accounts.example/auth?x".into() });
-        cal.dispatch(&mut lib, CalendarCommand::OAuthReturned { url: "encre://calendar-connected".into() }, NOW);
+        cal.dispatch(&mut lib, CalendarCommand::OAuthReturned { url: "dowze-note://calendar-connected".into() }, NOW);
         assert_eq!(cal.view(NOW).connection, ConnectionState::Connected);
         respond(&mut cal, &mut lib, "/v1/calendar/connections", 200, serde_json::json!({ "items": [{ "connection_id": "c1", "provider": "google", "account_email": "a@b.c", "health": "healthy" }] }));
         let start = NOW + 10 * 60_000;
@@ -1318,7 +1318,7 @@ mod tests {
         assert!(cal.state.manual_outbox.is_empty());
         assert_eq!(CalendarController::load(&lib.store).state.manual_server_ids.get(&uid).map(String::as_str), Some("srv-1"));
         // Le serveur rend le même événement : une seule occurrence.
-        let occ = |id: &str, title: &str| serde_json::json!({ "event_key": format!("encre:{id}:{start}"), "title": title, "start_ms": start, "end_ms": start + 3_600_000, "source": "manual" });
+        let occ = |id: &str, title: &str| serde_json::json!({ "event_key": format!("dowze-note:{id}:{start}"), "title": title, "start_ms": start, "end_ms": start + 3_600_000, "source": "manual" });
         cal.dispatch(&mut lib, CalendarCommand::ServerNotify { json: r#"{"type":"calendar_changed","seq":1}"#.into() }, NOW);
         respond(&mut cal, &mut lib, "/v1/calendar/events", 200, serde_json::json!({ "items": [occ("srv-1", "Oral d'anglais"), occ("srv-2", "Club photo")] }));
         assert_eq!(count(&cal), 1, "jamais deux fois");

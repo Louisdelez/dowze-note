@@ -1,6 +1,6 @@
 [package]
 name = "nb-text"
-description = "Encre : mise en page et édition du texte riche (parley + fontique), listes, code coloré, tableaux, maths, vue texte seul."
+description = "Dowze Note : mise en page et édition du texte riche (parley + fontique), listes, code coloré, tableaux, maths, vue texte seul."
 edition.workspace = true
 license.workspace = true
 version.workspace = true

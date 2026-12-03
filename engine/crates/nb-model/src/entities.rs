@@ -172,7 +172,7 @@ lww_record! {
 }
 
 lww_record! {
-    /// Graphe de fonctions (extension Encre, écran 37) : paramètres éditables ; la géométrie est
+    /// Graphe de fonctions (extension Dowze Note, écran 37) : paramètres éditables ; la géométrie est
     /// recalculée par `nb-plot` au rendu.
     GraphProps / GraphPatch / GraphState {
         /// Cadre du bloc (pt).
@@ -433,7 +433,7 @@ pub enum EntityBody {
     Deck(crate::study::DeckState),
     /// Carte d'étude.
     Card(Box<crate::study::CardState>),
-    /// Graphe de fonctions (extension Encre ; encadré : variante volumineuse).
+    /// Graphe de fonctions (extension Dowze Note ; encadré : variante volumineuse).
     Graph(Box<GraphState>),
 }
 

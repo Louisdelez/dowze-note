@@ -1,4 +1,4 @@
-//! # nb-pdf — PDF dans Encre
+//! # nb-pdf — PDF dans Dowze Note
 //!
 //! Ce crate regroupe tout ce qui touche au PDF (`docs/PLAN_PRODUCTION.md` §3.1, phase 1) :
 //!

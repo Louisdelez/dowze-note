@@ -1,4 +1,4 @@
-//! Aller-retour `.ntb` : notes Encre couvrant chaque type d'op → écriture → lecture → état
+//! Aller-retour `.ntb` : notes Dowze Note couvrant chaque type d'op → écriture → lecture → état
 //! matérialisé identique ; seconde écriture identique octet pour octet. Toutes les données de
 //! test sont fabriquées ici (aucun gabarit ni fichier tiers).
 

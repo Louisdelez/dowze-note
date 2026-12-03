@@ -613,7 +613,7 @@ fn dec_table_init(t: &Table<'_>) -> FbResult<TableInit> {
 // ------------------------------------------------------------------------------- charges utiles
 
 /// Encode une charge utile `.ntb`-exprimable : (discriminant, table). `None` pour une op
-/// transitoire ou une extension Encre (à réécrire au préalable, voir [`crate::convert::to_ntb_ops`]).
+/// transitoire ou une extension Dowze Note (à réécrire au préalable, voir [`crate::convert::to_ntb_ops`]).
 pub fn encode_payload(p: &Payload) -> Option<(u8, TableNode)> {
     let kind = p.ntb_kind()?;
     let mut t = TableNode::new();

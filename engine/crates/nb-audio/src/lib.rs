@@ -1,4 +1,4 @@
-//! # nb-audio — audio d'Encre
+//! # nb-audio — audio de Dowze Note
 //!
 //! Enregistrement, lecture, relecture synchronisée et montage des enregistrements d'une note
 //! (écran 26, inventaire §9, `persistance.md` §8, `format-ntb.md` §6.12). 100 % Rust, y compris

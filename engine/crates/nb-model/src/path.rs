@@ -1,6 +1,6 @@
 //! Codec des chemins de trait (`docs/specs/format-ntb.md` §5), identique octet pour octet au
 //! format des champs `EncodedCenterPath` / `EncodedCustomPath` / `EncodedFillPath` et des lots
-//! `AddPathElements` : un vecteur encodé se recopie tel quel entre `.ntb` et Encre.
+//! `AddPathElements` : un vecteur encodé se recopie tel quel entre `.ntb` et Dowze Note.
 //!
 //! * En-tête de 3 octets : `version << 3 | précision` (version 0 ; précision 0 = `f16`,
 //!   1 = `f32`), puis le nombre d'éléments en u16 petit-boutiste.

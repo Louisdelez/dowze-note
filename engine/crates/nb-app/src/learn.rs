@@ -37,7 +37,7 @@ pub const MAX_ATTACHMENT_BYTES: usize = 20 << 20;
 pub const MIN_STUDY_WORDS: usize = 250;
 /// Mots au plus pris en compte par le serveur.
 pub const MAX_INPUT_WORDS: usize = 20_000;
-/// En-tête `Encre-Client`.
+/// En-tête `Dowze-Note-Client`.
 pub const CLIENT_HEADER: &str = "desktop/0.1.0 (1)";
 
 // ------------------------------------------------------------------ transport
@@ -589,7 +589,7 @@ pub enum LearnCommand {
     ChatToolResult { tool_call_id: String, ok: bool, text: String },
     ChatCancel,
     ChatRetry,
-    /// Lien `encre://mcp-consent?request_id=…[&client=…&scope=…]`.
+    /// Lien `dowze-note://mcp-consent?request_id=…[&client=…&scope=…]`.
     McpOpen { link: String },
     McpAnswer { approve: bool, allow_write: bool },
     McpClose,
@@ -867,7 +867,7 @@ impl LearnService {
         self.changed = true;
     }
 
-    /// En-tête `Encre-Client` (plateforme de la coquille).
+    /// En-tête `Dowze-Note-Client` (plateforme de la coquille).
     pub fn set_client_header(&mut self, h: &str) {
         self.client = h.to_string();
     }
@@ -913,7 +913,7 @@ impl LearnService {
             return Err(LearnError::of("server_off"));
         }
         let Some(t) = self.transport.as_mut() else { return Err(LearnError::of("offline")) };
-        let mut headers = vec![("Encre-Client".to_string(), self.client.clone())];
+        let mut headers = vec![("Dowze-Note-Client".to_string(), self.client.clone())];
         if !self.token.is_empty() {
             headers.push(("Authorization".into(), format!("Bearer {}", self.token)));
         }

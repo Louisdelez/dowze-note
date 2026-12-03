@@ -178,7 +178,7 @@ impl ModelCache {
         };
         if have < m.size {
             let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).build().into();
-            let mut req = agent.get(url).header("User-Agent", "encre-nb-transcribe");
+            let mut req = agent.get(url).header("User-Agent", "dowze-note-nb-transcribe");
             if have > 0 {
                 req = req.header("Range", format!("bytes={have}-"));
             }

@@ -143,7 +143,7 @@ async fn create(State(st): State<AppState>, user: AuthUser, JsonBody(b): JsonBod
     .bind(now)
     .execute(&st.db)
     .await?;
-    metrics::counter!("encre_ai_reports_total", "reason" => b.reason.clone()).increment(1);
+    metrics::counter!("dowze_note_ai_reports_total", "reason" => b.reason.clone()).increment(1);
     Ok((StatusCode::CREATED, Json(json!({ "report_id": id }))))
 }
 

@@ -11,7 +11,7 @@
 //! | iPad, iPhone (StoreKit 1, objc2) | `SKPaymentQueue` (`applicationUsername` = jeton du compte) | `SKPaymentTransaction.transactionIdentifier` → `StoreResult::AppStoreTransaction { transaction_id }` | `restoreCompletedTransactions` → `RestoreAppleTransactions { transaction_ids }` |
 //! | iPad, iPhone, Mac App Store | StoreKit 2 | `Product.purchase(options: [.appAccountToken(…)])` → `StoreResult::AppStore { signed_transaction: jwsRepresentation }` | `Transaction.currentEntitlements` → `RestoreCollected` |
 //! | Android | Play Billing | `BillingFlowParams.setObfuscatedAccountId(…)` → `StoreResult::Play { product_id, purchase_token }` | `queryPurchasesAsync` → `RestoreCollected` |
-//! | Ordinateur, Web | Stripe Checkout | URL demandée au serveur, ouverte dans le navigateur ; retour `encre://billing/success` → `StripeReturned` | relecture des droits |
+//! | Ordinateur, Web | Stripe Checkout | URL demandée au serveur, ouverte dans le navigateur ; retour `dowze-note://billing/success` → `StripeReturned` | relecture des droits |
 //!
 //! Le serveur vérifie tout achat ; l'app n'accorde rien elle-même.
 
@@ -97,7 +97,7 @@ pub enum PurchaseError {
     /// Achats interdits (configuration gérée) ou organisation.
     NotAllowed,
     ProductUnavailable,
-    /// Achat lié à un autre compte Encre.
+    /// Achat lié à un autre compte Dowze Note.
     LinkedToOtherAccount,
     /// Reçu refusé par le serveur (`invalidPlayStorePurchaseToken`…).
     InvalidReceipt,
@@ -144,7 +144,7 @@ pub enum BillingCommand {
     BeginPurchase { plan: String, period: String },
     /// Résultat du magasin.
     StoreResult { result: StoreResult },
-    /// Retour du navigateur après Checkout (`encre://billing/success` ou `…/cancel`).
+    /// Retour du navigateur après Checkout (`dowze-note://billing/success` ou `…/cancel`).
     StripeReturned { url: String },
     /// « Restaurer les achats ».
     Restore,
@@ -579,12 +579,12 @@ mod tests {
         let srv = memory_server();
         let store = srv.client();
         let mut c = BillingController::load(&store);
-        c.dispatch(&store, BillingCommand::SetStore { store: StoreKind::AppStore, products: vec![Product { product_id: "ch.encre.study.yearly".into(), plan: "study".into(), period: "yearly".into(), display_price: Some("39,99 €".into()) }] }, 0);
+        c.dispatch(&store, BillingCommand::SetStore { store: StoreKind::AppStore, products: vec![Product { product_id: "ch.dowzenote.study.yearly".into(), plan: "study".into(), period: "yearly".into(), display_price: Some("39,99 €".into()) }] }, 0);
         c.dispatch(&store, BillingCommand::SetServerEnabled { enabled: true }, 0);
         respond(&mut c, &store, "/v1/me/entitlements", 200, free());
         respond(&mut c, &store, "/v1/billing/account-token", 200, json!({ "app_account_token": "T", "obfuscated_account_id": "O" }));
         let r = c.dispatch(&store, BillingCommand::BeginPurchase { plan: "study".into(), period: "yearly".into() }, 0);
-        assert_eq!(r, BillingReply::Store { action: StoreAction::AppStorePurchase { product_id: "ch.encre.study.yearly".into(), app_account_token: "T".into() } });
+        assert_eq!(r, BillingReply::Store { action: StoreAction::AppStorePurchase { product_id: "ch.dowzenote.study.yearly".into(), app_account_token: "T".into() } });
         c.dispatch(&store, BillingCommand::StoreResult { result: StoreResult::AppStore { signed_transaction: "jws".into() } }, 0);
         assert_eq!(c.view(0, 0).purchase, PurchaseState::Verifying);
         respond(&mut c, &store, "/v1/billing/apple/transactions", 200, json!({ "entitlements": { "plan": "study", "paid": true, "plan_source": "apple", "renews_at_ms": 9 } }));
@@ -640,7 +640,7 @@ mod tests {
         c.dispatch(&store, BillingCommand::BeginPurchase { plan: "study".into(), period: "yearly".into() }, 0);
         let r = respond(&mut c, &store, "/v1/billing/checkout", 200, json!({ "checkout_url": "https://checkout.example/x" }));
         assert_eq!(r, BillingReply::OpenUrl { url: "https://checkout.example/x".into() });
-        c.dispatch(&store, BillingCommand::StripeReturned { url: "encre://billing/success?session_id=cs_1".into() }, 5);
+        c.dispatch(&store, BillingCommand::StripeReturned { url: "dowze-note://billing/success?session_id=cs_1".into() }, 5);
         assert_eq!(c.view(0, 5).purchase, PurchaseState::Activating { since_ms: 5 });
         respond(&mut c, &store, "/v1/me/entitlements", 200, json!({ "plan": "study", "paid": true, "plan_source": "stripe" }));
         assert_eq!(c.view(0, 0).purchase, PurchaseState::Succeeded { plan: "study".into() });
@@ -648,10 +648,10 @@ mod tests {
         assert_eq!(respond(&mut c, &store, "/v1/billing/portal", 200, json!({ "portal_url": "https://portal" })), BillingReply::OpenUrl { url: "https://portal".into() });
 
         // Appareil d'élève : achats interdits, IA coupée, clé de licence activée.
-        let m = ManagedConfig::read(&JsonSource(json!({ "PurchasesAllowed": false, "AiFeaturesAllowed": false, "LicenseKey": "ENCRE-KEY" })));
+        let m = ManagedConfig::read(&JsonSource(json!({ "PurchasesAllowed": false, "AiFeaturesAllowed": false, "LicenseKey": "DOWZENOTE-KEY" })));
         c.dispatch(&store, BillingCommand::SetManagedConfig { config: m }, 0);
         let reqs = c.take_requests();
-        assert!(reqs.iter().any(|r| r.path == "/v1/licenses/activate" && String::from_utf8_lossy(r.body.as_ref().unwrap()).contains("ENCRE-KEY")));
+        assert!(reqs.iter().any(|r| r.path == "/v1/licenses/activate" && String::from_utf8_lossy(r.body.as_ref().unwrap()).contains("DOWZENOTE-KEY")));
         let v = c.view(0, 0);
         assert!(!v.can_purchase && !v.plan.learn_visible);
         assert_eq!(c.check(&Gate::Chat), Decision::Hidden);

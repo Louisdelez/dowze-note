@@ -1,11 +1,11 @@
 # Service de transcription auto-hébergé : nb-transcribe (whisper.cpp) derrière une API HTTP
-# compatible `audio/transcriptions` (verbose_json), appelée par le serveur Encre
-# (`ENCRE_TRANSCRIBE_URL`). Espace de travail séparé : nb-transcribe dépend (via nb-ntb et
+# compatible `audio/transcriptions` (verbose_json), appelée par le serveur Dowze Note
+# (`DOWZE_NOTE_TRANSCRIBE_URL`). Espace de travail séparé : nb-transcribe dépend (via nb-ntb et
 # nb-search) de rusqlite, incompatible avec sqlx dans un même graphe de dépendances.
 [workspace]
 
 [package]
-name = "encre-transcribe-worker"
+name = "dowze-note-transcribe-worker"
 version = "0.1.0"
 edition = "2021"
 publish = false

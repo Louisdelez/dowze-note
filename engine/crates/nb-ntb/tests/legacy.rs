@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::io::{Cursor, Write};
 
-use encre_core::{Asset, Element, ImageEl, InkKind, Page, Paper, PaperStyle, Recording, Stroke, TextAlign, TextBox};
+use dowze_note_core::{Asset, Element, ImageEl, InkKind, Page, Paper, PaperStyle, Recording, Stroke, TextAlign, TextBox};
 use nb_model::prelude::*;
 use nb_ntb::archive::{self, sha512, NtbFile};
 use nb_ntb::codec::BundleHeader;
@@ -96,10 +96,10 @@ fn synthetic_note_file_to_ops_and_ntb() {
 
 #[test]
 fn core_note_with_pdf_background_images_and_recording() {
-    let mut note = encre_core::Note::new("Cours", Paper { style: PaperStyle::Grid, ..Default::default() }, 5_000);
+    let mut note = dowze_note_core::Note::new("Cours", Paper { style: PaperStyle::Grid, ..Default::default() }, 5_000);
     note.pages.clear();
     let pdf_bytes = b"%PDF-1.4 synthetic (not parsed)".to_vec();
-    // Fond rastérisé par encre-import pour la page 2 de « cours.pdf ».
+    // Fond rastérisé par dowze-note-import pour la page 2 de « cours.pdf ».
     let mut raster = Asset::from_bytes("image/png", "cours.pdf p2", b"\x89PNG raster");
     raster.width = 1224;
     raster.height = 1584;
@@ -108,10 +108,10 @@ fn core_note_with_pdf_background_images_and_recording() {
     let audio_id = note.add_asset(Asset::from_bytes("audio/mp4", "rec.m4a", b"audio"));
     note.recordings.push(Recording { id: "r1".into(), asset: audio_id, started: 10_000, duration_ms: 60_000, title: "Cours 1".into(), transcript: vec![] });
     let mut p1 = Page::new(Paper::default());
-    p1.background = Some(encre_core::PageBackground { asset: raster_id, source_page: 1 });
-    let mut s = Stroke::new(InkKind::Highlighter, encre_core::Color::rgb(255, 246, 0), 12.0);
-    s.points = vec![encre_core::Point { x: 50.0, y: 60.0, pressure: 0.5, t: 0 }, encre_core::Point { x: 80.0, y: 62.0, pressure: 0.5, t: 0 }];
-    s.audio = Some(encre_core::AudioLink { recording: "r1".into(), offset_ms: 2_500 });
+    p1.background = Some(dowze_note_core::PageBackground { asset: raster_id, source_page: 1 });
+    let mut s = Stroke::new(InkKind::Highlighter, dowze_note_core::Color::rgb(255, 246, 0), 12.0);
+    s.points = vec![dowze_note_core::Point { x: 50.0, y: 60.0, pressure: 0.5, t: 0 }, dowze_note_core::Point { x: 80.0, y: 62.0, pressure: 0.5, t: 0 }];
+    s.audio = Some(dowze_note_core::AudioLink { recording: "r1".into(), offset_ms: 2_500 });
     s.created = 12_500;
     p1.elements.push(Element::Stroke(s));
     let mut tb = TextBox::new(36.0, 400.0);
@@ -119,7 +119,7 @@ fn core_note_with_pdf_background_images_and_recording() {
     tb.bold = true;
     tb.align = TextAlign::Center;
     p1.elements.push(Element::Text(tb));
-    p1.elements.push(Element::Image(ImageEl { id: "i".into(), rect: encre_core::Rect { x: 10.0, y: 10.0, w: 100.0, h: 80.0 }, asset: img_id, rotation: 90.0, created: 0, crop: None }));
+    p1.elements.push(Element::Image(ImageEl { id: "i".into(), rect: dowze_note_core::Rect { x: 10.0, y: 10.0, w: 100.0, h: 80.0 }, asset: img_id, rotation: 90.0, created: 0, crop: None }));
     note.pages.push(p1);
     note.pages.push(Page::new(Paper { style: PaperStyle::Dotted, ..Default::default() }));
 

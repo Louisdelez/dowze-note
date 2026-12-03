@@ -42,7 +42,7 @@ fn server_off_and_offline() {
     let LearnReply::Error(e) = s.command(LearnCommand::StartJob { note_id: "n".into(), kind: LearnKind::Summary, length: None, count: None, difficulty: None, language: None }, 1) else { panic!() };
     assert_eq!(e.code, "server_off");
     assert_eq!(http_base("ws://127.0.0.1:8080/v1/sync"), "http://127.0.0.1:8080");
-    assert_eq!(http_base("wss://encre.example/v1/sync"), "https://encre.example");
+    assert_eq!(http_base("wss://dowze-note.example/v1/sync"), "https://dowze-note.example");
     // Port fermé : « Pas de connexion ».
     let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     s.configure(&format!("http://127.0.0.1:{port}"), "");
@@ -362,7 +362,7 @@ fn chat_attachments_conflict_and_cancel() {
 fn mcp_consent_youtube_and_office_conversion() {
     let srv = MockLearnServer::start();
     let mut s = service(&srv);
-    s.command(LearnCommand::McpOpen { link: "encre://mcp-consent?request_id=0190-r&client=Assistant%20de%20bureau&scope=notes.read+notes.write".into() }, 1);
+    s.command(LearnCommand::McpOpen { link: "dowze-note://mcp-consent?request_id=0190-r&client=Assistant%20de%20bureau&scope=notes.read+notes.write".into() }, 1);
     let m = s.record(None).mcp.unwrap();
     assert_eq!((m.client_name.as_str(), m.request_id.as_str(), m.write_requested), ("Assistant de bureau", "0190-r", true));
     s.command(LearnCommand::McpAnswer { approve: true, allow_write: false }, 2);
@@ -417,13 +417,13 @@ fn study_material_reloads_and_cancel_job() {
 }
 
 /// Contre le vrai serveur (`server/`, fournisseur de démonstration) : voir
-/// `scripts/learn-it.sh`. Variables : `ENCRE_LEARN_IT_URL`, `ENCRE_LEARN_IT_TOKEN`.
+/// `scripts/learn-it.sh`. Variables : `DOWZE_NOTE_LEARN_IT_URL`, `DOWZE_NOTE_LEARN_IT_TOKEN`.
 #[test]
-#[ignore = "demande le serveur Encre et PostgreSQL (scripts/learn-it.sh)"]
+#[ignore = "demande le serveur Dowze Note et PostgreSQL (scripts/learn-it.sh)"]
 fn real_server_learn_and_chat() {
-    let url = std::env::var("ENCRE_LEARN_IT_URL").expect("ENCRE_LEARN_IT_URL");
-    let token = std::env::var("ENCRE_LEARN_IT_TOKEN").expect("ENCRE_LEARN_IT_TOKEN");
-    let note = std::env::var("ENCRE_LEARN_IT_NOTE").unwrap_or_default();
+    let url = std::env::var("DOWZE_NOTE_LEARN_IT_URL").expect("DOWZE_NOTE_LEARN_IT_URL");
+    let token = std::env::var("DOWZE_NOTE_LEARN_IT_TOKEN").expect("DOWZE_NOTE_LEARN_IT_TOKEN");
+    let note = std::env::var("DOWZE_NOTE_LEARN_IT_NOTE").unwrap_or_default();
     let mut s = LearnService::default().with_default_transport();
     s.configure(&url, &token);
     s.command(LearnCommand::Refresh, 1);

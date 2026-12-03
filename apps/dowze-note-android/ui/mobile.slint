@@ -1,0 +1,526 @@
+// Dowze Note pour Android : la même interface que l'ordinateur (apps/dowze-note-desktop/ui : bibliothèque,
+// éditeur, boîte à outils, popovers, étude, audio), dans une fenêtre mobile. Ajouts propres à
+// Android : marges des barres système, bibliothèque compacte sur téléphone (< 720 px), feuilles
+// d'actions au doigt (au lieu des menus contextuels au clic droit), réglages (langue, doigt pour
+// écrire, accessibilité) et « À propos » avec l'attribution exigée par la licence de Slint.
+import { AboutSlint, Palette, ScrollView } from "std-widgets.slint";
+import { Theme, Icons, Tr } from "../../dowze-note-desktop/ui/theme.slint";
+import { Rg, RgKey, RgPath, RgLabel } from "../../dowze-note-desktop/ui/recognize.slint";
+import { IconButton, TextButton, Dialog, Separator, SectionTitle, CheckBox, LineEdit } from "../../dowze-note-desktop/ui/widgets.slint";
+import { Lib, Ui, Ed, Eng, Au, Ai, SideRow, NoteCard, SnipPart, DeckItem, StudyCard, ToolItem, PresetItem, PageItem, TextBoxItem, CustomRow, TabItem, SwitchItem, PickItem, MissingItem, AuRec, AuSeg, TrRow, TrModel, TrLang, TrHit, AiJob, AiTool, AiMsg, AiThread, AiAttach, AiApp, Sys } from "../../dowze-note-desktop/ui/state.slint";
+import { LibraryScreen } from "../../dowze-note-desktop/ui/library.slint";
+import { EditorScreen } from "../../dowze-note-desktop/ui/editor.slint";
+import { Bill, BillPlan, BillingModals } from "../../dowze-note-desktop/ui/billing.slint";
+import { Cal, CalendarModals } from "../../dowze-note-desktop/ui/calendar.slint";
+
+export { Tr, Rg, RgKey, RgPath, RgLabel }
+export { Theme, Icons, Lib, Ui, Ed, Eng, Au, Ai, Bill, Cal, Sys, SideRow, NoteCard, SnipPart, DeckItem, StudyCard, ToolItem, PresetItem, PageItem, TextBoxItem, CustomRow, TabItem, SwitchItem, PickItem, MissingItem, AuRec, AuSeg, TrRow, TrModel, TrLang, TrHit, AiJob, AiTool, AiMsg, AiThread, AiAttach, AiApp, BillPlan }
+
+export struct LangItem {
+    code: string,
+    name: string,
+}
+
+// État et actions propres à Android (Storage Access Framework, partage, réglages).
+export global Droid {
+    in-out property <string> sheet;               // "" | "note" | "settings" | "about" | "rename" | "delete" | "error"
+    in-out property <string> sheet-id;            // note visée
+    in-out property <string> sheet-title;
+    in-out property <string> sheet-text;
+    in-out property <string> rename-text;
+    in-out property <[LangItem]> languages;
+    in-out property <string> language;            // code courant (nb_app::i18n::locale)
+    in-out property <bool> finger-draws;          // « Écrire avec le doigt »
+    in-out property <bool> pen-seen;              // un stylet a été vu
+    in-out property <string> a11y-status;         // TalkBack : actif / inactif, nœuds exposés
+    in-out property <string> build-info;
+    in-out property <string> latency;             // entrée → image (mesure en direct)
+    callback import();
+    callback export-note(string /* id, "" = note ouverte */, string /* pdf | ntb | md */);
+    callback share-note(string, string);
+    callback open-sheet(string /* sheet */, string /* id */);
+    callback close-sheet();
+    callback rename(string, string);
+    callback delete(string);
+    callback favorite(string);
+    callback duplicate(string);
+    callback set-language(string);
+    callback set-finger-draws(bool);
+    callback set-dark(bool);
+    callback record-toggle();
+    // Hidden text field of the soft keyboard (Android IME): keeps its text so that the keyboard's
+    // own state (composition, deletions by surrounding text) stays consistent; Rust diffs it.
+    in-out property <string> ime-text;
+    in-out property <int> ime-focus-request;
+    callback ime-edited(string);
+    callback ime-preedit(string);
+    callback ime-key(string /* touche */, bool, bool, bool, bool) -> bool;
+}
+
+component SheetRow inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> danger;
+    callback clicked();
+    height: 52px;
+    background: ta.pressed ? Theme.surface-2 : transparent;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 20px;
+        padding-right: 20px;
+        spacing: 16px;
+        Image { source: root.icon; width: 22px; colorize: root.danger ? Theme.danger : Theme.text; y: (parent.height - 22px) / 2; }
+        Text { text: root.text; color: root.danger ? Theme.danger : Theme.text; font-size: 16px; vertical-alignment: center; horizontal-stretch: 1; }
+    }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+// Feuille du bas (actions au doigt).
+component BottomSheet inherits Rectangle {
+    in property <string> title;
+    callback dismissed();
+    background: Theme.scrim;
+    TouchArea { clicked => { root.dismissed(); } }
+    card := Rectangle {
+        y: root.height - self.height;
+        width: min(root.width, 640px);
+        x: (root.width - self.width) / 2;
+        height: min(col.preferred-height, root.height * 0.85);
+        background: Theme.surface;
+        border-top-left-radius: 18px;
+        border-top-right-radius: 18px;
+        accessible-role: groupbox;
+        accessible-label: root.title;
+        TouchArea { }
+        col := VerticalLayout {
+            padding-top: 10px;
+            padding-bottom: 24px;
+            Rectangle { height: 14px; Rectangle { width: 36px; height: 4px; border-radius: 2px; background: Theme.border; } }
+            Text { text: root.title; font-size: 17px; font-weight: 700; color: Theme.text; horizontal-alignment: center; height: 36px; overflow: elide; }
+            @children
+        }
+    }
+}
+
+// Bibliothèque compacte (téléphone).
+component PhoneLibrary inherits Rectangle {
+    background: Theme.bg;
+    VerticalLayout {
+        // Barre du haut.
+        HorizontalLayout {
+            height: 56px;
+            padding-left: 12px;
+            padding-right: 8px;
+            spacing: 4px;
+            Text { text: Lib.title; font-size: 20px; font-weight: 700; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; accessible-role: text; }
+            IconButton { icon: Icons.import; label: "Importer"; size: 44px; y: 6px; clicked => { Droid.import(); } }
+            IconButton { icon: Icons.settings; label: "Réglages"; size: 44px; y: 6px; clicked => { Droid.open-sheet("settings", ""); } }
+        }
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            height: 48px;
+            LineEdit {
+                placeholder-text: "Rechercher";
+                text <=> Lib.query;
+                edited(t) => { Lib.search(t); }
+                accepted => { Lib.search-commit(); }
+            }
+        }
+        // Collections.
+        Flickable {
+            height: 48px;
+            content-width: chips.preferred-width;
+            chips := HorizontalLayout {
+                padding-left: 12px;
+                spacing: 8px;
+                for r in Lib.rows: Rectangle {
+                    visible: r.kind == 0 || r.kind == 2 || r.kind == 3;
+                    width: r.kind == 0 || r.kind == 2 || r.kind == 3 ? ct.preferred-width + 28px : 0px;
+                    height: 36px;
+                    y: 6px;
+                    border-radius: 18px;
+                    background: r.selected ? Theme.accent-soft : Theme.surface;
+                    border-width: 1px;
+                    border-color: r.selected ? Theme.accent : Theme.border;
+                    accessible-role: tab;
+                    accessible-label: r.title;
+                    accessible-item-selected: r.selected;
+                    accessible-action-default => { Lib.select-row(r.id); }
+                    ct := Text { text: (r.emoji != "" ? r.emoji + " " : "") + r.title; color: r.selected ? Theme.accent : Theme.text; font-size: 14px; }
+                    TouchArea { clicked => { Lib.select-row(r.id); } }
+                }
+            }
+        }
+        if Lib.cards.length == 0: Text {
+            text: Lib.empty-text != "" ? Lib.empty-text : "Aucune note";
+            color: Theme.text-dim;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            vertical-stretch: 1;
+            wrap: word-wrap;
+        }
+        if Lib.cards.length > 0: ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+                for c in Lib.cards: Rectangle {
+                    height: 76px;
+                    border-radius: 12px;
+                    background: ta.pressed ? Theme.surface-2 : Theme.surface;
+                    accessible-role: list-item;
+                    accessible-label: c.title + ", " + c.date + (c.folder != "" ? ", " + c.folder : "") + (c.favorite ? ", favori" : "");
+                    accessible-action-default => { Lib.open-note(c.id); }
+                    ta := TouchArea { clicked => { Lib.open-note(c.id); } }
+                    HorizontalLayout {
+                        padding: 8px;
+                        spacing: 12px;
+                        Rectangle {
+                            width: 46px;
+                            border-radius: 6px;
+                            background: white;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            clip: true;
+                            if c.has-thumb: Image { source: c.thumb; width: parent.width; height: parent.height; image-fit: cover; }
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            Text { text: c.title; font-size: 16px; font-weight: 600; color: Theme.text; overflow: elide; }
+                            Text { text: c.date + (c.folder != "" ? " · " + c.folder : ""); font-size: 13px; color: Theme.text-dim; overflow: elide; }
+                        }
+                        if c.favorite: Image { source: Icons.star; width: 16px; colorize: Theme.accent; y: (parent.height - 16px) / 2; }
+                        IconButton { icon: Icons.more; label: "Actions de " + c.title; size: 44px; y: (parent.height - 44px) / 2; clicked => { Droid.open-sheet("note", c.id); } }
+                    }
+                }
+            }
+        }
+    }
+    // Nouvelle note (bouton flottant).
+    Rectangle {
+        x: root.width - 76px;
+        y: root.height - 92px;
+        width: 60px;
+        height: 60px;
+        border-radius: 30px;
+        background: Theme.accent;
+        drop-shadow-blur: 12px;
+        drop-shadow-color: Theme.shadow;
+        accessible-role: button;
+        accessible-label: "Nouvelle note";
+        accessible-action-default => { Lib.new-note(); }
+        Image { source: Icons.plus; width: 26px; colorize: Theme.on-accent; }
+        TouchArea { clicked => { Lib.new-note(); } }
+    }
+}
+
+component Sheets inherits Rectangle {
+    if Droid.sheet == "note": BottomSheet {
+        title: Droid.sheet-title;
+        dismissed => { Droid.close-sheet(); }
+        SheetRow { text: "Ouvrir"; icon: Icons.files; clicked => { Droid.close-sheet(); Lib.open-note(Droid.sheet-id); } }
+        SheetRow { text: "Renommer"; icon: Icons.pen; clicked => { Droid.open-sheet("rename", Droid.sheet-id); } }
+        SheetRow { text: "Favori"; icon: Icons.star; clicked => { Droid.favorite(Droid.sheet-id); } }
+        SheetRow { text: "Dupliquer"; icon: Icons.copy; clicked => { Droid.duplicate(Droid.sheet-id); } }
+        SheetRow { text: "Partager en PDF"; icon: Icons.share; clicked => { Droid.share-note(Droid.sheet-id, "pdf"); } }
+        SheetRow { text: "Exporter en PDF…"; icon: Icons.export; clicked => { Droid.export-note(Droid.sheet-id, "pdf"); } }
+        SheetRow { text: "Exporter en .ntb…"; icon: Icons.export; clicked => { Droid.export-note(Droid.sheet-id, "ntb"); } }
+        SheetRow { text: "Supprimer"; icon: Icons.trash; danger: true; clicked => { Droid.open-sheet("delete", Droid.sheet-id); } }
+    }
+    if Droid.sheet == "rename": Dialog {
+        title: "Renommer la note";
+        card-width: min(root.width - 32px, 420px);
+        dismissed => { Droid.close-sheet(); }
+        LineEdit { text <=> Droid.rename-text; accepted => { Droid.rename(Droid.sheet-id, Droid.rename-text); } }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: "Annuler"; clicked => { Droid.close-sheet(); } }
+            TextButton { text: "Renommer"; primary: true; clicked => { Droid.rename(Droid.sheet-id, Droid.rename-text); } }
+        }
+    }
+    if Droid.sheet == "delete": Dialog {
+        title: "Supprimer « " + Droid.sheet-title + " » ?";
+        card-width: min(root.width - 32px, 420px);
+        dismissed => { Droid.close-sheet(); }
+        Text { text: "La note reste 30 jours dans « Supprimées récemment »."; wrap: word-wrap; color: Theme.text; }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: "Annuler"; clicked => { Droid.close-sheet(); } }
+            TextButton { text: "Supprimer"; danger: true; clicked => { Droid.delete(Droid.sheet-id); } }
+        }
+    }
+    if Droid.sheet == "error": Dialog {
+        title: Droid.sheet-title;
+        card-width: min(root.width - 32px, 420px);
+        dismissed => { Droid.close-sheet(); }
+        Text { text: Droid.sheet-text; wrap: word-wrap; color: Theme.text; }
+        HorizontalLayout { alignment: end; TextButton { text: "OK"; primary: true; clicked => { Droid.close-sheet(); } } }
+    }
+    if Droid.sheet == "settings": BottomSheet {
+        title: "Réglages";
+        dismissed => { Droid.close-sheet(); }
+        ScrollView {
+            min-height: min(520px, root.height * 0.7);
+            VerticalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                spacing: 10px;
+                SectionTitle { text: "Apparence"; }
+                CheckBox { text: "Thème sombre"; checked: Ui.dark; toggled => { Droid.set-dark(self.checked); } }
+                SectionTitle { text: "Écriture"; }
+                CheckBox { text: "Écrire avec le doigt" + (Droid.pen-seen ? "" : " (automatique tant qu'aucun stylet n'est vu)"); checked: Droid.finger-draws; toggled => { Droid.set-finger-draws(self.checked); } }
+                CheckBox { text: "Détection des formes"; checked <=> Ui.s-shape-detection; toggled => { Ui.settings-changed(); } }
+                CheckBox { text: "Prédiction du trait"; checked <=> Ui.s-prediction; toggled => { Ui.settings-changed(); } }
+                SectionTitle { text: "Langue"; }
+                for l in Droid.languages: Rectangle {
+                    height: 44px;
+                    border-radius: Theme.radius-s;
+                    background: l.code == Droid.language ? Theme.accent-soft : transparent;
+                    accessible-role: radio-button;
+                    accessible-label: l.name;
+                    accessible-checked: l.code == Droid.language;
+                    accessible-action-default => { Droid.set-language(l.code); }
+                    Text { x: 12px; text: l.name; color: Theme.text; font-size: 15px; }
+                    TouchArea { clicked => { Droid.set-language(l.code); } }
+                }
+                SectionTitle { text: "Accessibilité"; }
+                Text { text: Droid.a11y-status; color: Theme.text-dim; wrap: word-wrap; }
+                SectionTitle { text: "Mesures"; }
+                Text { text: Droid.latency; color: Theme.text-dim; wrap: word-wrap; }
+                TextButton { text: "À propos de Dowze Note"; clicked => { Droid.open-sheet("about", ""); } }
+            }
+        }
+    }
+    if Droid.sheet == "about": BottomSheet {
+        title: "À propos de Dowze Note";
+        dismissed => { Droid.close-sheet(); }
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+            Text { text: "Dowze Note " + Ui.version + " pour Android — écrit entièrement en Rust."; color: Theme.text; wrap: word-wrap; }
+            Text { text: Droid.build-info; color: Theme.text-dim; font-size: 12px; wrap: word-wrap; }
+            // Attribution exigée par la licence Slint Royalty-free 2.0 (§2).
+            AboutSlint { height: 160px; }
+        }
+    }
+}
+
+// Graph editor (screen 37), laid out for phones (form above the preview) and tablets (side by
+// side): functions, bounds, π units, grid, key points, labels, live preview, place / update.
+component GraphField inherits HorizontalLayout {
+    in property <string> label;
+    spacing: 8px;
+    Text { text: root.label; color: Theme.text; vertical-alignment: center; min-height: 36px; width: 70px; }
+    @children
+}
+
+component GraphForm inherits VerticalLayout {
+    spacing: 6px;
+    alignment: start;
+    SectionTitle { text: Tr.t("desktop-recognize-fonctions"); }
+    GraphField { label: "f(x) ="; LineEdit { placeholder-text: "x^2 - 2x + 1"; text <=> Rg.f1; edited => { Rg.graph-changed(); } } }
+    GraphField { label: "g(x) ="; LineEdit { placeholder-text: "facultative"; text <=> Rg.f2; edited => { Rg.graph-changed(); } } }
+    SectionTitle { text: Tr.t("desktop-recognize-bornes"); }
+    CheckBox { text: Tr.t("desktop-recognize-axe-x-automatique"); checked <=> Rg.x-auto; toggled => { Rg.graph-changed(); } }
+    if !Rg.x-auto: GraphField {
+        label: "x";
+        LineEdit { text <=> Rg.x-min; input-type: decimal; edited => { Rg.graph-changed(); } }
+        LineEdit { text <=> Rg.x-max; input-type: decimal; edited => { Rg.graph-changed(); } }
+    }
+    CheckBox { text: Tr.t("desktop-recognize-axe-y-automatique"); checked <=> Rg.y-auto; toggled => { Rg.graph-changed(); } }
+    if !Rg.y-auto: GraphField {
+        label: "y";
+        LineEdit { text <=> Rg.y-min; input-type: decimal; edited => { Rg.graph-changed(); } }
+        LineEdit { text <=> Rg.y-max; input-type: decimal; edited => { Rg.graph-changed(); } }
+    }
+    SectionTitle { text: Tr.t("desktop-recognize-affichage"); }
+    CheckBox { text: Tr.t("ios-graph-graduations"); checked <=> Rg.pi-units; toggled => { Rg.graph-changed(); } }
+    CheckBox { text: Tr.t("ios-graph-quadrillage"); checked <=> Rg.grid; toggled => { Rg.graph-changed(); } }
+    CheckBox { text: Tr.t("ios-graph-points-remarquables"); checked <=> Rg.key-points; toggled => { Rg.graph-changed(); } }
+    CheckBox { text: Tr.t("desktop-recognize-courbes-seules-sans-axes"); checked <=> Rg.graph-only; toggled => { Rg.graph-changed(); } }
+    GraphField { label: "x :"; LineEdit { placeholder-text: Tr.t("desktop-recognize-etiquette"); text <=> Rg.x-label; edited => { Rg.graph-changed(); } } }
+    GraphField { label: "y :"; LineEdit { placeholder-text: Tr.t("desktop-recognize-etiquette"); text <=> Rg.y-label; edited => { Rg.graph-changed(); } } }
+}
+
+component GraphPreview inherits VerticalLayout {
+    spacing: 6px;
+    alignment: start;
+    SectionTitle { text: Tr.t("desktop-recognize-apercu"); }
+    Rectangle {
+        height: self.width * Rg.graph-h / max(Rg.graph-w, 1);
+        border-radius: Theme.radius-s;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: #ffffff;
+        clip: true;
+        accessible-role: image;
+        accessible-label: Rg.graph-error != "" ? Tr.t1("desktop-recognize-apercu-indisponible", Rg.graph-error) : Tr.t("desktop-recognize-apercu-graphe");
+        for p in Rg.preview: Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: Rg.graph-w;
+            viewbox-height: Rg.graph-h;
+            commands: p.commands;
+            stroke: p.color;
+            stroke-width: p.width * 1px * parent.width / max(Rg.graph-w * 1px, 1px);
+            fill: transparent;
+        }
+        for l in Rg.labels: Text {
+            x: l.x * parent.width / Rg.graph-w - (l.anchor == 0 ? 0 : l.anchor == 1 ? self.preferred-width / 2 : self.preferred-width);
+            y: l.y * parent.height / Rg.graph-h - self.preferred-height / 2;
+            text: l.text;
+            font-size: 9px * parent.width / (Rg.graph-w * 1px);
+            color: #444444;
+        }
+        if Rg.graph-error != "": Text { text: Rg.graph-error; color: Theme.danger; wrap: word-wrap; x: 12px; width: parent.width - 24px; horizontal-alignment: center; }
+    }
+    for k in Rg.keys: HorizontalLayout {
+        spacing: 6px;
+        accessible-role: text;
+        accessible-label: k.label + " " + k.coords;
+        Rectangle { width: 8px; height: 8px; y: (parent.height - 8px) / 2; border-radius: 4px; background: k.color; }
+        Text { text: k.label; color: Theme.text; font-size: Theme.font-s; wrap: word-wrap; horizontal-stretch: 1; min-height: 16px; }
+        Text { text: k.coords; color: Theme.text-dim; font-size: Theme.font-s; horizontal-alignment: right; min-height: 16px; }
+    }
+}
+
+component GraphSheet inherits Rectangle {
+    property <bool> wide: root.width >= 760px;
+    background: Theme.scrim;
+    TouchArea { }
+    card := Rectangle {
+        x: wide ? (root.width - self.width) / 2 : 0;
+        y: wide ? max(16px, (root.height - self.height) / 2) : 0;
+        width: wide ? min(root.width - 48px, 860px) : root.width;
+        height: wide ? min(root.height - 32px, 640px) : root.height;
+        background: Theme.surface;
+        border-radius: wide ? 14px : 0;
+        accessible-role: groupbox;
+        accessible-label: Rg.graph-id == "" ? Tr.t("desktop-recognize-nouveau-graphe") : Tr.t("desktop-recognize-modifier-graphe");
+        VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+            HorizontalLayout {
+                spacing: 8px;
+                Text { text: Rg.graph-id == "" ? Tr.t("desktop-recognize-nouveau-graphe") : Tr.t("desktop-recognize-modifier-graphe"); font-size: 18px; font-weight: 700; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                TextButton { text: Tr.t("common-cancel"); clicked => { Rg.graph-close(); } }
+                TextButton { text: Tr.t("ios-graph-placer"); primary: true; enabled: Rg.graph-error == "" && Rg.f1 != ""; clicked => { Rg.graph-place(); } }
+            }
+            ScrollView {
+                vertical-stretch: 1;
+                if wide: HorizontalLayout {
+                    spacing: 18px;
+                    GraphForm { width: 330px; }
+                    GraphPreview { horizontal-stretch: 1; }
+                }
+                if !wide: VerticalLayout {
+                    spacing: 14px;
+                    alignment: start;
+                    GraphPreview { }
+                    GraphForm { }
+                }
+            }
+        }
+    }
+}
+
+export component MobileWindow inherits Window {
+    title: "Dowze Note";
+    background: Theme.bg;
+    default-font-size: 15px;
+    // Marges des barres système (px logiques), posées par la coquille.
+    in-out property <length> safe-top;
+    in-out property <length> safe-bottom;
+    in-out property <length> safe-left;
+    in-out property <length> safe-right;
+    out property <length> pane-a-w: editor.pane-a-w;
+    out property <length> pane-a-h: editor.pane-a-h;
+    out property <length> pane-b-w: editor.pane-b-w;
+    out property <length> pane-b-h: editor.pane-b-h;
+    out property <bool> phone: self.width - self.safe-left - self.safe-right < 900px;
+    public function sync-palette() {
+        Theme.dark = Ui.dark;
+        Palette.color-scheme = Ui.dark ? ColorScheme.dark : ColorScheme.light;
+    }
+    init => { self.sync-palette(); }
+
+    Rectangle {
+        x: root.safe-left;
+        y: root.safe-top;
+        width: root.width - root.safe-left - root.safe-right;
+        height: root.height - root.safe-top - root.safe-bottom;
+        if !root.phone: LibraryScreen { visible: Ui.screen == 0; }
+        if root.phone && Ui.screen == 0: PhoneLibrary { }
+        editor := EditorScreen { visible: Ui.screen == 1; }
+        CalendarModals { }
+        BillingModals { }
+        Sheets { }
+        if Rg.graph-open: GraphSheet { }
+        // Source of the soft keyboard for text edited in the canvas (see `Droid.ime-*`), placed
+        // on the caret so that the keyboard's candidate window opens there.
+        ime := TextInput {
+            x: Ui.screen == 1 && Ed.text-editing != "" ? (Ed.page-manager ? 260px : 0px) + Ed.caret-x : -200px;
+            y: (Ui.focus-mode ? 0px : 52px) + Ed.caret-y;
+            width: 4px;
+            height: max(10px, Ed.caret-h);
+            font-size: max(9px, Ed.caret-h * 0.75);
+            color: transparent;
+            selection-background-color: transparent;
+            selection-foreground-color: transparent;
+            text-cursor-width: 0px;
+            single-line: false;
+            text <=> Droid.ime-text;
+            accessible-role: text-input;
+            accessible-label: "Texte de la note";
+            key-pressed(e) => {
+                if (Ed.text-editing == "") { return reject; }
+                if (e.text == Key.Return) { return Droid.ime-key("enter", e.modifiers.shift, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+                if (e.text == Key.Backspace && self.text == "") { return Droid.ime-key("backspace", false, false, false, false) ? accept : reject; }
+                if (e.text == Key.Delete) { return Droid.ime-key("delete", false, false, false, false) ? accept : reject; }
+                if (e.text == Key.LeftArrow) { return Droid.ime-key("left", e.modifiers.shift, false, false, false) ? accept : reject; }
+                if (e.text == Key.RightArrow) { return Droid.ime-key("right", e.modifiers.shift, false, false, false) ? accept : reject; }
+                if (e.text == Key.UpArrow) { return Droid.ime-key("up", e.modifiers.shift, false, false, false) ? accept : reject; }
+                if (e.text == Key.DownArrow) { return Droid.ime-key("down", e.modifiers.shift, false, false, false) ? accept : reject; }
+                if (e.text == Key.Escape) { return Droid.ime-key("escape", false, false, false, false) ? accept : reject; }
+                if (e.modifiers.control || e.modifiers.meta) { return Droid.ime-key(e.text, e.modifiers.shift, e.modifiers.alt, e.modifiers.control, e.modifiers.meta) ? accept : reject; }
+                return reject;
+            }
+            edited => { Droid.ime-edited(self.text); }
+            changed preedit-text => { Droid.ime-preedit(self.preedit-text); }
+        }
+    }
+    changed ime-focus-request => { ime.focus(); }
+    property <int> ime-focus-request: Droid.ime-focus-request;
+    if Ui.toast != "": Rectangle {
+        x: (root.width - self.width) / 2;
+        y: root.height - root.safe-bottom - 96px;
+        width: min(root.width - 32px, tt.preferred-width + 32px);
+        height: max(40px, tt.preferred-height + 16px);
+        border-radius: 20px;
+        background: #222d;
+        accessible-role: text;
+        accessible-label: Ui.toast;
+        tt := Text { width: parent.width - 24px; text: Ui.toast; color: white; wrap: word-wrap; horizontal-alignment: center; }
+    }
+    if Au.elsewhere-title != "": Rectangle {
+        x: (root.width - self.width) / 2;
+        y: root.height - root.safe-bottom - 148px;
+        width: min(root.width - 32px, pill.preferred-width + 24px);
+        height: 40px;
+        border-radius: 20px;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.danger;
+        accessible-role: button;
+        accessible-label: "Enregistrement en cours dans " + Au.elsewhere-title + ". Retourner à la note.";
+        accessible-action-default => { Au.return-to-recording(); }
+        pill := Text { text: "● " + Au.elsewhere-title + " · " + Au.elapsed; color: Theme.text; }
+        TouchArea { clicked => { Au.return-to-recording(); } }
+    }
+}

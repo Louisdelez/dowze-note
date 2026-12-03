@@ -113,7 +113,7 @@ impl MockLearnServer {
         let stop = Arc::new(AtomicBool::new(false));
         let (st, sp) = (state.clone(), stop.clone());
         std::thread::Builder::new()
-            .name("encre-learn-mock".into())
+            .name("dowze-note-learn-mock".into())
             .spawn(move || {
                 for conn in listener.incoming() {
                     if sp.load(Ordering::SeqCst) {
@@ -121,7 +121,7 @@ impl MockLearnServer {
                     }
                     let Ok(conn) = conn else { continue };
                     let st = st.clone();
-                    let _ = std::thread::Builder::new().name("encre-learn-mock-conn".into()).spawn(move || serve(conn, &st));
+                    let _ = std::thread::Builder::new().name("dowze-note-learn-mock-conn".into()).spawn(move || serve(conn, &st));
                 }
             })
             .expect("fil du faux serveur");

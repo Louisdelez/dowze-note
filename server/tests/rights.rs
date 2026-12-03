@@ -24,10 +24,10 @@ use axum::{Json, Router};
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use base64::Engine;
 use common::*;
-use encre_server::rights::apple::{AppleApiKey, AppleSettings};
-use encre_server::rights::google::{GoogleSettings, ServiceAccount};
-use encre_server::rights::stripe::StripeSettings;
-use encre_server::rights::x509::Trust;
+use dowze_note_server::rights::apple::{AppleApiKey, AppleSettings};
+use dowze_note_server::rights::google::{GoogleSettings, ServiceAccount};
+use dowze_note_server::rights::stripe::StripeSettings;
+use dowze_note_server::rights::x509::Trust;
 use parking_lot::Mutex;
 use reqwest::Method;
 use rsa::pkcs1::EncodeRsaPrivateKey;
@@ -124,7 +124,7 @@ fn jwt_payload(token: &str) -> Value {
 async fn apple_subs(State(m): State<Mock>, h: HeaderMap, Path(id): Path<String>) -> axum::response::Response {
     let auth = h.get("authorization").unwrap().to_str().unwrap().trim_start_matches("Bearer ").to_string();
     let claims = jwt_payload(&auth);
-    assert_eq!((claims["aud"].as_str(), claims["bid"].as_str()), (Some("appstoreconnect-v1"), Some("ch.encre.Encre")));
+    assert_eq!((claims["aud"].as_str(), claims["bid"].as_str()), (Some("appstoreconnect-v1"), Some("ch.dowzenote.DowzeNote")));
     let mut s = m.lock();
     s.apple_api_calls += 1;
     match s.apple_status.get(&id).cloned() {
@@ -161,7 +161,7 @@ async fn mock_server() -> (String, Mock) {
             Json(json!({ "access_token": "g-at", "expires_in": 3600 }))
         }))
         .route("/google/androidpublisher/v3/applications/{pkg}/purchases/subscriptionsv2/tokens/{token}", get(|State(m): State<Mock>, h: HeaderMap, Path((pkg, token)): Path<(String, String)>| async move {
-            assert_eq!(pkg, "ch.encre.app");
+            assert_eq!(pkg, "ch.dowzenote.app");
             assert_eq!(h.get("authorization").unwrap(), "Bearer g-at");
             let mut s = m.lock();
             s.google_get_calls += 1;
@@ -247,7 +247,7 @@ fn sign_jws(ca: &TestCa, payload: &Value) -> String {
 fn apple_tx(original: &str, product: &str, token: Option<&str>, expires: Option<i64>) -> Value {
     let now = now_ms();
     let mut v = json!({
-        "transactionId": format!("{original}-{}", now), "originalTransactionId": original, "bundleId": "ch.encre.Encre", "productId": product,
+        "transactionId": format!("{original}-{}", now), "originalTransactionId": original, "bundleId": "ch.dowzenote.DowzeNote", "productId": product,
         "purchaseDate": now, "originalPurchaseDate": now, "type": if expires.is_some() { "Auto-Renewable Subscription" } else { "Non-Consumable" },
         "inAppOwnershipType": "PURCHASED", "signedDate": now, "environment": "Sandbox",
     });
@@ -296,31 +296,31 @@ async fn server(base: &str, m: &Mock, ca: &TestCa) -> (TestServer, Keys) {
                 .map(|(a, b)| (a.to_string(), b.to_string()))
                 .collect();
             cfg.stripe_prices = prices.clone();
-            p.billing.payment = Some(Arc::new(encre_server::billing::StripeProvider::new(reqwest::Client::new(), "sk_test_x".into(), "whsec_test".into(), prices.clone(), cfg.public_url.clone())));
+            p.billing.payment = Some(Arc::new(dowze_note_server::billing::StripeProvider::new(reqwest::Client::new(), "sk_test_x".into(), "whsec_test".into(), prices.clone(), cfg.public_url.clone())));
             p.rights.stripe = Some(StripeSettings {
                 secret_key: "sk_test_x".into(),
                 api_base: format!("{base}/stripe"),
                 prices,
-                success_url: "encre://billing/success".into(),
-                cancel_url: "encre://billing/cancel".into(),
-                portal_return_url: "encre://billing".into(),
+                success_url: "dowze-note://billing/success".into(),
+                cancel_url: "dowze-note://billing/cancel".into(),
+                portal_return_url: "dowze-note://billing".into(),
             });
             p.rights.apple = Some(AppleSettings {
-                bundle_id: "ch.encre.Encre".into(),
+                bundle_id: "ch.dowzenote.DowzeNote".into(),
                 environments: vec!["Production".into(), "Sandbox".into()],
                 trust: Trust { roots: vec![root], require_apple_oids: true },
-                products: encre_server::rights::product_map("ch.encre.study.yearly=study:yearly,ch.encre.perpetual=perpetual:once"),
+                products: dowze_note_server::rights::product_map("ch.dowzenote.study.yearly=study:yearly,ch.dowzenote.perpetual=perpetual:once"),
                 api_key: Some(AppleApiKey { key_id: "KEY123".into(), issuer_id: "issuer-1".into(), private_key_pem: iap_key }),
                 api_base: format!("{base}/apple"),
                 sandbox_api_base: format!("{base}/apple-sandbox"),
             });
             p.rights.google = Some(GoogleSettings {
-                package_name: "ch.encre.app".into(),
-                products: encre_server::rights::product_map("study_sub:yearly=study:yearly,max_sub=study_max:yearly"),
-                service_account: Some(ServiceAccount { client_email: "play@encre-test.iam.example".into(), private_key_pem: sa, token_uri: format!("{base}/google/token") }),
+                package_name: "ch.dowzenote.app".into(),
+                products: dowze_note_server::rights::product_map("study_sub:yearly=study:yearly,max_sub=study_max:yearly"),
+                service_account: Some(ServiceAccount { client_email: "play@dowze-note-test.iam.example".into(), private_key_pem: sa, token_uri: format!("{base}/google/token") }),
                 api_base: format!("{base}/google"),
-                rtdn_audience: Some("https://encre.test/v1/billing/webhooks/google".into()),
-                rtdn_service_account: Some("pubsub@encre-test.iam.example".into()),
+                rtdn_audience: Some("https://dowze-note.test/v1/billing/webhooks/google".into()),
+                rtdn_service_account: Some("pubsub@dowze-note-test.iam.example".into()),
                 rtdn_jwks_url: format!("{base}/google/certs"),
                 rtdn_token: None,
             });
@@ -338,7 +338,7 @@ async fn ent(u: &TestUser) -> Value {
 
 async fn stripe_event(srv: &TestServer, ev: Value) -> u16 {
     let body = serde_json::to_vec(&ev).unwrap();
-    let sig = encre_server::billing::stripe_signature("whsec_test", &body, srv.st.clock.now_ms() / 1000);
+    let sig = dowze_note_server::billing::stripe_signature("whsec_test", &body, srv.st.clock.now_ms() / 1000);
     srv.http.post(srv.url("/v1/billing/webhooks/stripe")).header("stripe-signature", sig).body(body).send().await.unwrap().status().as_u16()
 }
 
@@ -447,9 +447,9 @@ async fn apple_storekit2_api_notifications_restore() {
     let token = u.get("/v1/billing/account-token").await["app_account_token"].as_str().unwrap().to_string();
     assert_eq!(u.get("/v1/billing/account-token").await["app_account_token"], token, "stable");
     let exp = now_ms() + 30 * DAY;
-    let tx = apple_tx("1000001", "ch.encre.study.yearly", Some(&token), Some(exp));
+    let tx = apple_tx("1000001", "ch.dowzenote.study.yearly", Some(&token), Some(exp));
     let jws = sign_jws(&ca, &tx);
-    let renewal = sign_jws(&ca, &json!({ "originalTransactionId": "1000001", "autoRenewStatus": 1, "productId": "ch.encre.study.yearly", "signedDate": now_ms(), "environment": "Sandbox" }));
+    let renewal = sign_jws(&ca, &json!({ "originalTransactionId": "1000001", "autoRenewStatus": 1, "productId": "ch.dowzenote.study.yearly", "signedDate": now_ms(), "environment": "Sandbox" }));
     m.lock().apple_status.insert("1000001".into(), (jws.clone(), Some(renewal)));
 
     let r = u.post("/v1/billing/apple/transactions", json!({ "signed_transaction": jws })).await;
@@ -473,13 +473,13 @@ async fn apple_storekit2_api_notifications_restore() {
 
     // Notification v2 : échec de renouvellement en délai de grâce.
     let notify = |ty: &str, sub: &str, uuid: &str, tx: &Value, renewal: Option<Value>| {
-        let mut data = json!({ "bundleId": "ch.encre.Encre", "environment": "Sandbox", "signedTransactionInfo": sign_jws(&ca, tx) });
+        let mut data = json!({ "bundleId": "ch.dowzenote.DowzeNote", "environment": "Sandbox", "signedTransactionInfo": sign_jws(&ca, tx) });
         if let Some(r) = renewal {
             data["signedRenewalInfo"] = json!(sign_jws(&ca, &r));
         }
         json!({ "signedPayload": sign_jws(&ca, &json!({ "notificationType": ty, "subtype": sub, "notificationUUID": uuid, "data": data, "version": "2.0", "signedDate": now_ms() })) })
     };
-    let lapsed = apple_tx("1000001", "ch.encre.study.yearly", Some(&token), Some(now_ms() - 1000));
+    let lapsed = apple_tx("1000001", "ch.dowzenote.study.yearly", Some(&token), Some(now_ms() - 1000));
     let grace_until = now_ms() + 16 * DAY;
     let renewal = json!({ "originalTransactionId": "1000001", "autoRenewStatus": 1, "gracePeriodExpiresDate": grace_until, "isInBillingRetryPeriod": true, "signedDate": now_ms() + 1 });
     let body = notify("DID_FAIL_TO_RENEW", "GRACE_PERIOD", "n-1", &lapsed, Some(renewal.clone()));
@@ -492,7 +492,7 @@ async fn apple_storekit2_api_notifications_restore() {
     let forged = json!({ "signedPayload": sign_jws(&rogue, &json!({ "notificationType": "REFUND", "notificationUUID": "x" })) });
     assert_eq!(srv.http.post(srv.url("/v1/billing/webhooks/apple")).json(&forged).send().await.unwrap().status(), 400);
     // Remboursement : accès retiré.
-    let mut refunded = apple_tx("1000001", "ch.encre.study.yearly", Some(&token), Some(exp));
+    let mut refunded = apple_tx("1000001", "ch.dowzenote.study.yearly", Some(&token), Some(exp));
     refunded["revocationDate"] = json!(now_ms());
     refunded["revocationReason"] = json!(0);
     refunded["signedDate"] = json!(now_ms() + 5);
@@ -501,7 +501,7 @@ async fn apple_storekit2_api_notifications_restore() {
     assert_eq!(ent(&u).await["plan"], "free");
 
     // « Restaurer les achats » : achat unique retrouvé, droits du compte sur toutes les plateformes.
-    let perpetual = apple_tx("2000001", "ch.encre.perpetual", None, None);
+    let perpetual = apple_tx("2000001", "ch.dowzenote.perpetual", None, None);
     let r = u.post("/v1/billing/restore", json!({ "apple": [sign_jws(&ca, &perpetual)] })).await;
     assert_eq!(r["results"][0]["ok"], true, "{r}");
     assert_eq!(r["entitlements"]["plan"], "perpetual");
@@ -518,9 +518,9 @@ async fn apple_sandbox_fallback_and_restore_by_transaction_ids() {
     let token = u.get("/v1/billing/account-token").await["app_account_token"].as_str().unwrap().to_string();
     // Achat TestFlight : inconnu de la production (404), trouvé en Sandbox.
     let exp = now_ms() + 30 * DAY;
-    let sub_tx = apple_tx("3000001", "ch.encre.study.yearly", Some(&token), Some(exp));
+    let sub_tx = apple_tx("3000001", "ch.dowzenote.study.yearly", Some(&token), Some(exp));
     let sub_jws = sign_jws(&ca, &sub_tx);
-    let renewal = sign_jws(&ca, &json!({ "originalTransactionId": "3000001", "autoRenewStatus": 1, "productId": "ch.encre.study.yearly", "signedDate": now_ms(), "environment": "Sandbox" }));
+    let renewal = sign_jws(&ca, &json!({ "originalTransactionId": "3000001", "autoRenewStatus": 1, "productId": "ch.dowzenote.study.yearly", "signedDate": now_ms(), "environment": "Sandbox" }));
     {
         let mut s = m.lock();
         s.apple_txs.insert(("Sandbox".into(), "t-1".into()), sub_jws.clone());
@@ -535,7 +535,7 @@ async fn apple_sandbox_fallback_and_restore_by_transaction_ids() {
 
     // Restauration StoreKit 1 par identifiants : doublons et renouvellements d'un même achat
     // regroupés, achat unique en production, identifiant inconnu signalé.
-    let perpetual = apple_tx("4000001", "ch.encre.perpetual", None, None);
+    let perpetual = apple_tx("4000001", "ch.dowzenote.perpetual", None, None);
     let mut renewed = sub_tx.clone();
     renewed["transactionId"] = json!("t-2");
     renewed["signedDate"] = json!(now_ms() + 10);
@@ -604,7 +604,7 @@ async fn google_play_purchase_rtdn_upgrade_void() {
     let (s, e) = v.status(Method::POST, "/v1/billing/google/purchases", Some(json!({ "purchase_token": "tok1" }))).await;
     assert_eq!((s, e["error"]["code"].as_str()), (409, Some("purchase_linked_to_other_account")));
 
-    let aud = "https://encre.test/v1/billing/webhooks/google";
+    let aud = "https://dowze-note.test/v1/billing/webhooks/google";
     let post = |body: Value, jwt: Option<String>| {
         let mut r = srv.http.post(srv.url("/v1/billing/webhooks/google")).json(&body);
         if let Some(j) = jwt {
@@ -612,12 +612,12 @@ async fn google_play_purchase_rtdn_upgrade_void() {
         }
         r.send()
     };
-    let good = || Some(push_jwt(&keys.push_pem, aud, "pubsub@encre-test.iam.example"));
+    let good = || Some(push_jwt(&keys.push_pem, aud, "pubsub@dowze-note-test.iam.example"));
     // Délai de grâce annoncé par RTDN (le serveur relit l'achat).
     m.lock().google_subs.insert("tok1".into(), play_sub("SUBSCRIPTION_STATE_IN_GRACE_PERIOD", "study_sub", &obf, "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED", None));
-    let msg = rtdn("m-1", json!({ "version": "1.0", "packageName": "ch.encre.app", "eventTimeMillis": now_ms().to_string(), "subscriptionNotification": { "version": "1.0", "notificationType": 6, "purchaseToken": "tok1", "subscriptionId": "study_sub" } }));
+    let msg = rtdn("m-1", json!({ "version": "1.0", "packageName": "ch.dowzenote.app", "eventTimeMillis": now_ms().to_string(), "subscriptionNotification": { "version": "1.0", "notificationType": 6, "purchaseToken": "tok1", "subscriptionId": "study_sub" } }));
     assert_eq!(post(msg.clone(), None).await.unwrap().status(), 401);
-    assert_eq!(post(msg.clone(), Some(push_jwt(&keys.push_pem, "https://other", "pubsub@encre-test.iam.example"))).await.unwrap().status(), 401);
+    assert_eq!(post(msg.clone(), Some(push_jwt(&keys.push_pem, "https://other", "pubsub@dowze-note-test.iam.example"))).await.unwrap().status(), 401);
     assert_eq!(post(msg.clone(), Some(push_jwt(&keys.push_pem, aud, "intrus@example.com"))).await.unwrap().status(), 401);
     let calls = m.lock().google_get_calls;
     assert_eq!(post(msg.clone(), good()).await.unwrap().status(), 200);
@@ -627,18 +627,18 @@ async fn google_play_purchase_rtdn_upgrade_void() {
     assert_eq!(m.lock().google_acks.len(), 1, "déjà accusé");
     // Montée en gamme : nouveau jeton lié à l'ancien.
     m.lock().google_subs.insert("tok2".into(), play_sub("SUBSCRIPTION_STATE_ACTIVE", "max_sub", &obf, "ACKNOWLEDGEMENT_STATE_PENDING", Some("tok1")));
-    let msg = rtdn("m-2", json!({ "packageName": "ch.encre.app", "subscriptionNotification": { "notificationType": 4, "purchaseToken": "tok2", "subscriptionId": "max_sub" } }));
+    let msg = rtdn("m-2", json!({ "packageName": "ch.dowzenote.app", "subscriptionNotification": { "notificationType": 4, "purchaseToken": "tok2", "subscriptionId": "max_sub" } }));
     assert_eq!(post(msg, good()).await.unwrap().status(), 200);
     assert_eq!(ent(&u).await["plan"], "study_max");
     let old: String = sqlx::query_scalar("select state from entitlement_grants where source = 'google' and external_id = 'tok1'").fetch_one(&srv.st.db).await.unwrap();
     assert_eq!(old, "replaced");
     // Achat annulé (remboursé) : accès retiré.
-    let msg = rtdn("m-3", json!({ "packageName": "ch.encre.app", "voidedPurchaseNotification": { "purchaseToken": "tok2", "orderId": "GPA.1", "productType": 1, "refundType": 1 } }));
+    let msg = rtdn("m-3", json!({ "packageName": "ch.dowzenote.app", "voidedPurchaseNotification": { "purchaseToken": "tok2", "orderId": "GPA.1", "productType": 1, "refundType": 1 } }));
     assert_eq!(post(msg, good()).await.unwrap().status(), 200);
     assert_eq!(ent(&u).await["plan"], "free");
     // Notification d'un achat inconnu : acceptée sans effet (l'app l'enverra).
     m.lock().google_subs.insert("tok9".into(), play_sub("SUBSCRIPTION_STATE_ACTIVE", "study_sub", "inconnu", "ACKNOWLEDGEMENT_STATE_PENDING", None));
-    let msg = rtdn("m-4", json!({ "packageName": "ch.encre.app", "subscriptionNotification": { "notificationType": 4, "purchaseToken": "tok9" } }));
+    let msg = rtdn("m-4", json!({ "packageName": "ch.dowzenote.app", "subscriptionNotification": { "notificationType": 4, "purchaseToken": "tok9" } }));
     assert_eq!(post(msg, good()).await.unwrap().status(), 200);
     assert_eq!(m.lock().google_token_calls, 1, "jeton d'accès Google mis en cache");
     srv.stop().await;
@@ -707,7 +707,7 @@ async fn org_trial_license_seats_policies_sso() {
     assert_eq!(ent(winner).await["plan"], "free");
     let r = d.post("/v1/licenses/activate", json!({ "license_key": key })).await;
     assert_eq!(r["entitlements"]["plan"], "team_max");
-    let (s, e) = d.status(Method::POST, "/v1/licenses/activate", Some(json!({ "license_key": "ENCRE-NOPE" }))).await;
+    let (s, e) = d.status(Method::POST, "/v1/licenses/activate", Some(json!({ "license_key": "DOWZENOTE-NOPE" }))).await;
     assert_eq!((s, e["error"]["code"].as_str()), (404, Some("invalid_license")));
 
     // Politiques : au moins une destination d'export ; IA coupée visible des membres.
@@ -769,7 +769,7 @@ async fn org_trial_license_seats_policies_sso() {
     let st = srv
         .http
         .post(srv.url("/v1/auth/sso/start"))
-        .json(&json!({ "email": "nouvel.eleve@ecole.example", "client_id": "encre-desktop", "redirect_uri": "encre://auth", "code_challenge": challenge, "state": "app-state" }))
+        .json(&json!({ "email": "nouvel.eleve@ecole.example", "client_id": "dowze-note-desktop", "redirect_uri": "dowze-note://auth", "code_challenge": challenge, "state": "app-state" }))
         .send()
         .await
         .unwrap()
@@ -789,7 +789,7 @@ async fn org_trial_license_seats_policies_sso() {
     let tokens: Value = srv
         .http
         .post(srv.url("/v1/oauth/token"))
-        .form(&[("grant_type", "authorization_code"), ("code", lq["code"].as_str()), ("code_verifier", verifier), ("client_id", "encre-desktop"), ("redirect_uri", "encre://auth")])
+        .form(&[("grant_type", "authorization_code"), ("code", lq["code"].as_str()), ("code_verifier", verifier), ("client_id", "dowze-note-desktop"), ("redirect_uri", "dowze-note://auth")])
         .send()
         .await
         .unwrap()

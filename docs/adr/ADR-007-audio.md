@@ -49,7 +49,7 @@ Ogg suffit et se répare trivialement.
 
 **Piège corrigé** : la granule compte les échantillons **décodés**, `pre-skip` compris ; la fin de
 flux exige de pousser `pre-skip` échantillons de silence dans l'encodeur (`OpusEncoder::finish`).
-Le décodeur Encre jette les trames d'horodatage inférieur au délai de la piste (`track.delay`), ce
+Le décodeur Dowze Note jette les trames d'horodatage inférieur au délai de la piste (`track.delay`), ce
 que symphonia ne fait pas lui-même.
 
 ### 3. Flux durables et validation (`persistance.md` §8)
@@ -64,7 +64,7 @@ réparés et validés de la même façon.
 ### 4. Horloge audio de la note
 
 `format-ntb.md` §6.12 : le temps audio d'une op est `audio_time`, sinon `client_time`, sur une
-**horloge en ms Unix** commune avec `[StartTime, EndTime]` des enregistrements. Encre l'écrit
+**horloge en ms Unix** commune avec `[StartTime, EndTime]` des enregistrements. Dowze Note l'écrit
 pendant une capture : `audio_time = début + durée enregistrée` (figée pendant une pause,
 interpolée ≤ 100 ms entre deux blocs reçus). Conséquences :
 
@@ -165,7 +165,7 @@ La prise PCM (§9) reçoit le mélange, comme le fichier.
 
 | Plateforme | Moteur | Permission | Vérifié |
 |---|---|---|---|
-| macOS 14.2+ | prise de processus Core Audio : tout sauf Encre, appareil agrégé privé dont la sortie par défaut est l'horloge | « audio du système », sans API publique pour la consulter : `Unverified`, puis `Granted` dès qu'un échantillon non nul arrive | exécuté sur ce Mac : la prise et l'agrégat démarrent (48 kHz stéréo), mais livrent **du silence**, car la permission n'est pas accordée au processus de test |
+| macOS 14.2+ | prise de processus Core Audio : tout sauf Dowze Note, appareil agrégé privé dont la sortie par défaut est l'horloge | « audio du système », sans API publique pour la consulter : `Unverified`, puis `Granted` dès qu'un échantillon non nul arrive | exécuté sur ce Mac : la prise et l'agrégat démarrent (48 kHz stéréo), mais livrent **du silence**, car la permission n'est pas accordée au processus de test |
 | macOS 13+ (secours) | ScreenCaptureKit en audio seul | « Enregistrement de l'écran », lue par `CGPreflightScreenCaptureAccess` (ici `NotDetermined`) | compilé, non exécuté faute de permission |
 | Windows 10+ | WASAPI en boucle sur la sortie par défaut | aucune | `clippy` pour `x86_64-pc-windows-msvc` |
 | Linux | source `<puits>.monitor` par l'hôte PulseAudio de cpal (client pur Rust, aussi pour `pipewire-pulse`) | aucune | `clippy` pour `x86_64-unknown-linux-gnu`, avec un `alsa.pc` factice pour la sonde pkg-config d'alsa-sys |

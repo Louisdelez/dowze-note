@@ -1,6 +1,6 @@
 [package]
 name = "nb-sync"
-description = "Encre : client de synchronisation (file d'ops, protocole WebSocket, bibliothèque, présence)."
+description = "Dowze Note : client de synchronisation (file d'ops, protocole WebSocket, bibliothèque, présence)."
 edition.workspace = true
 license.workspace = true
 version.workspace = true

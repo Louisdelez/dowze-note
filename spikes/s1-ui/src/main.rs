@@ -4,7 +4,7 @@
 //! `--exit-after-first-frame`.
 
 fn main() -> Result<(), slint::PlatformError> {
-    let mut opts = encre_s1_ui::Options::default();
+    let mut opts = dowze_note_s1_ui::Options::default();
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -18,5 +18,5 @@ fn main() -> Result<(), slint::PlatformError> {
             other => eprintln!("unknown flag {other}"),
         }
     }
-    encre_s1_ui::run(opts)
+    dowze_note_s1_ui::run(opts)
 }

@@ -1,4 +1,4 @@
-//! Graphes de fonctions (extension Encre) : création, modification, annulation, convergence,
+//! Graphes de fonctions (extension Dowze Note) : création, modification, annulation, convergence,
 //! instantané.
 use nb_model::prelude::*;
 

@@ -1,6 +1,6 @@
-# Serveur Encre (phase 3)
+# Serveur Dowze Note (phase 3)
 
-Ce répertoire contient le serveur d'Encre, écrit en Rust : axum et tokio, PostgreSQL via sqlx, un
+Ce répertoire contient le serveur de Dowze Note, écrit en Rust : axum et tokio, PostgreSQL via sqlx, un
 stockage objet sur disque ou compatible S3, et Redis en option. Il implémente
 `docs/specs/api-serveur.md`.
 
@@ -15,7 +15,7 @@ stockage objet sur disque ou compatible S3, et Redis en option. Il implémente
 brew install postgresql@17            # une fois
 
 cd server
-initdb -D .pgdata -U encre --auth=trust -E UTF8 --locale=C
+initdb -D .pgdata -U dowze_note --auth=trust -E UTF8 --locale=C
 cat >> .pgdata/postgresql.conf <<'CONF'
 port = 55432
 listen_addresses = '127.0.0.1'
@@ -23,9 +23,9 @@ unix_socket_directories = ''
 max_connections = 300
 CONF
 LC_ALL=C pg_ctl -D .pgdata -l .pgdata/server.log start
-createdb -h 127.0.0.1 -p 55432 -U encre encre
+createdb -h 127.0.0.1 -p 55432 -U dowze_note encre
 
-cargo run                             # http://0.0.0.0:8080, base postgres://encre@127.0.0.1:55432/encre
+cargo run                             # http://0.0.0.0:8080, base postgres://dowze_note@127.0.0.1:55432/dowze_note
 ```
 
 Remarques :
@@ -42,7 +42,7 @@ Pour arrêter PostgreSQL : `pg_ctl -D .pgdata stop`.
 docker compose -f server/docker-compose.yml up --build
 ```
 
-Cette commande lance PostgreSQL 17, MinIO (seau `encre`), Redis et le serveur. Elle s'exécute
+Cette commande lance PostgreSQL 17, MinIO (seau `dowze-note`), Redis et le serveur. Elle s'exécute
 depuis la racine du dépôt, car le contexte de construction l'englobe.
 
 - L'API est servie sur `:8080`.
@@ -55,50 +55,50 @@ L'image est construite en plusieurs étapes et s'exécute sur une base *distrole
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `DATABASE_URL` | `postgres://encre@127.0.0.1:55432/encre` | PostgreSQL |
-| `ENCRE_BIND` / `ENCRE_ADMIN_BIND` | `0.0.0.0:8080` / *(même port)* | API ; santé et métriques sur un port interne |
-| `ENCRE_PUBLIC_URL` | `http://<bind>` | URL publique (liens signés, redirections OAuth) |
-| `ENCRE_SIGNING_SECRET` | *dérivé, avec avertissement* | signature des jetons d'accès et des URL présignées |
-| `ENCRE_DATA_KEY` | *dérivée, avec avertissement* | clé AES-256-GCM (64 caractères hexadécimaux) des jetons de calendrier |
-| `ENCRE_STORAGE` | `local` | `local` (`ENCRE_STORAGE_DIR`) ou `s3` (`ENCRE_S3_BUCKET`, `_REGION`, `_ENDPOINT`, `_ACCESS_KEY`, `_SECRET_KEY`, `_ALLOW_HTTP`) |
-| `ENCRE_REDIS_URL` | *absent* | bus Redis entre instances ; sans valeur, bus en mémoire (un seul nœud) |
-| `ENCRE_OIDC_{APPLE,GOOGLE,MICROSOFT}_CLIENT_ID`, `_CLIENT_SECRET`, `_ISSUER`, `_SCOPES` | — | fournisseurs fédérés ; pour Apple, `ENCRE_OIDC_APPLE_TEAM_ID`, `_KEY_ID`, `_PRIVATE_KEY` (secret client en JWT ES256) |
-| `ENCRE_OAUTH_REDIRECT_PREFIXES` | `http://127.0.0.1,http://localhost,encre://` | redirections OAuth natives acceptées |
-| `ENCRE_MIN_CLIENT_VERSIONS` | — | `mac=1.2.0,ios=1.2.0` → `426 client_outdated` |
+| `DATABASE_URL` | `postgres://dowze_note@127.0.0.1:55432/dowze_note` | PostgreSQL |
+| `DOWZE_NOTE_BIND` / `DOWZE_NOTE_ADMIN_BIND` | `0.0.0.0:8080` / *(même port)* | API ; santé et métriques sur un port interne |
+| `DOWZE_NOTE_PUBLIC_URL` | `http://<bind>` | URL publique (liens signés, redirections OAuth) |
+| `DOWZE_NOTE_SIGNING_SECRET` | *dérivé, avec avertissement* | signature des jetons d'accès et des URL présignées |
+| `DOWZE_NOTE_DATA_KEY` | *dérivée, avec avertissement* | clé AES-256-GCM (64 caractères hexadécimaux) des jetons de calendrier |
+| `DOWZE_NOTE_STORAGE` | `local` | `local` (`DOWZE_NOTE_STORAGE_DIR`) ou `s3` (`DOWZE_NOTE_S3_BUCKET`, `_REGION`, `_ENDPOINT`, `_ACCESS_KEY`, `_SECRET_KEY`, `_ALLOW_HTTP`) |
+| `DOWZE_NOTE_REDIS_URL` | *absent* | bus Redis entre instances ; sans valeur, bus en mémoire (un seul nœud) |
+| `DOWZE_NOTE_OIDC_{APPLE,GOOGLE,MICROSOFT}_CLIENT_ID`, `_CLIENT_SECRET`, `_ISSUER`, `_SCOPES` | — | fournisseurs fédérés ; pour Apple, `DOWZE_NOTE_OIDC_APPLE_TEAM_ID`, `_KEY_ID`, `_PRIVATE_KEY` (secret client en JWT ES256) |
+| `DOWZE_NOTE_OAUTH_REDIRECT_PREFIXES` | `http://127.0.0.1,http://localhost,dowze-note://` | redirections OAuth natives acceptées |
+| `DOWZE_NOTE_MIN_CLIENT_VERSIONS` | — | `mac=1.2.0,ios=1.2.0` → `426 client_outdated` |
 | `ANTHROPIC_API_KEY` | *absent* | IA réelle ; sans clé, fournisseur de démonstration |
-| `ENCRE_AI_MODEL` / `ENCRE_AI_MODEL_CHEAP` | `claude-sonnet-5-5` / `claude-haiku-5-5` | modèles de l'IA |
-| `ENCRE_TRANSCRIBE_URL`, `ENCRE_TRANSCRIBE_TOKEN` | *absent* | point de terminaison compatible `audio/transcriptions` (`verbose_json`) ; sinon démonstration |
-| `ENCRE_STRIPE_SECRET_KEY`, `ENCRE_STRIPE_WEBHOOK_SECRET`, `ENCRE_STRIPE_PRICES` | — | paiement web (`study:yearly=price_…,…`) |
-| `ENCRE_FAKE_BILLING` | `0` | prestataire de paiement, magasin et calendrier factices (tests, démonstration) |
-| `ENCRE_DEFAULT_PLAN` | `free` | `unlimited` pour une instance auto-hébergée sans facturation |
-| `ENCRE_MAX_LIVE_EDITORS` / `_VIEWERS` | `50` / `200` | limites de session collaborative |
-| `ENCRE_SNAPSHOT_EVERY_OPS` / `_BYTES` | `10000` / `16 Mio` | seuils de compaction |
-| `ENCRE_HISTORY_RETENTION_DAYS`, `ENCRE_TRASH_RETENTION_DAYS` | `90`, `30` | rétentions |
-| `ENCRE_RATE_LIMIT_PER_MINUTE` | `600` | requêtes par minute, par utilisateur et par groupe de routes |
-| `ENCRE_JOB_WORKERS` | `4` | travailleurs par file de tâches (IA, transcription, export) |
-| `ENCRE_STRIPE_API_BASE`, `ENCRE_BILLING_RETURN_URL`, `ENCRE_BILLING_GRACE_DAYS` | API Stripe, `<public>/billing`, `7` | phase 6 : point d'accès (essais), retour après Checkout et portail, délai de grâce après un paiement en échec |
-| `ENCRE_APPLE_BUNDLE_ID`, `ENCRE_APPLE_ROOT_CERTS`, `ENCRE_APPLE_ENVIRONMENTS`, `ENCRE_APPLE_PRODUCTS` | — | App Store (StoreKit 2) : identifiant de l'app, racine(s) Apple en PEM ou chemin (jamais intégrées au code), environnements acceptés (`Production` ; ajouter `Sandbox`), `produit=plan:période` |
-| `ENCRE_APPLE_IAP_KEY_ID` | — | identifiant (10 caractères) de la clé d'achat intégré, App Store Connect → Utilisateurs et accès → Intégrations → **Achats intégrés** |
-| `ENCRE_APPLE_IAP_ISSUER_ID` | — | « Issuer ID » (UUID) affiché sur la même page |
-| `ENCRE_APPLE_IAP_PRIVATE_KEY` | — | clé `SubscriptionKey_<KEY_ID>.p8` : contenu PEM (les `\n` littéraux sont acceptés) ou chemin du fichier. Les trois ensemble activent l'App Store Server API : statut faisant foi, `transaction_id` sans JWS, restauration StoreKit 1 par identifiants (`/v1/billing/restore` `apple_transaction_ids`). Recherche en production puis, sur 404, en Sandbox (TestFlight) si `ENCRE_APPLE_ENVIRONMENTS` contient `Sandbox`. Sans elles, seul le JWS envoyé par l'app fait foi |
-| `ENCRE_APPLE_API_BASE`, `ENCRE_APPLE_SANDBOX_API_BASE` | API Apple | points d'accès (essais, mandataires) |
-| `ENCRE_GOOGLE_PLAY_PACKAGE`, `ENCRE_GOOGLE_PLAY_SERVICE_ACCOUNT`, `ENCRE_GOOGLE_PRODUCTS` | — | Google Play : paquet, JSON du compte de service (ou chemin), `produit[:offre]=plan:période` |
-| `ENCRE_GOOGLE_RTDN_AUDIENCE`, `ENCRE_GOOGLE_RTDN_SERVICE_ACCOUNT` (ou `ENCRE_GOOGLE_RTDN_TOKEN`) | — | authentification du push Pub/Sub des notifications en temps réel |
-| `ENCRE_ORG_TRIAL_DAYS`, `ENCRE_ORG_TRIAL_SEATS` | `30`, `50` | essai d'organisation à la création |
-| `ENCRE_OPERATOR_TOKEN` | *absent (API désactivée)* | API d'opérateur `/v1/operator/*` (licences en volume, octrois manuels, révocation) |
-| `ENCRE_CALENDAR_{GOOGLE,MICROSOFT}_CLIENT_ID`, `_CLIENT_SECRET` | *à défaut ceux de `ENCRE_OIDC_*`* | clients OAuth des calendriers (phase 5) ; sans valeur, l'ancien parcours OIDC reste utilisé |
-| `ENCRE_CALENDAR_MICROSOFT_TENANT` | `common` | locataire Microsoft |
-| `ENCRE_CALENDAR_WEBHOOK_BASE` | `ENCRE_PUBLIC_URL` s'il est en https | base **https** des webhooks Google / Graph ; sans elle, scrutation seule |
-| `ENCRE_CALENDAR_SYNC_INTERVAL_SECS`, `ENCRE_ICS_POLL_INTERVAL_SECS` | `300`, `1800` | ancienneté max. avant lecture ; scrutation des flux ICS |
-| `ENCRE_CALENDAR_GOOGLE_API_BASE`, `ENCRE_CALENDAR_GRAPH_API_BASE` (+ `_GOOGLE_AUTH_URL`, `_TOKEN_URL`, `_REVOKE_URL`) | API publiques | points d'accès (essais, mandataires) |
-| `ENCRE_OIDC_APPLE_BUNDLE_IDS` | — | Sign in with Apple natif (`POST /v1/auth/apple/native`) : identifiants d'app acceptés comme audience du jeton d'identité, ex. `ch.encre.Encre` ; `ENCRE_OIDC_APPLE_CLIENT_ID` reste le Services ID du Web. Jetons de rafraîchissement chiffrés, révoqués (`/auth/revoke`) à la suppression du compte et à la dissociation ; notifications serveur à serveur : `POST /v1/auth/apple/notifications` |
-| `ENCRE_MAIL_TRANSPORT` | `log` (ou déduit) | `log`, `smtp` ou `http` ; sans valeur : `smtp` si `ENCRE_SMTP_URL`, `http` si `ENCRE_MAIL_HTTP_URL`, sinon journal |
-| `ENCRE_SMTP_URL` | — | `smtps://user:pass@hôte:465` ou `smtp://user:pass@hôte:587?tls=required` (lettre, TLS rustls) |
-| `ENCRE_MAIL_HTTP_URL`, `ENCRE_MAIL_HTTP_TOKEN`, `ENCRE_MAIL_HTTP_FORMAT` | —, —, `resend` | prestataire par API : `resend` (`{from,to,subject,text,html}`, `Authorization: Bearer`) ou `postmark` (`X-Postmark-Server-Token`) |
-| `ENCRE_MAIL_FROM` | `Encre <no-reply@localhost>` | expéditeur ; pour écrire aux adresses de relais Apple, déclarer ce domaine chez Apple |
-| `ENCRE_RETENTION_DELETION_GRACE_DAYS`, `_EXPORT_DAYS`, `_JOBS_DAYS`, `_SUPPORT_DAYS`, `_TELEMETRY_DAYS`, `_SESSIONS_DAYS`, `_ORG_AUDIT_DAYS`, `_PRIVACY_EVENTS_DAYS`, `_AI_CHAT_DAYS` | `30`, `7`, `90`, `730`, `90`, `30`, `730`, `2190`, `0` (sans limite) | phase 7 : durées de conservation appliquées par la maintenance (`compliance::sweep`) ; publiées par `GET /v1/privacy/retention` |
-| `ENCRE_AGE_CHILD`, `ENCRE_AGE_ADULT`, `ENCRE_EXPORT_EMBED_BYTES` | `13`, `16`, `64 Mio` | seuils de la barrière d'âge ; octets d'assets intégrés à l'archive d'export (au-delà : liens signés) |
-| `RUST_LOG`, `ENCRE_LOG_JSON=1`, `OTEL_EXPORTER_OTLP_ENDPOINT` | — | traces ; l'export OTLP demande la fonction `otel` (`cargo build --features otel`) |
+| `DOWZE_NOTE_AI_MODEL` / `DOWZE_NOTE_AI_MODEL_CHEAP` | `claude-sonnet-5-5` / `claude-haiku-5-5` | modèles de l'IA |
+| `DOWZE_NOTE_TRANSCRIBE_URL`, `DOWZE_NOTE_TRANSCRIBE_TOKEN` | *absent* | point de terminaison compatible `audio/transcriptions` (`verbose_json`) ; sinon démonstration |
+| `DOWZE_NOTE_STRIPE_SECRET_KEY`, `DOWZE_NOTE_STRIPE_WEBHOOK_SECRET`, `DOWZE_NOTE_STRIPE_PRICES` | — | paiement web (`study:yearly=price_…,…`) |
+| `DOWZE_NOTE_FAKE_BILLING` | `0` | prestataire de paiement, magasin et calendrier factices (tests, démonstration) |
+| `DOWZE_NOTE_DEFAULT_PLAN` | `free` | `unlimited` pour une instance auto-hébergée sans facturation |
+| `DOWZE_NOTE_MAX_LIVE_EDITORS` / `_VIEWERS` | `50` / `200` | limites de session collaborative |
+| `DOWZE_NOTE_SNAPSHOT_EVERY_OPS` / `_BYTES` | `10000` / `16 Mio` | seuils de compaction |
+| `DOWZE_NOTE_HISTORY_RETENTION_DAYS`, `DOWZE_NOTE_TRASH_RETENTION_DAYS` | `90`, `30` | rétentions |
+| `DOWZE_NOTE_RATE_LIMIT_PER_MINUTE` | `600` | requêtes par minute, par utilisateur et par groupe de routes |
+| `DOWZE_NOTE_JOB_WORKERS` | `4` | travailleurs par file de tâches (IA, transcription, export) |
+| `DOWZE_NOTE_STRIPE_API_BASE`, `DOWZE_NOTE_BILLING_RETURN_URL`, `DOWZE_NOTE_BILLING_GRACE_DAYS` | API Stripe, `<public>/billing`, `7` | phase 6 : point d'accès (essais), retour après Checkout et portail, délai de grâce après un paiement en échec |
+| `DOWZE_NOTE_APPLE_BUNDLE_ID`, `DOWZE_NOTE_APPLE_ROOT_CERTS`, `DOWZE_NOTE_APPLE_ENVIRONMENTS`, `DOWZE_NOTE_APPLE_PRODUCTS` | — | App Store (StoreKit 2) : identifiant de l'app, racine(s) Apple en PEM ou chemin (jamais intégrées au code), environnements acceptés (`Production` ; ajouter `Sandbox`), `produit=plan:période` |
+| `DOWZE_NOTE_APPLE_IAP_KEY_ID` | — | identifiant (10 caractères) de la clé d'achat intégré, App Store Connect → Utilisateurs et accès → Intégrations → **Achats intégrés** |
+| `DOWZE_NOTE_APPLE_IAP_ISSUER_ID` | — | « Issuer ID » (UUID) affiché sur la même page |
+| `DOWZE_NOTE_APPLE_IAP_PRIVATE_KEY` | — | clé `SubscriptionKey_<KEY_ID>.p8` : contenu PEM (les `\n` littéraux sont acceptés) ou chemin du fichier. Les trois ensemble activent l'App Store Server API : statut faisant foi, `transaction_id` sans JWS, restauration StoreKit 1 par identifiants (`/v1/billing/restore` `apple_transaction_ids`). Recherche en production puis, sur 404, en Sandbox (TestFlight) si `DOWZE_NOTE_APPLE_ENVIRONMENTS` contient `Sandbox`. Sans elles, seul le JWS envoyé par l'app fait foi |
+| `DOWZE_NOTE_APPLE_API_BASE`, `DOWZE_NOTE_APPLE_SANDBOX_API_BASE` | API Apple | points d'accès (essais, mandataires) |
+| `DOWZE_NOTE_GOOGLE_PLAY_PACKAGE`, `DOWZE_NOTE_GOOGLE_PLAY_SERVICE_ACCOUNT`, `DOWZE_NOTE_GOOGLE_PRODUCTS` | — | Google Play : paquet, JSON du compte de service (ou chemin), `produit[:offre]=plan:période` |
+| `DOWZE_NOTE_GOOGLE_RTDN_AUDIENCE`, `DOWZE_NOTE_GOOGLE_RTDN_SERVICE_ACCOUNT` (ou `DOWZE_NOTE_GOOGLE_RTDN_TOKEN`) | — | authentification du push Pub/Sub des notifications en temps réel |
+| `DOWZE_NOTE_ORG_TRIAL_DAYS`, `DOWZE_NOTE_ORG_TRIAL_SEATS` | `30`, `50` | essai d'organisation à la création |
+| `DOWZE_NOTE_OPERATOR_TOKEN` | *absent (API désactivée)* | API d'opérateur `/v1/operator/*` (licences en volume, octrois manuels, révocation) |
+| `DOWZE_NOTE_CALENDAR_{GOOGLE,MICROSOFT}_CLIENT_ID`, `_CLIENT_SECRET` | *à défaut ceux de `DOWZE_NOTE_OIDC_*`* | clients OAuth des calendriers (phase 5) ; sans valeur, l'ancien parcours OIDC reste utilisé |
+| `DOWZE_NOTE_CALENDAR_MICROSOFT_TENANT` | `common` | locataire Microsoft |
+| `DOWZE_NOTE_CALENDAR_WEBHOOK_BASE` | `DOWZE_NOTE_PUBLIC_URL` s'il est en https | base **https** des webhooks Google / Graph ; sans elle, scrutation seule |
+| `DOWZE_NOTE_CALENDAR_SYNC_INTERVAL_SECS`, `DOWZE_NOTE_ICS_POLL_INTERVAL_SECS` | `300`, `1800` | ancienneté max. avant lecture ; scrutation des flux ICS |
+| `DOWZE_NOTE_CALENDAR_GOOGLE_API_BASE`, `DOWZE_NOTE_CALENDAR_GRAPH_API_BASE` (+ `_GOOGLE_AUTH_URL`, `_TOKEN_URL`, `_REVOKE_URL`) | API publiques | points d'accès (essais, mandataires) |
+| `DOWZE_NOTE_OIDC_APPLE_BUNDLE_IDS` | — | Sign in with Apple natif (`POST /v1/auth/apple/native`) : identifiants d'app acceptés comme audience du jeton d'identité, ex. `ch.dowzenote.DowzeNote` ; `DOWZE_NOTE_OIDC_APPLE_CLIENT_ID` reste le Services ID du Web. Jetons de rafraîchissement chiffrés, révoqués (`/auth/revoke`) à la suppression du compte et à la dissociation ; notifications serveur à serveur : `POST /v1/auth/apple/notifications` |
+| `DOWZE_NOTE_MAIL_TRANSPORT` | `log` (ou déduit) | `log`, `smtp` ou `http` ; sans valeur : `smtp` si `DOWZE_NOTE_SMTP_URL`, `http` si `DOWZE_NOTE_MAIL_HTTP_URL`, sinon journal |
+| `DOWZE_NOTE_SMTP_URL` | — | `smtps://user:pass@hôte:465` ou `smtp://user:pass@hôte:587?tls=required` (lettre, TLS rustls) |
+| `DOWZE_NOTE_MAIL_HTTP_URL`, `DOWZE_NOTE_MAIL_HTTP_TOKEN`, `DOWZE_NOTE_MAIL_HTTP_FORMAT` | —, —, `resend` | prestataire par API : `resend` (`{from,to,subject,text,html}`, `Authorization: Bearer`) ou `postmark` (`X-Postmark-Server-Token`) |
+| `DOWZE_NOTE_MAIL_FROM` | `Dowze Note <no-reply@localhost>` | expéditeur ; pour écrire aux adresses de relais Apple, déclarer ce domaine chez Apple |
+| `DOWZE_NOTE_RETENTION_DELETION_GRACE_DAYS`, `_EXPORT_DAYS`, `_JOBS_DAYS`, `_SUPPORT_DAYS`, `_TELEMETRY_DAYS`, `_SESSIONS_DAYS`, `_ORG_AUDIT_DAYS`, `_PRIVACY_EVENTS_DAYS`, `_AI_CHAT_DAYS` | `30`, `7`, `90`, `730`, `90`, `30`, `730`, `2190`, `0` (sans limite) | phase 7 : durées de conservation appliquées par la maintenance (`compliance::sweep`) ; publiées par `GET /v1/privacy/retention` |
+| `DOWZE_NOTE_AGE_CHILD`, `DOWZE_NOTE_AGE_ADULT`, `DOWZE_NOTE_EXPORT_EMBED_BYTES` | `13`, `16`, `64 Mio` | seuils de la barrière d'âge ; octets d'assets intégrés à l'archive d'export (au-delà : liens signés) |
+| `RUST_LOG`, `DOWZE_NOTE_LOG_JSON=1`, `OTEL_EXPORTER_OTLP_ENDPOINT` | — | traces ; l'export OTLP demande la fonction `otel` (`cargo build --features otel`) |
 
 ## Organisation du code
 
@@ -120,12 +120,12 @@ L'image est construite en plusieurs étapes et s'exécute sur une base *distrole
 | `calsync/` | §16, phase 5 : OAuth calendrier (PKCE, jetons chiffrés, rotation, révocation), synchronisation incrémentale Google (`syncToken`) et Graph (`calendarView/delta`), canaux `events.watch` et abonnements Graph + webhooks, flux ICS (SSRF), journal `GET /v1/calendar/changes`, `POST /v1/calendar/sync`, extraction de syllabus |
 | `jobs.rs` | file de tâches PostgreSQL (`for update skip locked`) |
 | `bus.rs` | bus en mémoire ou Redis |
-| `middleware.rs` | `Encre-Client`, limitation de débit, `Idempotency-Key` |
+| `middleware.rs` | `Dowze-Note-Client`, limitation de débit, `Idempotency-Key` |
 
 ## Tests
 
-Les tests ont besoin d'un PostgreSQL local, par défaut `postgres://encre@127.0.0.1:55432/postgres`
-(modifiable avec `ENCRE_TEST_DATABASE_URL`). Chaque test crée sa propre base, puis la supprime.
+Les tests ont besoin d'un PostgreSQL local, par défaut `postgres://dowze_note@127.0.0.1:55432/postgres`
+(modifiable avec `DOWZE_NOTE_TEST_DATABASE_URL`). Chaque test crée sa propre base, puis la supprime.
 
 ```sh
 cd server
@@ -133,11 +133,11 @@ cargo clippy --all-targets -- -D warnings
 cargo test                              # 23 tests d'intégration + 6 tests unitaires
 
 # Bout en bout avec le vrai client nb-sync (espace de travail séparé, voir ci-dessous)
-cargo build --bin encre-server
+cargo build --bin dowze-note-server
 cd nb-sync-it && cargo test -- --nocapture
 # … dont deux cœurs applicatifs nb-app (traits, texte, pages, annulation, coupure réseau)
 ./run-app-e2e.sh
-ENCRE_CONVERGENCE_SECS=60 cargo test -- --nocapture   # variante longue
+DOWZE_NOTE_CONVERGENCE_SECS=60 cargo test -- --nocapture   # variante longue
 
 # Charge
 cargo build --release --bins
@@ -169,14 +169,14 @@ lance donc le binaire du serveur dans un processus séparé.
 | `ai/learn.rs` | résumés (longueur `short` / `medium` / `long`), points clés, actions, quiz (1 à 200 questions, difficulté), cartes, textes à trous, « Finish my notes » (transcription obligatoire, texte de l'utilisateur en gras, `add_to_note`), syllabus. Limites : 250 mots au moins pour quiz, cartes et textes à trous, 20 000 mots au plus. Les cartes générées ou importées sont écrites dans **les paquets d'étude de la note** (`Payload::Study` : `CreateDeck` + `CreateCard`, provenance `Generated` / `Imported`) par des ops du réplica serveur 65535, synchronisées comme les autres. |
 | `ai/chat.rs` | chat sur une note ou sur la bibliothèque, en SSE (`delta`, `tool_call`, `tool_result`, `citation`, `done`, `error`). `search_notes` est automatique (titres et extraits). `read_note` et `create_note` sont exécutés par le serveur **après approbation**. `open_note`, `start_recording` et `open_learn` sont exécutés par le client après approbation, qui renvoie le résultat. La génération reprend dans le flux du tour `tool_result`. 4 pièces jointes (images) au plus. Annulation par fermeture du flux ou `POST /v1/chat/threads/{id}/cancel` : la requête au modèle est abandonnée et le texte partiel conservé (`cancelled`). |
 | `mcp.rs` | serveur MCP avec le SDK officiel **rmcp 3.10** (Streamable HTTP, sans état, réponses JSON) sur `/v1/mcp`. Outils : `search_notes`, `read_note`, `read_summary`, `read_transcript`, `create_note`. OAuth 2.1 : découverte RFC 8414 / RFC 9728, enregistrement dynamique RFC 7591, PKCE S256, consentement dans l'application (`POST /v1/mcp/oauth/consent`) ou par lien e-mail, rotation des jetons longs, révocation. La portée `notes.write` n'est accordée que si l'utilisateur coche l'écriture. |
-| `youtube.rs` | import d'une vidéo : note avec la transcription horodatée `[mm:ss]`, indexée pour la recherche. Ordre de préférence : (1) sous-titres officiels par l'API YouTube Data v3 (`ENCRE_YOUTUBE_API_KEY` ; le téléchargement exige `ENCRE_YOUTUBE_OAUTH_TOKEN` d'un compte autorisé sur la vidéo, si bien que pour une vidéo tierce l'API ne fournit en général pas le texte) ; (2) **audio téléchargé par `yt-dlp` puis transcrit, seulement si `ENCRE_YOUTUBE_ALLOW_AUDIO_DOWNLOAD=1` : désactivé par défaut**, car contraire aux conditions de YouTube sans l'accord du titulaire des droits. Sinon, l'import échoue avec `captions_unavailable`. Le contrôle d'organisation `web_clip: false` bloque l'import. |
-| `convert.rs` | Word, PowerPoint, Excel, OpenDocument, RTF, CSV → PDF par `soffice --headless --convert-to pdf`, dans un processus isolé : répertoire et profil LibreOffice propres à la tâche, environnement vidé, `setsid` et limites `setrlimit` (CPU, taille de fichier, descripteurs ; mémoire sous Linux), délai avec arrêt du groupe de processus, tailles d'entrée et de sortie maximales, vérification `%PDF`. Préfixe d'isolation facultatif `ENCRE_CONVERT_SANDBOX` (`bwrap …`, `firejail …`). Le PDF devient un asset de la note. |
-| `transcribe-worker/` | service HTTP séparé (espace de travail à part, car `nb-transcribe` dépend de `rusqlite`, incompatible avec `sqlx`) qui transcrit avec **`nb-transcribe` (whisper.cpp)**. Il expose l'API `audio/transcriptions` en `verbose_json`, utilisée par le serveur via `ENCRE_TRANSCRIBE_URL`. |
+| `youtube.rs` | import d'une vidéo : note avec la transcription horodatée `[mm:ss]`, indexée pour la recherche. Ordre de préférence : (1) sous-titres officiels par l'API YouTube Data v3 (`DOWZE_NOTE_YOUTUBE_API_KEY` ; le téléchargement exige `DOWZE_NOTE_YOUTUBE_OAUTH_TOKEN` d'un compte autorisé sur la vidéo, si bien que pour une vidéo tierce l'API ne fournit en général pas le texte) ; (2) **audio téléchargé par `yt-dlp` puis transcrit, seulement si `DOWZE_NOTE_YOUTUBE_ALLOW_AUDIO_DOWNLOAD=1` : désactivé par défaut**, car contraire aux conditions de YouTube sans l'accord du titulaire des droits. Sinon, l'import échoue avec `captions_unavailable`. Le contrôle d'organisation `web_clip: false` bloque l'import. |
+| `convert.rs` | Word, PowerPoint, Excel, OpenDocument, RTF, CSV → PDF par `soffice --headless --convert-to pdf`, dans un processus isolé : répertoire et profil LibreOffice propres à la tâche, environnement vidé, `setsid` et limites `setrlimit` (CPU, taille de fichier, descripteurs ; mémoire sous Linux), délai avec arrêt du groupe de processus, tailles d'entrée et de sortie maximales, vérification `%PDF`. Préfixe d'isolation facultatif `DOWZE_NOTE_CONVERT_SANDBOX` (`bwrap …`, `firejail …`). Le PDF devient un asset de la note. |
+| `transcribe-worker/` | service HTTP séparé (espace de travail à part, car `nb-transcribe` dépend de `rusqlite`, incompatible avec `sqlx`) qui transcrit avec **`nb-transcribe` (whisper.cpp)**. Il expose l'API `audio/transcriptions` en `verbose_json`, utilisée par le serveur via `DOWZE_NOTE_TRANSCRIBE_URL`. |
 
-Nouvelles variables : `ENCRE_YOUTUBE_API_KEY`, `ENCRE_YOUTUBE_OAUTH_TOKEN`,
-`ENCRE_YOUTUBE_ALLOW_AUDIO_DOWNLOAD` (défaut `0`), `ENCRE_YTDLP_PATH`, `ENCRE_SOFFICE_PATH`
-(défaut `soffice`), `ENCRE_CONVERT_TIMEOUT_SECS` (120), `ENCRE_CONVERT_MAX_INPUT_BYTES` (100 Mio),
-`ENCRE_CONVERT_MAX_OUTPUT_BYTES` (200 Mio), `ENCRE_CONVERT_SANDBOX`.
+Nouvelles variables : `DOWZE_NOTE_YOUTUBE_API_KEY`, `DOWZE_NOTE_YOUTUBE_OAUTH_TOKEN`,
+`DOWZE_NOTE_YOUTUBE_ALLOW_AUDIO_DOWNLOAD` (défaut `0`), `DOWZE_NOTE_YTDLP_PATH`, `DOWZE_NOTE_SOFFICE_PATH`
+(défaut `soffice`), `DOWZE_NOTE_CONVERT_TIMEOUT_SECS` (120), `DOWZE_NOTE_CONVERT_MAX_INPUT_BYTES` (100 Mio),
+`DOWZE_NOTE_CONVERT_MAX_OUTPUT_BYTES` (200 Mio), `DOWZE_NOTE_CONVERT_SANDBOX`.
 
 **LibreOffice** n'est pas installé sur la machine de développement (`soffice` introuvable). Les
 tests utilisent des convertisseurs factices (scripts shell) pour couvrir :
@@ -243,7 +243,7 @@ Le temps CPU de PostgreSQL n'est pas compté dans ces chiffres. La latence compr
   indique 2 000.
 - **`GET /log` après la rétention** : quand les ops demandées ont été supprimées, le morceau
   porte l'instantané qui les remplace (`LogChunk::snapshot`, protocole 2 ; l'en-tête
-  `Encre-Snapshot-Seq` est conservé pour les outils). L'export RGPD (`journal.encre`) aussi.
+  `Dowze-Note-Snapshot-Seq` est conservé pour les outils). L'export RGPD (`journal.dowzenote`) aussi.
 - **Fenêtres mensuelles des compteurs** : elles sont calculées en UTC, pas dans le fuseau du
   compte.
 - **Non testés contre les services réels** : S3/MinIO, Redis, Stripe, Google Calendar,

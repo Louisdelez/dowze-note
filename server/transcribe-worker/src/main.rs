@@ -4,7 +4,7 @@
 //! Variables : `TRANSCRIBE_BIND` (défaut `127.0.0.1:8090`), `TRANSCRIBE_TOKEN` (jeton exigé si
 //! défini), `TRANSCRIBE_MODEL_DIR` (cache des modèles whisper, défaut `./models`),
 //! `TRANSCRIBE_MODEL` (défaut `base`), `TRANSCRIBE_MAX_BYTES` (défaut 300 Mio).
-//! Le serveur Encre l'utilise avec `ENCRE_TRANSCRIBE_URL=http://hôte:8090/v1/audio/transcriptions`.
+//! Le serveur Dowze Note l'utilise avec `DOWZE_NOTE_TRANSCRIBE_URL=http://hôte:8090/v1/audio/transcriptions`.
 
 use axum::extract::{DefaultBodyLimit, Multipart, State};
 use axum::http::{HeaderMap, StatusCode};

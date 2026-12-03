@@ -85,7 +85,7 @@ pub enum FieldKind {
         /// Sélection multiple.
         multi: bool,
     },
-    /// Bouton poussoir (non modifiable par l'utilisateur dans Encre).
+    /// Bouton poussoir (non modifiable par l'utilisateur dans Dowze Note).
     PushButton,
     /// Signature (lecture seule).
     Signature,

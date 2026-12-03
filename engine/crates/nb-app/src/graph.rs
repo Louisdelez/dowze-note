@@ -1,7 +1,7 @@
 //! Graphes de fonctions (fonction `plot`) : écran 37.
 //!
 //! Un graphe est une **entité du modèle** (`EntityBody::Graph`, ops `CreateGraph` /
-//! `ModifyGraphs`, extension Encre conservée en `.ntb` par `nb-ntb::ext`) qui porte ses
+//! `ModifyGraphs`, extension Dowze Note conservée en `.ntb` par `nb-ntb::ext`) qui porte ses
 //! paramètres (fonctions, bornes, libellés, options, cadre) : il reste **éditable**. Sa géométrie
 //! est recalculée par `nb-plot` et dessinée par `nb-render::graph` avec de vraies étiquettes
 //! (`nb-text`, π et lettres compris).

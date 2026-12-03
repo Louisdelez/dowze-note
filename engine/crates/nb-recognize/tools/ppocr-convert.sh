@@ -51,8 +51,8 @@ done
 # Conversion (opset 11), dictionnaires tirés de inference.yml, comparaison à l'inférence Paddle.
 venv/bin/python -I "$TOOLS/ppocr-convert.py" "$WORK" "$MODELS"
 cat out/report.json
-# Disposition attendue par fetch-models.sh (ENCRE_MODELS_SRC="$WORK/encre-models").
-D="$WORK/encre-models/ppocrv5"
+# Disposition attendue par fetch-models.sh (DOWZE_NOTE_MODELS_SRC="$WORK/dowze-note-models").
+D="$WORK/dowze-note-models/ppocrv5"
 mkdir -p "$D/detection/v3" "$D/detection/v5" "$D/detection/v5-mobile" "$D/languages/latin" "$D/languages/eslav" "$D/languages/english" "$D/preprocessing/doc-orientation"
 cp out/PP-OCRv3_mobile_det/det.onnx "$D/detection/v3/"
 cp out/PP-OCRv5_server_det/det.onnx "$D/detection/v5/"
@@ -61,4 +61,4 @@ cp out/latin_PP-OCRv5_mobile_rec/rec.onnx out/latin_PP-OCRv5_mobile_rec/dict.txt
 cp out/eslav_PP-OCRv5_mobile_rec/rec.onnx out/eslav_PP-OCRv5_mobile_rec/dict.txt "$D/languages/eslav/"
 cp out/en_PP-OCRv5_mobile_rec/rec.onnx out/en_PP-OCRv5_mobile_rec/dict.txt "$D/languages/english/"
 cp out/PP-LCNet_x1_0_doc_ori/doc_ori.onnx "$D/preprocessing/doc-orientation/"
-(cd "$WORK/encre-models" && find ppocrv5 -type f | sort | xargs shasum -a 256)
+(cd "$WORK/dowze-note-models" && find ppocrv5 -type f | sort | xargs shasum -a 256)

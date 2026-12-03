@@ -1,14 +1,14 @@
-# Encre
+# Dowze Note
 
 **Prise de notes manuscrites, audio et PDF — 100 % Rust, sur toutes les plateformes.**
 
-Encre est une application de prise de notes pour le stylet, le clavier et le micro : écrire et dessiner à
+Dowze Note est une application de prise de notes pour le stylet, le clavier et le micro : écrire et dessiner à
 main levée, taper du texte riche, annoter des PDF, enregistrer un cours et le réécouter synchronisé avec
 les notes, rechercher dans l'écriture et la transcription, réviser avec des fiches. Un seul moteur écrit en
 Rust alimente des applications natives pour **macOS, Windows, Linux, Android, iPad/iPhone, le Web et la PWA**,
 ainsi qu'un serveur de synchronisation optionnel.
 
-> *English summary — Encre is a handwriting, audio and PDF note-taking app written entirely in Rust
+> *English summary — Dowze Note is a handwriting, audio and PDF note-taking app written entirely in Rust
 > (no Swift, Kotlin or Java of our own). One engine powers native apps for macOS, Windows, Linux,
 > Android, iPadOS/iOS, the Web and a PWA, plus an optional self-hostable sync server. MIT licensed.*
 
@@ -19,11 +19,11 @@ Le code des phases 0 à 7 est écrit et testé automatiquement. Le bilan détail
 
 | Plateforme | Dossier | État |
 |---|---|---|
-| macOS | [`apps/encre-desktop`](apps/encre-desktop) | ✅ fonctionne (testée sur Mac Intel) |
-| Windows, Linux | [`apps/encre-desktop`](apps/encre-desktop) | 🟡 compile ; jamais lancée sur ces systèmes |
-| Android | [`apps/encre-android`](apps/encre-android) | ✅ fonctionne dans l'émulateur ; pas encore testée sur un appareil réel |
-| Web, PWA | [`apps/encre-web`](apps/encre-web) | ✅ fonctionne (WebGPU, repli WebGL2, hors ligne) |
-| iPad, iPhone | [`apps/encre-ios`](apps/encre-ios) | 🟡 compile pour les 3 cibles iOS ; jamais lancée (Xcode requis) |
+| macOS | [`apps/dowze-note-desktop`](apps/dowze-note-desktop) | ✅ fonctionne (testée sur Mac Intel) |
+| Windows, Linux | [`apps/dowze-note-desktop`](apps/dowze-note-desktop) | 🟡 compile ; jamais lancée sur ces systèmes |
+| Android | [`apps/dowze-note-android`](apps/dowze-note-android) | ✅ fonctionne dans l'émulateur ; pas encore testée sur un appareil réel |
+| Web, PWA | [`apps/dowze-note-web`](apps/dowze-note-web) | ✅ fonctionne (WebGPU, repli WebGL2, hors ligne) |
+| iPad, iPhone | [`apps/dowze-note-ios`](apps/dowze-note-ios) | 🟡 compile pour les 3 cibles iOS ; jamais lancée (Xcode requis) |
 | Serveur de synchronisation | [`server`](server) | ✅ testé de bout en bout avec deux applications |
 
 Ce qui n'a pas encore été vérifié en conditions réelles : vrais stylets et appareils, fournisseurs d'IA,
@@ -55,10 +55,10 @@ Stripe, App Store, Google Play, calendriers Google et Microsoft. Les tests utili
 ```
 engine/            moteur commun (Rust) : modèle CRDT, encre, rendu, texte, PDF, audio,
                    recherche, transcription, reconnaissance, synchro, logique des écrans (nb-app)
-apps/encre-desktop macOS · Windows · Linux     — interface Slint (rendu Skia) + canevas wgpu
-apps/encre-web     Web · PWA                   — interface DOM en Rust (Dioxus), WebAssembly
-apps/encre-ios     iPad · iPhone               — UIKit piloté depuis Rust (objc2)
-apps/encre-android Android                     — Slint + pont TalkBack en Rust, classes Java générées par Rust
+apps/dowze-note-desktop macOS · Windows · Linux     — interface Slint (rendu Skia) + canevas wgpu
+apps/dowze-note-web     Web · PWA                   — interface DOM en Rust (Dioxus), WebAssembly
+apps/dowze-note-ios     iPad · iPhone               — UIKit piloté depuis Rust (objc2)
+apps/dowze-note-android Android                     — Slint + pont TalkBack en Rust, classes Java générées par Rust
 server/            serveur de synchronisation  — axum + PostgreSQL, auto-hébergeable
 ```
 
@@ -73,13 +73,13 @@ Prérequis : Rust stable 1.85 ou plus récent. Les instructions complètes par p
 
 ```bash
 # Application de bureau (macOS, Windows, Linux)
-cd apps/encre-desktop && cargo run --release
+cd apps/dowze-note-desktop && cargo run --release
 
 # Web / PWA
-cd apps/encre-web && ./build.sh && (cd dist && python3 -m http.server 8093)
+cd apps/dowze-note-web && ./build.sh && (cd dist && python3 -m http.server 8093)
 
 # Android (APK et AAB, sans Gradle)
-cd apps/encre-android && cargo xtask --help
+cd apps/dowze-note-android && cargo xtask --help
 
 # Tests du moteur
 cd engine && cargo test --workspace
@@ -113,19 +113,19 @@ confidentialité, le traitement des données et la liste des sous-traitants.
 
 ## Licence
 
-Le code d'Encre est publié sous **licence MIT** — voir [`LICENSE`](LICENSE).
+Le code de Dowze Note est publié sous **licence MIT** — voir [`LICENSE`](LICENSE).
 
 Le code tiers inclus garde sa propre licence :
 
-- `apps/encre-android/vendor/i-slint-backend-android-activity` — Slint, utilisé sous la licence
+- `apps/dowze-note-android/vendor/i-slint-backend-android-activity` — Slint, utilisé sous la licence
   *Slint Royalty-free 2.0* (l'interface de bureau et Android est **faite avec [Slint](https://slint.dev)**) ;
-- `apps/encre-android/vendor/whisper-rs-sys` — whisper.cpp et whisper-rs (MIT / Unlicense) ;
-- `apps/encre-web/patches/two-face` — MIT OR Apache-2.0 ;
+- `apps/dowze-note-android/vendor/whisper-rs-sys` — whisper.cpp et whisper-rs (MIT / Unlicense) ;
+- `apps/dowze-note-web/patches/two-face` — MIT OR Apache-2.0 ;
 - polices dans `engine/crates/nb-text/fonts` — SIL Open Font License (Inter, JetBrains Mono, Noto, Libertinus).
 
 ## Avertissement
 
-Encre est un projet indépendant, développé en « salle blanche ». Il ne contient ni code, ni image, ni texte,
-ni modèle de page de Ginger Labs. *Notability* est une marque de Ginger Labs, Inc. ; Encre n'est ni affilié
+Dowze Note est un projet indépendant, développé en « salle blanche ». Il ne contient ni code, ni image, ni texte,
+ni modèle de page de Ginger Labs. *Notability* est une marque de Ginger Labs, Inc. ; Dowze Note n'est ni affilié
 à Ginger Labs, ni approuvé par elle. La lecture des fichiers `.note` sert uniquement l'interopérabilité,
 pour que chacun puisse récupérer ses propres notes.

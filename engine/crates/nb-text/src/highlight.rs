@@ -177,7 +177,7 @@ mod imp {
                 ("variable.parameter, variable.language, entity.other.attribute-name", palette::PARAM),
             ];
             let mut t = Theme {
-                name: Some("Encre clair".into()),
+                name: Some("Dowze Note clair".into()),
                 author: None,
                 settings: ThemeSettings { foreground: Some(DEFAULT_FG), ..Default::default() },
                 scopes: Vec::new(),

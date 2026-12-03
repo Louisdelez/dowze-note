@@ -659,9 +659,9 @@ pub struct RecognitionRuntime {
     #[cfg(feature = "recognize-download")]
     pub downloads: crate::recognize_models::ModelDownloads,
     worker: Option<crate::recognize_worker::RecognitionWorker>,
-    /// Dossier local à copier (`ENCRE_MODELS_SRC`).
+    /// Dossier local à copier (`DOWZE_NOTE_MODELS_SRC`).
     pub models_src: Option<std::path::PathBuf>,
-    /// Hébergement des artefacts Encre (`ENCRE_MODELS_BASE`).
+    /// Hébergement des artefacts Dowze Note (`DOWZE_NOTE_MODELS_BASE`).
     pub models_base: String,
     dirty: bool,
     last_persist: i64,
@@ -676,8 +676,8 @@ impl RecognitionRuntime {
             #[cfg(feature = "recognize-download")]
             downloads: Default::default(),
             worker: None,
-            models_src: std::env::var_os("ENCRE_MODELS_SRC").map(Into::into),
-            models_base: std::env::var("ENCRE_MODELS_BASE").unwrap_or_else(|_| crate::recognize_models::DEFAULT_MODELS_BASE.into()),
+            models_src: std::env::var_os("DOWZE_NOTE_MODELS_SRC").map(Into::into),
+            models_base: std::env::var("DOWZE_NOTE_MODELS_BASE").unwrap_or_else(|_| crate::recognize_models::DEFAULT_MODELS_BASE.into()),
             dirty: false,
             last_persist: 0,
         }

@@ -1,6 +1,6 @@
 //! Touchers iOS / iPadOS, partie indépendante de la plateforme.
 //!
-//! La coquille UIKit (`apps/encre-ios`, `spikes/s2-canvas/src/ios_input.rs`) lit chaque `UITouch`
+//! La coquille UIKit (`apps/dowze-note-ios`, `spikes/s2-canvas/src/ios_input.rs`) lit chaque `UITouch`
 //! (réel, fusionné ou prédit) dans un [`RawTouch`] — des nombres, sans UIKit — puis ce module :
 //!
 //! * produit l'[`InputSample`] dans le repère de la page ;

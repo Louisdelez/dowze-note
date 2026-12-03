@@ -4,7 +4,7 @@
 //! revient au propriétaire (README, « Recommandation »). Si elle est prise, l'intégration
 //! consiste à implémenter [`CommercialInkEngine`] par FFI vers le SDK (bibliothèques natives
 //! iOS, Android, Windows, macOS ; iink n'a pas de cible Linux de bureau publique ni wasm —
-//! le Web passerait par le service cloud de MyScript ou par le serveur d'Encre) et à
+//! le Web passerait par le service cloud de MyScript ou par le serveur de Dowze Note) et à
 //! l'envelopper dans [`CommercialRecognizer`], qui est déjà un [`HandwritingRecognizer`]
 //! **par page** : le moteur segmente lui-même et rend les traits de chaque mot.
 //!

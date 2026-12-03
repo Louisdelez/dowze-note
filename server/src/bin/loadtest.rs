@@ -8,7 +8,7 @@
 //!
 //! Options : `--url ws://hôte:port` pour viser un serveur déjà lancé (pas de mesure CPU),
 //! `--batch N` (ops par `ops.push`, défaut 1), `--server-bin chemin`.
-//! Base : `ENCRE_TEST_DATABASE_URL` (défaut `postgres://encre@127.0.0.1:55432/postgres`).
+//! Base : `DOWZE_NOTE_TEST_DATABASE_URL` (défaut `postgres://dowze_note@127.0.0.1:55432/postgres`).
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
@@ -32,7 +32,7 @@ struct Args {
 }
 
 fn args() -> Args {
-    let mut a = Args { sockets: 200, rate: 50, duration: 60, notes: 40, batch: 1, url: None, server_bin: "target/release/encre-server".into() };
+    let mut a = Args { sockets: 200, rate: 50, duration: 60, notes: 40, batch: 1, url: None, server_bin: "target/release/dowze-note-server".into() };
     let v: Vec<String> = std::env::args().collect();
     let mut i = 1;
     while i + 1 < v.len() {
@@ -164,7 +164,7 @@ async fn device_loop(
 }
 
 async fn post(http: &reqwest::Client, base: &str, path: &str, token: Option<&str>, body: Value) -> Value {
-    let mut r = http.post(format!("{base}{path}")).header("encre-client", "loadtest/1.0.0 (1)").json(&body);
+    let mut r = http.post(format!("{base}{path}")).header("dowze-note-client", "loadtest/1.0.0 (1)").json(&body);
     if let Some(t) = token {
         r = r.bearer_auth(t);
     }
@@ -183,8 +183,8 @@ async fn main() -> anyhow::Result<()> {
     let (base, db_name) = match &a.url {
         Some(u) => (u.replace("ws://", "http://"), None),
         None => {
-            let admin = std::env::var("ENCRE_TEST_DATABASE_URL").unwrap_or_else(|_| "postgres://encre@127.0.0.1:55432/postgres".into());
-            let name = format!("encre_load_{}", uuid::Uuid::new_v4().simple());
+            let admin = std::env::var("DOWZE_NOTE_TEST_DATABASE_URL").unwrap_or_else(|_| "postgres://dowze_note@127.0.0.1:55432/postgres".into());
+            let name = format!("dowze_note_load_{}", uuid::Uuid::new_v4().simple());
             let mut c = sqlx::PgConnection::connect(&admin).await?;
             sqlx::query(&format!("create database {name}")).execute(&mut c).await?;
             let db = format!("{}/{name}", admin.rsplit_once('/').unwrap().0);
@@ -192,10 +192,10 @@ async fn main() -> anyhow::Result<()> {
             let dir = std::env::temp_dir().join(&name);
             let ch = std::process::Command::new(&a.server_bin)
                 .env("DATABASE_URL", &db)
-                .env("ENCRE_BIND", format!("127.0.0.1:{port}"))
-                .env("ENCRE_STORAGE_DIR", dir.join("blobs"))
-                .env("ENCRE_RATE_LIMIT_PER_MINUTE", "100000000")
-                .env("ENCRE_DB_MAX_CONNECTIONS", "64")
+                .env("DOWZE_NOTE_BIND", format!("127.0.0.1:{port}"))
+                .env("DOWZE_NOTE_STORAGE_DIR", dir.join("blobs"))
+                .env("DOWZE_NOTE_RATE_LIMIT_PER_MINUTE", "100000000")
+                .env("DOWZE_NOTE_DB_MAX_CONNECTIONS", "64")
                 .env("RUST_LOG", "warn")
                 .stdout(std::process::Stdio::null())
                 .spawn()?;
@@ -217,7 +217,7 @@ async fn main() -> anyhow::Result<()> {
         let email = format!("load{n}-{}@example.com", uuid::Uuid::new_v4().simple());
         let r = post(&http, &base, "/v1/auth/register", None, json!({ "email": email, "password": "mot de passe de charge" })).await;
         let token = r["tokens"]["access_token"].as_str().unwrap().to_string();
-        let lib: Value = http.get(format!("{base}/v1/library")).header("encre-client", "loadtest/1.0.0 (1)").bearer_auth(&token).send().await?.json().await?;
+        let lib: Value = http.get(format!("{base}/v1/library")).header("dowze-note-client", "loadtest/1.0.0 (1)").bearer_auth(&token).send().await?.json().await?;
         let ws = lib["workspaces"][0]["workspace_id"].clone();
         let note = uuid::Uuid::now_v7();
         post(&http, &base, "/v1/library/mutations", Some(&token), json!({ "mutations": [{ "mutation_id": uuid::Uuid::now_v7(), "issued_at_ms": 0, "type": "note.create", "args": { "note_id": note, "workspace_id": ws, "title": "charge" } }] })).await;
@@ -271,7 +271,7 @@ async fn main() -> anyhow::Result<()> {
     lat.sort_unstable();
     let q = |p: f64| lat.get(((lat.len() as f64 * p) as usize).min(lat.len().saturating_sub(1))).copied().unwrap_or(0) as f64 / 1000.0;
     let ncpu = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
-    println!("=== test de charge Encre ===");
+    println!("=== test de charge Dowze Note ===");
     println!("connexions : {}  notes : {}  débit visé : {} ops/s/connexion (lots de {})  durée : {:.1} s", a.sockets, a.notes, a.rate, a.batch, wall);
     println!("ops acceptées : {acc}  ({:.0} ops/s)  refusées : {rej}  ops livrées aux pairs : {del} ({:.0}/s)", acc as f64 / wall, del as f64 / wall);
     println!("latence d'acquittement (ops.push → ops.result) : p50 {:.2} ms  p90 {:.2} ms  p99 {:.2} ms  max {:.2} ms  (n = {})", q(0.5), q(0.9), q(0.99), q(1.0), lat.len());

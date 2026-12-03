@@ -1,4 +1,4 @@
-# Encre — Malay catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
+# Dowze Note — Malay catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
 
 ## Format
 
@@ -107,7 +107,7 @@ library-dated-note = Nota bertarikh { $date }
 library-untitled = Tanpa tajuk
 library-folders = Folder
 library-copy-title = { $title } (salinan)
-library-export-archive-name = Pustaka Encre.zip
+library-export-archive-name = Pustaka Dowze Note.zip
 library-folder-not-found = Folder tidak ditemui.
 library-folder-too-deep = Folder boleh disarangkan sehingga enam peringkat sahaja.
 library-move-impossible = Tidak dapat dialihkan: ini akan mewujudkan gelung atau terlalu banyak peringkat.
@@ -145,7 +145,7 @@ editor-no-open-note = Tiada nota dibuka.
 
 audio-recording-elsewhere = Rakaman sedang berjalan dalam nota lain.
 audio-recording-other-tab = Rakaman sedang berjalan dalam tab lain.
-audio-mic-permission-denied = Encre tidak dapat menggunakan mikrofon. Benarkannya dalam tetapan sistem anda.
+audio-mic-permission-denied = Dowze Note tidak dapat menggunakan mikrofon. Benarkannya dalam tetapan sistem anda.
 audio-no-microphone = Tiada mikrofon tersedia. Sambungkan atau hidupkan mikrofon.
 audio-mic-in-use = Apl lain sedang menggunakan mikrofon.
 audio-format-unsupported = Format audio ini tidak disokong.
@@ -168,7 +168,7 @@ audio-cannot-delete-recording-note = Anda tidak boleh memadam nota semasa ia sed
 audio-still-saving = Sebentar: rakaman masih sedang disimpan.
 audio-recording-in-progress = Rakaman sedang berjalan.
 audio-stop-before-update = Hentikan rakaman sebelum memasang kemas kini.
-audio-system-audio-unavailable = Audio komputer tidak tersedia. Benarkan Encre dalam tetapan sistem anda.
+audio-system-audio-unavailable = Audio komputer tidak tersedia. Benarkan Dowze Note dalam tetapan sistem anda.
 audio-unavailable = Audio tidak tersedia.
 audio-unknown-recording = Rakaman tidak ditemui.
 
@@ -307,7 +307,7 @@ ai-error-uploading-body = Tunggu sehingga imej selesai dimuat naik.
 ai-error-nothing-to-insert-title = Tiada apa-apa untuk disisipkan
 ai-error-nothing-to-insert-body = Jana kandungan dahulu.
 ai-error-outdated-title = Kemas kini diperlukan
-ai-error-outdated-body = Versi Encre ini terlalu lama untuk pelayan.
+ai-error-outdated-body = Versi Dowze Note ini terlalu lama untuk pelayan.
 ai-error-generic-title = Ada sesuatu yang tidak kena
 ai-error-generic-body = Kod: { $code }
 ai-progress-summary = Menulis ringkasan…
@@ -439,7 +439,7 @@ calendar-state-not-connected = Sambungkan kalendar anda untuk mendapatkan nota b
 calendar-state-no-calendar = Tiada kalendar? Tambah acara anda sendiri.
 calendar-state-loading = Memuatkan acara…
 calendar-state-no-events = Kalendar ini tiada acara.
-calendar-state-no-access = Encre tidak dapat melihat kalendar anda. Sambungkannya semula dan benarkan akses kalendar.
+calendar-state-no-access = Dowze Note tidak dapat melihat kalendar anda. Sambungkannya semula dan benarkan akses kalendar.
 calendar-state-reconnect = Sambungkan semula kalendar anda untuk melihat acara anda.
 calendar-state-load-failed = Kalendar tidak dapat dimuatkan. Cuba lagi.
 calendar-form-missing-name = Berikan nama kepada acara.
@@ -538,7 +538,7 @@ paywall-flashcard-limit = { $remaining ->
 purchase-error-cancelled = Pembelian dibatalkan.
 purchase-error-not-allowed = Pembelian dimatikan pada peranti ini.
 purchase-error-unavailable = Produk ini tidak tersedia.
-purchase-error-other-account = Pembelian ini milik akaun Encre yang lain.
+purchase-error-other-account = Pembelian ini milik akaun Dowze Note yang lain.
 purchase-error-invalid = Pembelian tidak dapat disahkan.
 purchase-error-store = Gedung apl tidak memberi respons.
 purchase-error-network = Anda memerlukan sambungan untuk membeli.

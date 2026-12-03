@@ -110,7 +110,7 @@ impl Default for Prefs {
 }
 
 impl Prefs {
-    pub const KEY: &'static str = "encre.prefs";
+    pub const KEY: &'static str = "dowzeNote.prefs";
 
     pub fn push_recent_color(&mut self, c: Color) {
         self.recent_colors.push(&c.to_hex(), MAX_RECENT_COLORS);

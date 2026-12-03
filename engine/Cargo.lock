@@ -1011,6 +1011,35 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "117240f60069e65410b3ae1bb213295bd828f707b5bec6596a1afc8793ce0cbc"
 
 [[package]]
+name = "dowze-note-core"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "miniz_oxide 0.8.9",
+ "pdf-writer",
+ "png 0.17.16",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "uuid",
+ "zip",
+]
+
+[[package]]
+name = "dowze-note-import"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "dowze-note-core",
+ "hayro 0.9.0",
+ "plist",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "zip",
+]
+
+[[package]]
 name = "ecb"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1058,35 +1087,6 @@ dependencies = [
  "rustversion",
  "scopeguard",
  "simdutf8",
-]
-
-[[package]]
-name = "encre-core"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "miniz_oxide 0.8.9",
- "pdf-writer",
- "png 0.17.16",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "uuid",
- "zip",
-]
-
-[[package]]
-name = "encre-import"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "encre-core",
- "hayro 0.9.0",
- "plist",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "zip",
 ]
 
 [[package]]
@@ -2952,8 +2952,8 @@ dependencies = [
 name = "nb-ntb"
 version = "0.1.0"
 dependencies = [
- "encre-core",
- "encre-import",
+ "dowze-note-core",
+ "dowze-note-import",
  "nb-model",
  "nb-store",
  "plist",

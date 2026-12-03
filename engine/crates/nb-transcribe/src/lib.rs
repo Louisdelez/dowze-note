@@ -1,4 +1,4 @@
-//! # nb-transcribe — transcription des enregistrements d'Encre
+//! # nb-transcribe — transcription des enregistrements de Dowze Note
 //!
 //! * [`transcript`] : transcription (segments, mots horodatés), JSON ;
 //! * [`lang`] : les 100 langues de whisper, réglage `auto` ;

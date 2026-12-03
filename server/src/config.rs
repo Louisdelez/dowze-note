@@ -1,4 +1,4 @@
-//! Configuration par variables d'environnement (préfixe `ENCRE_`).
+//! Configuration par variables d'environnement (préfixe `DOWZE_NOTE_`).
 //!
 //! Aucune clé n'est codée en dur : les secrets (signature des jetons, clé de chiffrement des
 //! jetons tiers, clés des prestataires) viennent de l'environnement. En développement, des
@@ -30,7 +30,7 @@ pub struct OidcProviderConfig {
     /// Ignorer la vérification de `iss` quand l'émetteur varie par locataire (Microsoft `common`).
     pub multi_tenant: bool,
     /// Apple : identifiants d'app acceptés comme audience des jetons natifs
-    /// (`ENCRE_OIDC_APPLE_BUNDLE_IDS`, ex. `ch.encre.Encre`).
+    /// (`DOWZE_NOTE_OIDC_APPLE_BUNDLE_IDS`, ex. `ch.dowzenote.DowzeNote`).
     pub native_client_ids: Vec<String>,
 }
 
@@ -86,7 +86,7 @@ pub struct Config {
     pub refresh_ttl_ms: i64,
     /// Version minimale du client par plateforme (`mac=0.1.0,ios=0.1.0`).
     pub min_client_versions: BTreeMap<String, String>,
-    /// Exiger l'en-tête `Encre-Client`.
+    /// Exiger l'en-tête `Dowze-Note-Client`.
     pub require_client_header: bool,
     /// Plan par défaut d'un nouveau compte.
     pub default_plan: String,
@@ -106,7 +106,7 @@ pub struct Config {
     pub history_retention_days: i64,
     /// Rétention de la corbeille (jours).
     pub trash_retention_days: i64,
-    /// Conservation des données et seuils d'âge (phase 7, `ENCRE_RETENTION_*`).
+    /// Conservation des données et seuils d'âge (phase 7, `DOWZE_NOTE_RETENTION_*`).
     pub retention: crate::compliance::Retention,
     /// Taille maximale d'un asset (octets).
     pub max_asset_bytes: u64,
@@ -204,7 +204,7 @@ impl Config {
             require_client_header: true,
             default_plan: "free".into(),
             oidc: Vec::new(),
-            oauth_redirect_prefixes: vec!["http://127.0.0.1".into(), "encre://".into()],
+            oauth_redirect_prefixes: vec!["http://127.0.0.1".into(), "dowze-note://".into()],
             max_live_editors: 50,
             max_live_viewers: 200,
             snapshot_every_ops: 10_000,
@@ -240,47 +240,47 @@ impl Config {
     /// Lit la configuration depuis l'environnement.
     pub fn from_env() -> anyhow::Result<Self> {
         let database_url = var("DATABASE_URL")
-            .or_else(|| var("ENCRE_DATABASE_URL"))
-            .unwrap_or_else(|| "postgres://encre@127.0.0.1:55432/encre".into());
-        let bind: SocketAddr = parse("ENCRE_BIND", "0.0.0.0:8080".parse()?);
-        let admin_bind = var("ENCRE_ADMIN_BIND").map(|v| v.parse()).transpose()?;
-        let public_url = var("ENCRE_PUBLIC_URL").unwrap_or_else(|| format!("http://{bind}"));
-        let dev_seed = var("ENCRE_DEV_SEED").unwrap_or_else(|| "encre-dev".into());
-        let signing_secret = match var("ENCRE_SIGNING_SECRET") {
+            .or_else(|| var("DOWZE_NOTE_DATABASE_URL"))
+            .unwrap_or_else(|| "postgres://dowze_note@127.0.0.1:55432/dowze_note".into());
+        let bind: SocketAddr = parse("DOWZE_NOTE_BIND", "0.0.0.0:8080".parse()?);
+        let admin_bind = var("DOWZE_NOTE_ADMIN_BIND").map(|v| v.parse()).transpose()?;
+        let public_url = var("DOWZE_NOTE_PUBLIC_URL").unwrap_or_else(|| format!("http://{bind}"));
+        let dev_seed = var("DOWZE_NOTE_DEV_SEED").unwrap_or_else(|| "dowze-note-dev".into());
+        let signing_secret = match var("DOWZE_NOTE_SIGNING_SECRET") {
             Some(s) => s.into_bytes(),
             None => {
-                tracing::warn!("ENCRE_SIGNING_SECRET absent : secret de développement dérivé (ne pas utiliser en production)");
+                tracing::warn!("DOWZE_NOTE_SIGNING_SECRET absent : secret de développement dérivé (ne pas utiliser en production)");
                 derive_key("signing", dev_seed.as_bytes()).to_vec()
             }
         };
-        let data_key = match var("ENCRE_DATA_KEY") {
+        let data_key = match var("DOWZE_NOTE_DATA_KEY") {
             Some(hexkey) => {
                 let v = hex::decode(hexkey.trim())?;
-                anyhow::ensure!(v.len() == 32, "ENCRE_DATA_KEY doit faire 32 octets en hexadécimal");
+                anyhow::ensure!(v.len() == 32, "DOWZE_NOTE_DATA_KEY doit faire 32 octets en hexadécimal");
                 let mut k = [0u8; 32];
                 k.copy_from_slice(&v);
                 k
             }
             None => {
-                tracing::warn!("ENCRE_DATA_KEY absent : clé de développement dérivée");
+                tracing::warn!("DOWZE_NOTE_DATA_KEY absent : clé de développement dérivée");
                 derive_key("data", dev_seed.as_bytes())
             }
         };
-        let storage = match var("ENCRE_STORAGE").as_deref() {
+        let storage = match var("DOWZE_NOTE_STORAGE").as_deref() {
             Some("s3") => StorageConfig::S3 {
-                bucket: var("ENCRE_S3_BUCKET").unwrap_or_else(|| "encre".into()),
-                region: var("ENCRE_S3_REGION").unwrap_or_else(|| "us-east-1".into()),
-                endpoint: var("ENCRE_S3_ENDPOINT"),
-                access_key: var("ENCRE_S3_ACCESS_KEY").or_else(|| var("AWS_ACCESS_KEY_ID")),
-                secret_key: var("ENCRE_S3_SECRET_KEY").or_else(|| var("AWS_SECRET_ACCESS_KEY")),
-                allow_http: bool_var("ENCRE_S3_ALLOW_HTTP", false),
+                bucket: var("DOWZE_NOTE_S3_BUCKET").unwrap_or_else(|| "dowze-note".into()),
+                region: var("DOWZE_NOTE_S3_REGION").unwrap_or_else(|| "us-east-1".into()),
+                endpoint: var("DOWZE_NOTE_S3_ENDPOINT"),
+                access_key: var("DOWZE_NOTE_S3_ACCESS_KEY").or_else(|| var("AWS_ACCESS_KEY_ID")),
+                secret_key: var("DOWZE_NOTE_S3_SECRET_KEY").or_else(|| var("AWS_SECRET_ACCESS_KEY")),
+                allow_http: bool_var("DOWZE_NOTE_S3_ALLOW_HTTP", false),
             },
-            _ => StorageConfig::Local { root: var("ENCRE_STORAGE_DIR").unwrap_or_else(|| "./.data/blobs".into()) },
+            _ => StorageConfig::Local { root: var("DOWZE_NOTE_STORAGE_DIR").unwrap_or_else(|| "./.data/blobs".into()) },
         };
         let mut oidc = Vec::new();
         for name in ["apple", "google", "microsoft"] {
             let up = name.to_uppercase();
-            let Some(client_id) = var(&format!("ENCRE_OIDC_{up}_CLIENT_ID")) else { continue };
+            let Some(client_id) = var(&format!("DOWZE_NOTE_OIDC_{up}_CLIENT_ID")) else { continue };
             let default_issuer = match name {
                 "apple" => "https://appleid.apple.com",
                 "google" => "https://accounts.google.com",
@@ -288,14 +288,14 @@ impl Config {
             };
             oidc.push(OidcProviderConfig {
                 name: name.into(),
-                issuer: var(&format!("ENCRE_OIDC_{up}_ISSUER")).unwrap_or_else(|| default_issuer.into()),
+                issuer: var(&format!("DOWZE_NOTE_OIDC_{up}_ISSUER")).unwrap_or_else(|| default_issuer.into()),
                 client_id,
-                client_secret: var(&format!("ENCRE_OIDC_{up}_CLIENT_SECRET")),
-                scopes: var(&format!("ENCRE_OIDC_{up}_SCOPES")).unwrap_or_else(|| "openid email profile".into()),
-                apple_team_id: var("ENCRE_OIDC_APPLE_TEAM_ID").filter(|_| name == "apple"),
-                apple_key_id: var("ENCRE_OIDC_APPLE_KEY_ID").filter(|_| name == "apple"),
-                apple_private_key: var("ENCRE_OIDC_APPLE_PRIVATE_KEY").filter(|_| name == "apple"),
-                native_client_ids: var("ENCRE_OIDC_APPLE_BUNDLE_IDS")
+                client_secret: var(&format!("DOWZE_NOTE_OIDC_{up}_CLIENT_SECRET")),
+                scopes: var(&format!("DOWZE_NOTE_OIDC_{up}_SCOPES")).unwrap_or_else(|| "openid email profile".into()),
+                apple_team_id: var("DOWZE_NOTE_OIDC_APPLE_TEAM_ID").filter(|_| name == "apple"),
+                apple_key_id: var("DOWZE_NOTE_OIDC_APPLE_KEY_ID").filter(|_| name == "apple"),
+                apple_private_key: var("DOWZE_NOTE_OIDC_APPLE_PRIVATE_KEY").filter(|_| name == "apple"),
+                native_client_ids: var("DOWZE_NOTE_OIDC_APPLE_BUNDLE_IDS")
                     .filter(|_| name == "apple")
                     .map(|v| v.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect())
                     .unwrap_or_default(),
@@ -307,49 +307,49 @@ impl Config {
             admin_bind,
             public_url,
             database_url,
-            db_max_connections: parse("ENCRE_DB_MAX_CONNECTIONS", 40),
-            redis_url: var("ENCRE_REDIS_URL").or_else(|| var("REDIS_URL")),
+            db_max_connections: parse("DOWZE_NOTE_DB_MAX_CONNECTIONS", 40),
+            redis_url: var("DOWZE_NOTE_REDIS_URL").or_else(|| var("REDIS_URL")),
             storage,
             signing_secret,
             data_key,
-            access_ttl_ms: parse("ENCRE_ACCESS_TTL_MS", 30 * 60_000),
-            refresh_ttl_ms: parse("ENCRE_REFRESH_TTL_MS", 60 * 86_400_000),
-            min_client_versions: map_var("ENCRE_MIN_CLIENT_VERSIONS"),
-            require_client_header: bool_var("ENCRE_REQUIRE_CLIENT_HEADER", true),
-            default_plan: var("ENCRE_DEFAULT_PLAN").unwrap_or_else(|| "free".into()),
+            access_ttl_ms: parse("DOWZE_NOTE_ACCESS_TTL_MS", 30 * 60_000),
+            refresh_ttl_ms: parse("DOWZE_NOTE_REFRESH_TTL_MS", 60 * 86_400_000),
+            min_client_versions: map_var("DOWZE_NOTE_MIN_CLIENT_VERSIONS"),
+            require_client_header: bool_var("DOWZE_NOTE_REQUIRE_CLIENT_HEADER", true),
+            default_plan: var("DOWZE_NOTE_DEFAULT_PLAN").unwrap_or_else(|| "free".into()),
             oidc,
-            oauth_redirect_prefixes: var("ENCRE_OAUTH_REDIRECT_PREFIXES")
+            oauth_redirect_prefixes: var("DOWZE_NOTE_OAUTH_REDIRECT_PREFIXES")
                 .map(|v| v.split(',').map(|s| s.trim().to_string()).collect())
-                .unwrap_or_else(|| vec!["http://127.0.0.1".into(), "http://localhost".into(), "encre://".into()]),
-            max_live_editors: parse("ENCRE_MAX_LIVE_EDITORS", 50),
-            max_live_viewers: parse("ENCRE_MAX_LIVE_VIEWERS", 200),
-            snapshot_every_ops: parse("ENCRE_SNAPSHOT_EVERY_OPS", 10_000),
-            snapshot_every_bytes: parse("ENCRE_SNAPSHOT_EVERY_BYTES", 16 << 20),
-            history_retention_days: parse("ENCRE_HISTORY_RETENTION_DAYS", 90),
-            trash_retention_days: parse("ENCRE_TRASH_RETENTION_DAYS", 30),
+                .unwrap_or_else(|| vec!["http://127.0.0.1".into(), "http://localhost".into(), "dowze-note://".into()]),
+            max_live_editors: parse("DOWZE_NOTE_MAX_LIVE_EDITORS", 50),
+            max_live_viewers: parse("DOWZE_NOTE_MAX_LIVE_VIEWERS", 200),
+            snapshot_every_ops: parse("DOWZE_NOTE_SNAPSHOT_EVERY_OPS", 10_000),
+            snapshot_every_bytes: parse("DOWZE_NOTE_SNAPSHOT_EVERY_BYTES", 16 << 20),
+            history_retention_days: parse("DOWZE_NOTE_HISTORY_RETENTION_DAYS", 90),
+            trash_retention_days: parse("DOWZE_NOTE_TRASH_RETENTION_DAYS", 30),
             retention: crate::compliance::Retention::from_env(),
-            max_asset_bytes: parse("ENCRE_MAX_ASSET_BYTES", 4 << 30),
-            upload_part_bytes: parse("ENCRE_UPLOAD_PART_BYTES", 16 << 20),
+            max_asset_bytes: parse("DOWZE_NOTE_MAX_ASSET_BYTES", 4 << 30),
+            upload_part_bytes: parse("DOWZE_NOTE_UPLOAD_PART_BYTES", 16 << 20),
             anthropic_api_key: var("ANTHROPIC_API_KEY"),
-            ai_model: var("ENCRE_AI_MODEL").unwrap_or_else(|| "claude-sonnet-5-5".into()),
-            ai_model_cheap: var("ENCRE_AI_MODEL_CHEAP").unwrap_or_else(|| "claude-haiku-5-5".into()),
+            ai_model: var("DOWZE_NOTE_AI_MODEL").unwrap_or_else(|| "claude-sonnet-5-5".into()),
+            ai_model_cheap: var("DOWZE_NOTE_AI_MODEL_CHEAP").unwrap_or_else(|| "claude-haiku-5-5".into()),
             anthropic_base_url: var("ANTHROPIC_BASE_URL").unwrap_or_else(|| "https://api.anthropic.com".into()),
-            stripe_secret_key: var("ENCRE_STRIPE_SECRET_KEY"),
-            stripe_webhook_secret: var("ENCRE_STRIPE_WEBHOOK_SECRET"),
-            stripe_prices: map_var("ENCRE_STRIPE_PRICES"),
-            fake_billing: bool_var("ENCRE_FAKE_BILLING", false),
-            rate_limit_per_minute: parse("ENCRE_RATE_LIMIT_PER_MINUTE", 600),
-            job_workers: parse("ENCRE_JOB_WORKERS", 4),
+            stripe_secret_key: var("DOWZE_NOTE_STRIPE_SECRET_KEY"),
+            stripe_webhook_secret: var("DOWZE_NOTE_STRIPE_WEBHOOK_SECRET"),
+            stripe_prices: map_var("DOWZE_NOTE_STRIPE_PRICES"),
+            fake_billing: bool_var("DOWZE_NOTE_FAKE_BILLING", false),
+            rate_limit_per_minute: parse("DOWZE_NOTE_RATE_LIMIT_PER_MINUTE", 600),
+            job_workers: parse("DOWZE_NOTE_JOB_WORKERS", 4),
             otlp_endpoint: var("OTEL_EXPORTER_OTLP_ENDPOINT"),
-            youtube_api_key: var("ENCRE_YOUTUBE_API_KEY"),
-            youtube_oauth_token: var("ENCRE_YOUTUBE_OAUTH_TOKEN"),
-            youtube_allow_audio_download: bool_var("ENCRE_YOUTUBE_ALLOW_AUDIO_DOWNLOAD", false),
-            ytdlp_path: var("ENCRE_YTDLP_PATH").unwrap_or_else(|| "yt-dlp".into()),
-            soffice_path: var("ENCRE_SOFFICE_PATH").unwrap_or_else(|| "soffice".into()),
-            convert_timeout_secs: parse("ENCRE_CONVERT_TIMEOUT_SECS", 120),
-            convert_max_input_bytes: parse("ENCRE_CONVERT_MAX_INPUT_BYTES", 100 << 20),
-            convert_max_output_bytes: parse("ENCRE_CONVERT_MAX_OUTPUT_BYTES", 200 << 20),
-            convert_sandbox: var("ENCRE_CONVERT_SANDBOX").map(|v| v.split_whitespace().map(String::from).collect()).unwrap_or_default(),
+            youtube_api_key: var("DOWZE_NOTE_YOUTUBE_API_KEY"),
+            youtube_oauth_token: var("DOWZE_NOTE_YOUTUBE_OAUTH_TOKEN"),
+            youtube_allow_audio_download: bool_var("DOWZE_NOTE_YOUTUBE_ALLOW_AUDIO_DOWNLOAD", false),
+            ytdlp_path: var("DOWZE_NOTE_YTDLP_PATH").unwrap_or_else(|| "yt-dlp".into()),
+            soffice_path: var("DOWZE_NOTE_SOFFICE_PATH").unwrap_or_else(|| "soffice".into()),
+            convert_timeout_secs: parse("DOWZE_NOTE_CONVERT_TIMEOUT_SECS", 120),
+            convert_max_input_bytes: parse("DOWZE_NOTE_CONVERT_MAX_INPUT_BYTES", 100 << 20),
+            convert_max_output_bytes: parse("DOWZE_NOTE_CONVERT_MAX_OUTPUT_BYTES", 200 << 20),
+            convert_sandbox: var("DOWZE_NOTE_CONVERT_SANDBOX").map(|v| v.split_whitespace().map(String::from).collect()).unwrap_or_default(),
         })
     }
 }

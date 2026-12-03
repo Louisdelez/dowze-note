@@ -5,10 +5,10 @@
 #   sh fetch-models.sh [all|ppocr|mfr|ocrs|research]
 #
 # Provenance :
-#   ppocr  — artefacts ENCRE : ONNX convertis par nous depuis les poids officiels PaddlePaddle
+#   ppocr  — artefacts DOWZE_NOTE : ONNX convertis par nous depuis les poids officiels PaddlePaddle
 #            (recette : tools/ppocr-convert.sh, README « Provenance »). Source :
-#              ENCRE_MODELS_SRC=<dossier local>   (copie ; ex. sortie de tools/ppocr-convert.sh)
-#              ENCRE_MODELS_BASE=<URL>            (hébergement du propriétaire ; défaut : URL
+#              DOWZE_NOTE_MODELS_SRC=<dossier local>   (copie ; ex. sortie de tools/ppocr-convert.sh)
+#              DOWZE_NOTE_MODELS_BASE=<URL>            (hébergement du propriétaire ; défaut : URL
 #                                                  provisoire non résolue, à remplacer)
 #   mfr    — Pix2Text MFR 1.5 : ONNX publiés par l'auteur du modèle (breezedeus, MIT), révision
 #            figée 1cef9f0 (pas de poids PyTorch publiés : pas de conversion possible de notre côté).
@@ -16,8 +16,8 @@
 #   research — TrOCR (recherche seulement, poids IAM non commerciaux) : jamais par « all ».
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ROOT="${ENCRE_MODELS_DIR:-$(cd "$HERE/../.." && pwd)/models}"
-BASE="${ENCRE_MODELS_BASE:-https://models.encre.invalid/v1}"
+ROOT="${DOWZE_NOTE_MODELS_DIR:-$(cd "$HERE/../.." && pwd)/models}"
+BASE="${DOWZE_NOTE_MODELS_BASE:-https://models.dowze-note.invalid/v1}"
 HF="https://huggingface.co"
 MANIFEST="$HERE/models.sha256"
 
@@ -34,17 +34,17 @@ fetch() { # chemin relatif, URL
     echo "→ $1"
     if ! curl -fsSL --retry 3 -o "$ROOT/$1.part" "$2"; then
       rm -f "$ROOT/$1.part"
-      echo "téléchargement impossible : $2 (artefacts Encre : définir ENCRE_MODELS_BASE ou ENCRE_MODELS_SRC)" >&2
+      echo "téléchargement impossible : $2 (artefacts Dowze Note : définir DOWZE_NOTE_MODELS_BASE ou DOWZE_NOTE_MODELS_SRC)" >&2
       return 1
     fi
     mv "$ROOT/$1.part" "$ROOT/$1"
   fi
   verify "$1"
 }
-own() { # artefact Encre : copie locale ou hébergement du propriétaire
-  if [ -n "${ENCRE_MODELS_SRC:-}" ]; then
+own() { # artefact Dowze Note : copie locale ou hébergement du propriétaire
+  if [ -n "${DOWZE_NOTE_MODELS_SRC:-}" ]; then
     mkdir -p "$(dirname "$ROOT/$1")"
-    [ -s "$ROOT/$1" ] || cp "$ENCRE_MODELS_SRC/$1" "$ROOT/$1"
+    [ -s "$ROOT/$1" ] || cp "$DOWZE_NOTE_MODELS_SRC/$1" "$ROOT/$1"
     verify "$1"
   else
     fetch "$1" "$BASE/$1"

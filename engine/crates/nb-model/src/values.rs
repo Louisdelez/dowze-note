@@ -646,7 +646,7 @@ pub enum PeerTool {
     Eraser,
 }
 
-/// Fonction d'un graphe (extension Encre) : source telle que saisie ou reconnue (`x^2`,
+/// Fonction d'un graphe (extension Dowze Note) : source telle que saisie ou reconnue (`x^2`,
 /// `f(x) = sin x`) et couleur de sa courbe.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GraphFunction {

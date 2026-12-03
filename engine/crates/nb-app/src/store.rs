@@ -284,9 +284,9 @@ impl<T: StoreAccess> NoteStore for T {
     fn allocate_site(&self) -> SiteId {
         // Sites locaux 1…64999, un par session d'édition (le serveur attribuera les siens).
         self.call_store(|s| {
-            let cur = s.setting("encre.next_site").ok().flatten().and_then(|b| b.try_into().ok()).map(u16::from_le_bytes).unwrap_or(1);
+            let cur = s.setting("dowzeNote.next_site").ok().flatten().and_then(|b| b.try_into().ok()).map(u16::from_le_bytes).unwrap_or(1);
             let next = if cur >= 64_999 { 1 } else { cur + 1 };
-            let _ = s.set_setting("encre.next_site", &next.to_le_bytes());
+            let _ = s.set_setting("dowzeNote.next_site", &next.to_le_bytes());
             SiteId(cur)
         })
     }

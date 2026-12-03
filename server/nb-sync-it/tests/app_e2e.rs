@@ -4,14 +4,14 @@
 //! sont identiques, égaux à l'état que le serveur reconstruit, et leurs exports `.ntb`
 //! (normalisés) sont identiques octet pour octet.
 //!
-//! Prérequis : PostgreSQL de test (voir `src/lib.rs`) et `cargo build --bin encre-server` dans
+//! Prérequis : PostgreSQL de test (voir `src/lib.rs`) et `cargo build --bin dowze-note-server` dans
 //! `server/`. Lancement : `./run-app-e2e.sh` (construit le serveur puis lance ce test).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use encre_nb_sync_it::*;
+use dowze_note_nb_sync_it::*;
 use nb_app::api::{AppCore, Command, Reply};
 use nb_app::commands::EditCommand;
 use nb_app::sync::{SyncTransport, TransportEvent};
@@ -270,7 +270,7 @@ fn canonical_ntb(n: &Note, note_id: nb_model::ids::Uuid) -> Vec<u8> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn two_app_cores_converge_through_the_server() {
     // Parties de 256 Kio : l'enregistrement de test passe par l'envoi en plusieurs parties.
-    let srv = Server::start(&[("ENCRE_UPLOAD_PART_BYTES", "262144")]).await;
+    let srv = Server::start(&[("DOWZE_NOTE_UPLOAD_PART_BYTES", "262144")]).await;
     // Deux appareils du même compte : bibliothèque et notes synchronisées.
     let alice = srv.user("alice-e2e@example.com").await;
     let mut alice2 = alice.clone();

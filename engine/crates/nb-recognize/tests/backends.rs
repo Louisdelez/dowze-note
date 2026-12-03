@@ -8,7 +8,7 @@ use nb_recognize::lang::Language;
 use nb_recognize::synth::{system_fonts, SynthFont, Writer};
 
 fn models() -> std::path::PathBuf {
-    std::env::var("ENCRE_MODELS_DIR").map(Into::into).unwrap_or_else(|_| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../models"))
+    std::env::var("DOWZE_NOTE_MODELS_DIR").map(Into::into).unwrap_or_else(|_| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../models"))
 }
 
 fn writer() -> Option<Writer> {

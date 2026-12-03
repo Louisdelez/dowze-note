@@ -16,7 +16,7 @@ use crate::fb::FbError;
 /// Version de conteneur écrite et acceptée (`version`).
 pub const NTB_VERSION: &str = "1";
 /// Identifiant de build écrit dans `manifest.json` par défaut.
-pub const DEFAULT_APP_VERSION: &str = "encre-nb-ntb-0.1.0";
+pub const DEFAULT_APP_VERSION: &str = "dowze-note-nb-ntb-0.1.0";
 
 /// Erreur de lecture ou d'écriture `.ntb`.
 #[derive(Debug)]
@@ -85,7 +85,7 @@ pub fn sha512(bytes: &[u8]) -> AssetHash {
 pub struct NtbFile {
     /// En-tête du `NoteBundle`.
     pub header: BundleHeader,
-    /// Journal au format Encre (trié, rangs attribués, valeurs implicites résolues).
+    /// Journal au format Dowze Note (trié, rangs attribués, valeurs implicites résolues).
     pub ops: Vec<Op>,
     /// Assets par empreinte.
     pub assets: BTreeMap<AssetHash, Vec<u8>>,
@@ -98,7 +98,7 @@ pub struct NtbFile {
 }
 
 impl NtbFile {
-    /// Nouveau fichier pour un journal Encre.
+    /// Nouveau fichier pour un journal Dowze Note.
     pub fn new(header: BundleHeader, ops: Vec<Op>) -> Self {
         NtbFile {
             header,

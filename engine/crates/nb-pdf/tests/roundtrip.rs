@@ -98,7 +98,7 @@ fn annotated_note() -> Fixture {
     });
     // Bloc texte sur la page 1.
     let tb = note.create_text_block(p1, Point::new(330.0, 440.0));
-    note.insert_text(tb, 0, "Annotation Encre");
+    note.insert_text(tb, 0, "Annotation Dowze Note");
     // Image (PNG) sur la page 3, retournée horizontalement.
     let png = common::gradient_png(40, 30);
     let meta = nb_pdf::asset_meta(&png, "image.png", "image/png");
@@ -155,11 +155,11 @@ fn export_roundtrip_keeps_vector_pages_and_annotations() {
     // Texte : celui du PDF d'origine (vectoriel) et celui du bloc (vrai texte).
     let t = out.text(0).unwrap().text();
     assert!(t.contains("Bonjour le monde"), "{t:?}");
-    assert!(t.contains("Annotation Encre"), "{t:?}");
+    assert!(t.contains("Annotation Dowze Note"), "{t:?}");
     // Liens recréés : page 3 et adresse externe.
     let links = out.links(0).unwrap();
     assert!(links.iter().any(|l| matches!(l.target, LinkTarget::Page { page: 2, .. })), "{links:?}");
-    assert!(links.iter().any(|l| l.target == LinkTarget::Uri("https://example.org/encre".into())));
+    assert!(links.iter().any(|l| l.target == LinkTarget::Uri("https://example.org/dowze-note".into())));
     // Plan rapporté aux pages exportées.
     let o = out.outline().unwrap();
     assert_eq!(o.len(), 2);
@@ -217,7 +217,7 @@ fn export_options() {
     let s = String::from_utf8_lossy(&bytes);
     assert!(s.contains("pdfaid:part"), "métadonnées PDF/A");
     let a = backend.open(bytes.into(), None).unwrap();
-    assert!(a.text(0).unwrap().text().contains("Annotation Encre"));
+    assert!(a.text(0).unwrap().text().contains("Annotation Dowze Note"));
 }
 
 #[test]

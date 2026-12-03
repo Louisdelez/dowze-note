@@ -610,7 +610,7 @@ pub async fn first_seen(st: &AppState, provider: &str, event_id: &str, payload: 
     Ok(r.rows_affected() > 0)
 }
 
-/// Correspondance produit → `(plan, période)` (`ENCRE_APPLE_PRODUCTS`, `ENCRE_GOOGLE_PRODUCTS` :
+/// Correspondance produit → `(plan, période)` (`DOWZE_NOTE_APPLE_PRODUCTS`, `DOWZE_NOTE_GOOGLE_PRODUCTS` :
 /// `produit=plan:période,…`).
 pub fn product_map(raw: &str) -> BTreeMap<String, (String, String)> {
     raw.split(',')
@@ -675,10 +675,10 @@ impl Settings {
             stripe: stripe::StripeSettings::from_config(cfg),
             apple: apple::AppleSettings::from_env(),
             google: google::GoogleSettings::from_env(),
-            grace_days: env("ENCRE_BILLING_GRACE_DAYS").and_then(|v| v.parse().ok()).unwrap_or(7),
-            org_trial_days: env("ENCRE_ORG_TRIAL_DAYS").and_then(|v| v.parse().ok()).unwrap_or(30),
-            org_trial_seats: env("ENCRE_ORG_TRIAL_SEATS").and_then(|v| v.parse().ok()).unwrap_or(50),
-            operator_token: env("ENCRE_OPERATOR_TOKEN"),
+            grace_days: env("DOWZE_NOTE_BILLING_GRACE_DAYS").and_then(|v| v.parse().ok()).unwrap_or(7),
+            org_trial_days: env("DOWZE_NOTE_ORG_TRIAL_DAYS").and_then(|v| v.parse().ok()).unwrap_or(30),
+            org_trial_seats: env("DOWZE_NOTE_ORG_TRIAL_SEATS").and_then(|v| v.parse().ok()).unwrap_or(50),
+            operator_token: env("DOWZE_NOTE_OPERATOR_TOKEN"),
         }
     }
 }

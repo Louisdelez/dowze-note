@@ -81,7 +81,7 @@ impl PageRecognition {
 /// 1. Le moteur donne les traits (par page) : gardés.
 /// 2. Le moteur donne la boîte du mot (Vision) : chaque trait va au mot dont la boîte le
 ///    recouvre le plus horizontalement.
-/// 3. Texte seul (TrOCR) : chaque **mot segmenté** par Encre va au mot reconnu dont la portion
+/// 3. Texte seul (TrOCR) : chaque **mot segmenté** par Dowze Note va au mot reconnu dont la portion
 ///    du texte (proportionnelle au nombre de caractères) contient son centre ; nombres égaux →
 ///    correspondance un à un.
 pub fn align_line(hyp: &LineHyp, strokes: &[InkStroke], line: &Line) -> RecognizedLine {
@@ -140,7 +140,7 @@ pub fn align_line(hyp: &LineHyp, strokes: &[InkStroke], line: &Line) -> Recogniz
                 .unwrap_or(0);
             assign[k].extend(&g.strokes);
         }
-        // Mots sans encre (le moteur en a vu plus qu'Encre) : groupe au milieu de leur portion.
+        // Mots sans encre (le moteur en a vu plus que Dowze Note) : groupe au milieu de leur portion.
         for k in 0..n {
             if assign[k].is_empty() {
                 let mid = 0.5 * (spans[k].0 + spans[k].1);
@@ -187,7 +187,7 @@ impl Recognizer {
         }
         let seg = segment(strokes, &self.segment);
         if let Some(r) = self.backend.recognize_page(strokes, lang) {
-            // Le moteur segmente lui-même : les lignes d'Encre servent seulement aux boîtes.
+            // Le moteur segmente lui-même : les lignes de Dowze Note servent seulement aux boîtes.
             let hyps = r?;
             let lines = hyps
                 .iter()
@@ -228,7 +228,7 @@ mod tests {
 
     #[test]
     fn align_proportional() {
-        // « hello world » : Encre voit 3 groupes (h-ello, world), le moteur 2 mots.
+        // « hello world » : Dowze Note voit 3 groupes (h-ello, world), le moteur 2 mots.
         let s: Vec<InkStroke> = vec![stroke(1, 0.0), stroke(2, 12.0), stroke(3, 60.0)];
         let line = line_of(&s, &[&[0], &[1], &[2]]);
         let hyp = LineHyp::from_text("hello world", None);

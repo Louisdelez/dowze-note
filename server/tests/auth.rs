@@ -14,7 +14,7 @@ use axum::{Json, Router};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use common::*;
-use encre_server::config::OidcProviderConfig;
+use dowze_note_server::config::OidcProviderConfig;
 use parking_lot::Mutex;
 use reqwest::Method;
 use rsa::pkcs1::EncodeRsaPrivateKey;
@@ -59,10 +59,10 @@ async fn mock_provider() -> (String, tokio::task::JoinHandle<()>) {
         .route("/token", post(|State(m): State<Mock>, Form(f): Form<HashMap<String, String>>| async move {
             let (nonce, challenge) = m.codes.lock().remove(&f["code"]).expect("code inconnu");
             let v = URL_SAFE_NO_PAD.encode(Sha256::digest(f["code_verifier"].as_bytes()));
-            assert_eq!(v, challenge, "PKCE du serveur Encre vers le fournisseur");
+            assert_eq!(v, challenge, "PKCE du serveur Dowze Note vers le fournisseur");
             assert_eq!(f["client_secret"], "secret");
             let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
-            let claims = json!({ "iss": m.issuer, "aud": "encre-client", "sub": "sujet-42", "email": "Fed@Example.com",
+            let claims = json!({ "iss": m.issuer, "aud": "dowze-note-client", "sub": "sujet-42", "email": "Fed@Example.com",
                 "email_verified": true, "name": "Fédéré", "nonce": nonce, "iat": now, "exp": now + 300 });
             let mut h = jsonwebtoken::Header::new(jsonwebtoken::Algorithm::RS256);
             h.kid = Some("k1".into());
@@ -85,7 +85,7 @@ async fn oidc_federated_login_with_pkce() {
             let c = OidcProviderConfig {
                 name: "google".into(),
                 issuer: iss,
-                client_id: "encre-client".into(),
+                client_id: "dowze-note-client".into(),
                 client_secret: Some("secret".into()),
                 scopes: "openid email profile".into(),
                 apple_team_id: None,
@@ -95,14 +95,14 @@ async fn oidc_federated_login_with_pkce() {
                 native_client_ids: Vec::new(),
             };
             cfg.oidc.push(c.clone());
-            p.oidc.insert(c, &encre_server::http_client());
+            p.oidc.insert(c, &dowze_note_server::http_client());
         })),
         ..Default::default()
     })
     .await;
     let providers: Value = srv.http.get(srv.url("/v1/auth/providers")).send().await.unwrap().json().await.unwrap();
     assert_eq!(providers["providers"], json!(["google"]));
-    // Application native : PKCE vers Encre.
+    // Application native : PKCE vers Dowze Note.
     let verifier = "verifier-de-l-application-assez-long-0123456789";
     let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
     let start = srv
@@ -114,7 +114,7 @@ async fn oidc_federated_login_with_pkce() {
     assert_eq!(start.status(), 303);
     let to_provider = start.headers()["location"].to_str().unwrap().to_string();
     assert!(to_provider.starts_with(&issuer));
-    // Le navigateur suit : fournisseur → rappel Encre → application.
+    // Le navigateur suit : fournisseur → rappel Dowze Note → application.
     let r = srv.http.get(&to_provider).send().await.unwrap();
     let callback = r.headers()["location"].to_str().unwrap().to_string();
     let r = srv.http.get(&callback).send().await.unwrap();
@@ -181,7 +181,7 @@ async fn passwords_refresh_rotation_devices_deletion_export() {
     assert_eq!(r.status(), 401);
     let r = srv.http.post(srv.url("/v1/auth/login")).json(&json!({ "email": "PW@example.com", "password": "un mot de passe long" })).send().await.unwrap();
     assert_eq!(r.status(), 200);
-    // En-tête Encre-Client obligatoire.
+    // En-tête Dowze-Note-Client obligatoire.
     let r = reqwest::Client::new().post(srv.url("/v1/auth/login")).json(&json!({})).send().await.unwrap();
     assert_eq!(r.status(), 400);
 
@@ -222,7 +222,7 @@ async fn passwords_refresh_rotation_devices_deletion_export() {
     }
     let zip = srv.http.get(url.expect("export prêt")).send().await.unwrap().bytes().await.unwrap();
     let mut a = zip::ZipArchive::new(std::io::Cursor::new(zip.to_vec())).unwrap();
-    assert!(a.by_name(&format!("notes/{note}/journal.encre")).is_ok());
+    assert!(a.by_name(&format!("notes/{note}/journal.dowzenote")).is_ok());
     assert!(a.by_name("profil.json").is_ok());
     assert!(srv.mailer.last_for("gdpr@example.com").unwrap().subject.contains("export"));
     let d = u.status(Method::DELETE, "/v1/me", None).await;
@@ -235,7 +235,7 @@ async fn passwords_refresh_rotation_devices_deletion_export() {
     // Suppression effective après 30 jours.
     u2.status(Method::DELETE, "/v1/me", None).await;
     srv.clock.advance(31 * 86_400_000);
-    let n = encre_server::account::purge_deleted_accounts(&srv.st).await.unwrap();
+    let n = dowze_note_server::account::purge_deleted_accounts(&srv.st).await.unwrap();
     assert_eq!(n, 1);
     let purged: Option<i64> = sqlx::query_scalar("select purged_at_ms from notes where note_id = $1").bind(note).fetch_one(&srv.st.db).await.unwrap();
     assert!(purged.is_some());

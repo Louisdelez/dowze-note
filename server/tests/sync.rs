@@ -231,7 +231,7 @@ async fn redelivery_after_10s_window_and_catch_up_via_rest() {
     let all = n.take_outgoing(10_000);
     for (i, chunk) in all.chunks(1_000).enumerate() {
         let body = nb_proto::encode_value(&nb_proto::OpBatch { batch_id: i as u64, replica_id: replica, ops: wire(chunk) });
-        let r = alice.req(reqwest::Method::POST, &format!("/v1/notes/{note}/ops")).header("content-type", "application/vnd.encre.ops").body(body).send().await.unwrap();
+        let r = alice.req(reqwest::Method::POST, &format!("/v1/notes/{note}/ops")).header("content-type", "application/vnd.dowze-note.ops").body(body).send().await.unwrap();
         assert_eq!(r.status(), 200);
         let res: nb_proto::OpResults = nb_proto::decode_value(&r.bytes().await.unwrap()).unwrap();
         assert!(res.results.iter().all(|r| matches!(r.status, OpStatus::Accepted { .. })));

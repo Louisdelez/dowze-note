@@ -1,4 +1,4 @@
-//! # nb-app — cœur applicatif d'Encre
+//! # nb-app — cœur applicatif de Dowze Note
 //!
 //! Partie de l'application **indépendante de la plateforme**, utilisée par toutes les coquilles
 //! (Slint sur ordinateur, DOM sur le Web ; UIKit piloté depuis Rust plus tard) :

@@ -1,4 +1,4 @@
-# Encre — Portuguese (Brazil) catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
+# Dowze Note — Portuguese (Brazil) catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
 
 ## Formatos
 
@@ -115,7 +115,7 @@ library-dated-note = Nota de { $date }
 library-untitled = Sem título
 library-folders = Pastas
 library-copy-title = { $title } (cópia)
-library-export-archive-name = Biblioteca Encre.zip
+library-export-archive-name = Biblioteca Dowze Note.zip
 library-folder-not-found = Pasta não encontrada.
 library-folder-too-deep = As pastas podem ter no máximo seis níveis.
 library-move-impossible = Não é possível mover: isso criaria um ciclo ou níveis demais.
@@ -153,7 +153,7 @@ editor-no-open-note = Nenhuma nota está aberta.
 
 audio-recording-elsewhere = Já há uma gravação em andamento em outra nota.
 audio-recording-other-tab = Há uma gravação em andamento em outra aba.
-audio-mic-permission-denied = O Encre não pode usar o microfone. Permita o acesso nas configurações do sistema.
+audio-mic-permission-denied = O Dowze Note não pode usar o microfone. Permita o acesso nas configurações do sistema.
 audio-no-microphone = Nenhum microfone disponível. Conecte ou ligue um microfone.
 audio-mic-in-use = Outro app está usando o microfone.
 audio-format-unsupported = Este formato de áudio não é compatível.
@@ -176,7 +176,7 @@ audio-cannot-delete-recording-note = Não é possível apagar uma nota enquanto 
 audio-still-saving = Um momento: a gravação ainda está sendo salva.
 audio-recording-in-progress = Há uma gravação em andamento.
 audio-stop-before-update = Interrompa a gravação antes de instalar a atualização.
-audio-system-audio-unavailable = O áudio do computador não está disponível. Permita o Encre nas configurações do sistema.
+audio-system-audio-unavailable = O áudio do computador não está disponível. Permita o Dowze Note nas configurações do sistema.
 audio-unavailable = O áudio não está disponível.
 audio-unknown-recording = Gravação não encontrada.
 
@@ -315,7 +315,7 @@ ai-error-uploading-body = Aguarde até que o envio das imagens termine.
 ai-error-nothing-to-insert-title = Nada para inserir
 ai-error-nothing-to-insert-body = Gere o conteúdo primeiro.
 ai-error-outdated-title = Atualização necessária
-ai-error-outdated-body = Esta versão do Encre é antiga demais para o servidor.
+ai-error-outdated-body = Esta versão do Dowze Note é antiga demais para o servidor.
 ai-error-generic-title = Algo deu errado
 ai-error-generic-body = Código: { $code }
 ai-progress-summary = Escrevendo o resumo…
@@ -451,7 +451,7 @@ calendar-state-not-connected = Conecte seu calendário para ter uma nota para ca
 calendar-state-no-calendar = Não tem calendário? Adicione seus eventos manualmente.
 calendar-state-loading = Carregando eventos…
 calendar-state-no-events = Este calendário não tem eventos.
-calendar-state-no-access = O Encre não consegue ver seu calendário. Reconecte-o e permita o acesso ao calendário.
+calendar-state-no-access = O Dowze Note não consegue ver seu calendário. Reconecte-o e permita o acesso ao calendário.
 calendar-state-reconnect = Reconecte seu calendário para ver seus eventos.
 calendar-state-load-failed = Não foi possível carregar o calendário. Tente novamente.
 calendar-form-missing-name = Dê um nome ao evento.
@@ -554,7 +554,7 @@ paywall-flashcard-limit = { $remaining ->
 purchase-error-cancelled = Compra cancelada.
 purchase-error-not-allowed = As compras estão desativadas neste dispositivo.
 purchase-error-unavailable = Este produto não está disponível.
-purchase-error-other-account = Esta compra pertence a outra conta Encre.
+purchase-error-other-account = Esta compra pertence a outra conta Dowze Note.
 purchase-error-invalid = Não foi possível verificar a compra.
 purchase-error-store = A loja de apps não está respondendo.
 purchase-error-network = Você precisa de uma conexão para comprar.

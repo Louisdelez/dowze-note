@@ -1,6 +1,6 @@
 //! macOS 13+ (secours) : ScreenCaptureKit en audio seul.
 //!
-//! Filtre sur l'écran principal, `capturesAudio`, `excludesCurrentProcessAudio` (le son d'Encre,
+//! Filtre sur l'écran principal, `capturesAudio`, `excludesCurrentProcessAudio` (le son de Dowze Note,
 //! par exemple la relecture, n'est pas réenregistré), 48 kHz stéréo ; la vidéo est réduite à
 //! 2×2 px à 1 image/s et aucune sortie vidéo n'est branchée. Les `CMSampleBuffer` audio
 //! (`f32` planaire) sont entrelacés et passés au rappel sur une file GCD dédiée.
@@ -65,7 +65,7 @@ struct Ivars {
 define_class!(
     // SAFETY: NSObject n'a pas d'exigence de sous-classe ; pas de Drop particulier.
     #[unsafe(super(NSObject))]
-    #[name = "EncreSystemAudioOutput"]
+    #[name = "DowzeNoteSystemAudioOutput"]
     #[ivars = Ivars]
     struct AudioOutput;
 
@@ -212,7 +212,7 @@ impl SckStream {
             config.setShowsCursor(false);
             let stream = SCStream::initWithFilter_configuration_delegate(SCStream::alloc(), &filter, &config, None);
             let output = AudioOutput::new(cb);
-            let queue = DispatchQueue::new("encre.nb-audio.system-audio", None);
+            let queue = DispatchQueue::new("dowzeNote.nb-audio.system-audio", None);
             stream
                 .addStreamOutput_type_sampleHandlerQueue_error(ProtocolObject::from_ref(&*output), SCStreamOutputType::Audio, Some(&queue))
                 .map_err(|e| ns_error(Retained::as_ptr(&e) as *mut NSError))?;

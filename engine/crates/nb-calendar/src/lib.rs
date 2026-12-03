@@ -1,4 +1,4 @@
-//! # nb-calendar — calendrier d'Encre (phase 5)
+//! # nb-calendar — calendrier de Dowze Note (phase 5)
 //!
 //! Crate pure (aucune E/S ; l'heure courante est toujours passée en paramètre), compilable pour
 //! `wasm32-unknown-unknown`, partagée par `nb-app` (toutes les coquilles) et par le serveur

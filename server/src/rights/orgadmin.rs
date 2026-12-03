@@ -6,7 +6,7 @@
 //!   (l'administrateur attribue) ; le plan de l'organisation ne s'applique qu'aux membres qui
 //!   occupent un siège ; refus `409 seat_limit_reached` ;
 //! * **licences en volume** (établissements) : octrois `license` posés par l'opérateur
-//!   (`/v1/operator/*`, jeton `ENCRE_OPERATOR_TOKEN`), sièges cumulés ; **clés de déploiement**
+//!   (`/v1/operator/*`, jeton `DOWZE_NOTE_OPERATOR_TOKEN`), sièges cumulés ; **clés de déploiement**
 //!   (MDM, `LicenseKey`) activées par `POST /v1/licenses/activate` ;
 //! * **SSO** : OpenID Connect seulement (pas de SAML : aucune bibliothèque SAML en Rust pur,
 //!   sous licence permissive, n'offre aujourd'hui une vérification de signature XML jugée

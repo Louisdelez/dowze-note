@@ -42,7 +42,7 @@ impl LearnTransport for HttpThreadTransport {
         let live = Arc::new(Live { cancelled: AtomicBool::new(false), stream: Mutex::new(None) });
         self.live.insert(id, live.clone());
         let tx = self.tx.clone();
-        let spawned = std::thread::Builder::new().name("encre-learn-http".into()).spawn(move || {
+        let spawned = std::thread::Builder::new().name("dowze-note-learn-http".into()).spawn(move || {
             let ev = run(&req, &live, &tx, id);
             if !live.cancelled.load(Ordering::SeqCst) {
                 if let Some(ev) = ev {

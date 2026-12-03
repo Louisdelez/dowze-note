@@ -1,12 +1,12 @@
-//! Extensions Encre sans équivalent `.ntb` conservées dans l'archive.
+//! Extensions Dowze Note sans équivalent `.ntb` conservées dans l'archive.
 //!
 //! Le format `.ntb` (`docs/specs/format-ntb.md`) n'a pas d'objet « graphe de fonctions » : les
 //! ops `CreateGraph` / `ModifyGraphs`, ainsi que les ops génériques qui visent un graphe
 //! (`SetDeleted`, `ModifyPlacements`), sont écrites **en entier** dans l'entrée ZIP
-//! `encre/ext-ops` (§1.1 : les entrées inconnues sont conservées par les lecteurs). Le bundle
+//! `dowze-note/ext-ops` (§1.1 : les entrées inconnues sont conservées par les lecteurs). Le bundle
 //! ne garde que la partie exprimable de ces ops génériques (cibles hors graphes). À la
-//! lecture, Encre réinjecte les ops d'extension (une op d'extension remplace l'op du bundle de
-//! même identifiant) : l'aller-retour Encre → `.ntb` → Encre est exact ; un autre lecteur voit
+//! lecture, Dowze Note réinjecte les ops d'extension (une op d'extension remplace l'op du bundle de
+//! même identifiant) : l'aller-retour Dowze Note → `.ntb` → Dowze Note est exact ; un autre lecteur voit
 //! la note sans ses graphes.
 //!
 //! Contenu de l'entrée : `b"ENX1"` puis `Vec<Op>` en postcard (format gelé de `nb-model`).
@@ -19,7 +19,7 @@ use nb_model::op::{DeleteTarget, Op, Payload};
 use nb_model::state::NoteState;
 
 /// Nom de l'entrée ZIP.
-pub const ENTRY: &str = "encre/ext-ops";
+pub const ENTRY: &str = "dowze-note/ext-ops";
 const MAGIC: &[u8; 4] = b"ENX1";
 
 /// Vrai si `id` est un graphe dans `st`.

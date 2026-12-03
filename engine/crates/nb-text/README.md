@@ -1,4 +1,4 @@
-# nb-text — texte riche d'Encre : mise en page et édition
+# nb-text — texte riche de Dowze Note : mise en page et édition
 
 `nb-text` met en page et édite le texte tapé d'une note : corps de la note (paginé ou sans
 pages), zones de texte, cellules de tableau, formules LaTeX et vue « texte seul ». Il
@@ -24,7 +24,7 @@ src/
   editor.rs     TextEditor : sélection, saisie, IME, annulation groupée (2 s), raccourcis
                 Markdown, menus « / » et « : », mise en forme, liens, clavier, collage
   highlight.rs  coloration syntaxique (27 entrées : 26 langages + texte brut)
-  clipboard.rs  fragment riche (JSON Encre), texte brut, HTML, Markdown
+  clipboard.rs  fragment riche (JSON Dowze Note), texte brut, HTML, Markdown
   html.rs       export HTML, import HTML tolérant (navigateurs, Word, Google Docs)
   markdown.rs   import (pulldown-cmark) et export Markdown
   slash.rs      menus « / » (9 commandes, filtre flou) et « : » (émojis)
@@ -76,7 +76,7 @@ ms) viennent de l'hôte : le crate n'a ni horloge ni fil.
 | Flux | largeur, pagination (pages empilées sans espace, marges), sans pages, lignes du papier (ligne de base sur la grille, deux pas si la police est trop grande), habillage autour de rectangles (segment le plus large ou passage dessous) |
 | Zones de texte | 240 × 120 par défaut, marges (3, 10, 5, 5), hauteur auto, largeur ajustée au texte, débordement en taille fixe |
 | Édition | curseur et sélection (caractère, mot, ligne, paragraphe ; Maj ; colonne visée), poignées tactiles, IME, annulation groupée par 2 s, Markdown (`#`, `##`, `###`, `-`, `*`, `1.`, `[]`, `[x]`, `>`, ```` ``` ````, ```` ```langage ```` + Entrée), Entrée/Retour arrière dans les listes, Maj+Entrée dans une citation, Tab/Maj+Tab, menu « / », menu « : », raccourcis ⌘B/I/U, ⌘⇧X, ⌘., ⌘,, ⌘K, ⌘⇧C, ⌘E, ⌘A/Z/⇧Z/C/X/V/⇧V/F |
-| Presse-papiers | format riche Encre (`application/x-encre-rich-text+json`), HTML, Markdown, texte brut ; « coller en adaptant le style » |
+| Presse-papiers | format riche Dowze Note (`application/x-dowze-note-rich-text+json`), HTML, Markdown, texte brut ; « coller en adaptant le style » |
 | Recherche | occurrences dans un champ ou toute la note, casse/accents/mot entier, suivante/précédente, remplacer tout (une étape d'annulation) |
 | Tableaux | lignes, colonnes, largeurs, hauteurs (agrandies au contenu), en-tête, insertion/suppression d'axes, cellules éditables, toucher, bordures de redimensionnement |
 | Maths | LaTeX → Typst (fractions, racines, indices, sommes, intégrales, matrices, cas, `\left…\right`, accents, alphabets, `\text`) |
@@ -102,7 +102,7 @@ Cousine, Carlito), sinon d'Inter. Sur le Web, la coquille sert les polices de re
 ## Polices chargées à l'exécution (Web)
 
 Sans la fonctionnalité `embedded-fonts` (défaut : activée), le binaire ne contient que la
-police de repli `fonts/web/EncreFallback.ttf` (Inter instancié wght 400, ASCII + Latin-1 + π et
+police de repli `fonts/web/DowzeNoteFallback.ttf` (Inter instancié wght 400, ASCII + Latin-1 + π et
 quelques signes, **15,7 Ko gzip**). La coquille charge les paquets et les enregistre ;
 l'enregistrement est global au module, donc vu par tous les moteurs (texte, étiquettes de
 graphes, export PDF) :
@@ -125,7 +125,7 @@ Paquets (`fonts/web/`, régénérés par `fonts/web/build.sh` avec `hb-subset`) 
 
 | Paquet | Fichiers | Brut | gzip -9 | brotli 11 |
 |---|---|---|---|---|
-| repli (inclus) | `EncreFallback.ttf` | 32 Ko | 16 Ko | 14 Ko |
+| repli (inclus) | `DowzeNoteFallback.ttf` | 32 Ko | 16 Ko | 14 Ko |
 | `latin` (requis) | `Inter-Latin.ttf` + `-Italic` (latin de base, Latin-1, étendu A/B, ponctuation, `opsz` instancié) | 516 Ko | 244 Ko | 209 Ko |
 | `mono` | `JetBrainsMono-Latin.ttf` + `-Italic` | 293 Ko | 145 Ko | 130 Ko |
 | `extended` | `Inter-Extended.ttf` + `-Italic` (grec, cyrillique, vietnamien, symboles) | 927 Ko | 494 Ko | 410 Ko |

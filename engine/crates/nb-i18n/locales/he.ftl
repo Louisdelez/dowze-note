@@ -1,4 +1,4 @@
-# Encre — Hebrew catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
+# Dowze Note — Hebrew catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
 
 ## תבניות תצוגה
 
@@ -123,7 +123,7 @@ library-dated-note = פתק מתאריך { $date }
 library-untitled = ללא שם
 library-folders = תיקיות
 library-copy-title = { $title } (עותק)
-library-export-archive-name = ספריית Encre.zip
+library-export-archive-name = ספריית Dowze Note.zip
 library-folder-not-found = התיקייה לא נמצאה.
 library-folder-too-deep = אפשר לקנן תיקיות עד שש רמות לכל היותר.
 library-move-impossible = אי אפשר להעביר: הפעולה הייתה יוצרת לולאה או יותר מדי רמות.
@@ -161,7 +161,7 @@ editor-no-open-note = אין פתק פתוח.
 
 audio-recording-elsewhere = כבר מתבצעת הקלטה בפתק אחר.
 audio-recording-other-tab = מתבצעת הקלטה בכרטיסייה אחרת.
-audio-mic-permission-denied = ל־Encre אין גישה למיקרופון. יש לאשר אותה בהגדרות המערכת.
+audio-mic-permission-denied = ל־Dowze Note אין גישה למיקרופון. יש לאשר אותה בהגדרות המערכת.
 audio-no-microphone = אין מיקרופון זמין. יש לחבר או להפעיל מיקרופון.
 audio-mic-in-use = אפליקציה אחרת משתמשת במיקרופון.
 audio-format-unsupported = פורמט השמע הזה לא נתמך.
@@ -184,7 +184,7 @@ audio-cannot-delete-recording-note = אי אפשר למחוק פתק בזמן ש
 audio-still-saving = רק רגע: ההקלטה עדיין נשמרת.
 audio-recording-in-progress = מתבצעת הקלטה.
 audio-stop-before-update = יש לעצור את ההקלטה לפני התקנת העדכון.
-audio-system-audio-unavailable = שמע המחשב לא זמין. יש לאשר את Encre בהגדרות המערכת.
+audio-system-audio-unavailable = שמע המחשב לא זמין. יש לאשר את Dowze Note בהגדרות המערכת.
 audio-unavailable = שמע לא זמין.
 audio-unknown-recording = ההקלטה לא נמצאה.
 
@@ -323,7 +323,7 @@ ai-error-uploading-body = יש להמתין לסיום העלאת התמונות
 ai-error-nothing-to-insert-title = אין מה להוסיף
 ai-error-nothing-to-insert-body = יש ליצור קודם את התוכן.
 ai-error-outdated-title = נדרש עדכון
-ai-error-outdated-body = הגרסה הזו של Encre ישנה מדי עבור השרת.
+ai-error-outdated-body = הגרסה הזו של Dowze Note ישנה מדי עבור השרת.
 ai-error-generic-title = משהו השתבש
 ai-error-generic-body = קוד: { $code }
 ai-progress-summary = כותב את הסיכום…
@@ -460,7 +460,7 @@ calendar-state-not-connected = אפשר לחבר את היומן כדי לקבל
 calendar-state-no-calendar = אין יומן? אפשר להוסיף את האירועים בעצמך.
 calendar-state-loading = טוען אירועים…
 calendar-state-no-events = אין אירועים ביומן הזה.
-calendar-state-no-access = ל־Encre אין גישה ליומן שלך. יש לחבר אותו מחדש ולאשר גישה ליומן.
+calendar-state-no-access = ל־Dowze Note אין גישה ליומן שלך. יש לחבר אותו מחדש ולאשר גישה ליומן.
 calendar-state-reconnect = כדי לראות את האירועים, יש לחבר מחדש את היומן.
 calendar-state-load-failed = לא ניתן היה לטעון את היומן. כדאי לנסות שוב.
 calendar-form-missing-name = יש לתת שם לאירוע.
@@ -567,7 +567,7 @@ paywall-flashcard-limit = { $remaining ->
 purchase-error-cancelled = הרכישה בוטלה.
 purchase-error-not-allowed = רכישות מושבתות במכשיר הזה.
 purchase-error-unavailable = המוצר הזה לא זמין.
-purchase-error-other-account = הרכישה הזו שייכת לחשבון Encre אחר.
+purchase-error-other-account = הרכישה הזו שייכת לחשבון Dowze Note אחר.
 purchase-error-invalid = לא ניתן היה לאמת את הרכישה.
 purchase-error-store = חנות האפליקציות לא מגיבה.
 purchase-error-network = כדי לרכוש, נדרש חיבור לאינטרנט.

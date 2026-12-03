@@ -7,5 +7,5 @@ pg_isready -h 127.0.0.1 -p 55432 >/dev/null || {
     echo "PostgreSQL absent : LC_ALL=C pg_ctl -D ../.pgdata -l ../.pgdata/server.log start" >&2
     exit 1
 }
-(cd .. && cargo build --bin encre-server)
+(cd .. && cargo build --bin dowze-note-server)
 cargo test --test app_e2e -- --nocapture "$@"

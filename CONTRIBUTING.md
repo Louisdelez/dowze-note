@@ -1,6 +1,6 @@
-# Contribuer à Encre
+# Contribuer à Dowze Note
 
-Merci de votre intérêt ! Encre est publié sous licence MIT ; en proposant une contribution, vous acceptez
+Merci de votre intérêt ! Dowze Note est publié sous licence MIT ; en proposant une contribution, vous acceptez
 qu'elle soit publiée sous cette même licence.
 
 ## Règles du projet

@@ -335,7 +335,7 @@ impl EncodedStroke {
             .collect())
     }
 
-    /// Décode le premier sous-chemin (les traits d'Encre n'en ont qu'un).
+    /// Décode le premier sous-chemin (les traits de Dowze Note n'en ont qu'un).
     pub fn decode(&self, c: &InkConstants) -> Result<Stroke, DecodeError> {
         Ok(self.decode_all(c)?.into_iter().next().unwrap_or(Stroke { brush: self.brush, points: vec![] }))
     }

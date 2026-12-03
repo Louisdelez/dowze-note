@@ -1,6 +1,6 @@
 [package]
 name = "nb-model"
-description = "Encre : modèle de données de la note (journal d'ops CRDT, matérialisation, annulation, historique, sync)."
+description = "Dowze Note : modèle de données de la note (journal d'ops CRDT, matérialisation, annulation, historique, sync)."
 edition.workspace = true
 license.workspace = true
 version.workspace = true

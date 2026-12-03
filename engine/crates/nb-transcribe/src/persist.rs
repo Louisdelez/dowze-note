@@ -2,7 +2,7 @@
 //!
 //! Le format `.ntb` n'a **pas** d'op pour les transcriptions (36 ops, `format-ntb.md` §6.2) :
 //! l'app de référence les garde hors du journal, dans ses tâches `asr` indexées par l'empreinte
-//! de l'enregistrement (`etats-ui.md` §4.4) et sur le serveur (`api-serveur.md` §14). Encre fait
+//! de l'enregistrement (`etats-ui.md` §4.4) et sur le serveur (`api-serveur.md` §14). Dowze Note fait
 //! de même, sans toucher au modèle de note :
 //!
 //! * **`.ntb`** : une entrée ZIP par audio, `transcripts/<sha512>.json`, rangée dans

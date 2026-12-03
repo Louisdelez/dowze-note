@@ -5,12 +5,12 @@
 //!
 //! | Variable | Rôle |
 //! |---|---|
-//! | `ENCRE_GOOGLE_PLAY_PACKAGE` | nom du paquet (active le module) |
-//! | `ENCRE_GOOGLE_PLAY_SERVICE_ACCOUNT` | JSON du compte de service (ou chemin du fichier) ayant accès à l'API Play Developer |
-//! | `ENCRE_GOOGLE_PRODUCTS` | `produit[:offre_de_base]=plan:période,…` |
-//! | `ENCRE_GOOGLE_RTDN_AUDIENCE`, `ENCRE_GOOGLE_RTDN_SERVICE_ACCOUNT` | authentification OIDC du push Pub/Sub (audience, compte de service émetteur) |
-//! | `ENCRE_GOOGLE_RTDN_TOKEN` | à défaut, jeton partagé dans l'URL de push (`?token=`) |
-//! | `ENCRE_GOOGLE_PLAY_API_BASE`, `ENCRE_GOOGLE_RTDN_JWKS_URL` | points d'accès (essais) |
+//! | `DOWZE_NOTE_GOOGLE_PLAY_PACKAGE` | nom du paquet (active le module) |
+//! | `DOWZE_NOTE_GOOGLE_PLAY_SERVICE_ACCOUNT` | JSON du compte de service (ou chemin du fichier) ayant accès à l'API Play Developer |
+//! | `DOWZE_NOTE_GOOGLE_PRODUCTS` | `produit[:offre_de_base]=plan:période,…` |
+//! | `DOWZE_NOTE_GOOGLE_RTDN_AUDIENCE`, `DOWZE_NOTE_GOOGLE_RTDN_SERVICE_ACCOUNT` | authentification OIDC du push Pub/Sub (audience, compte de service émetteur) |
+//! | `DOWZE_NOTE_GOOGLE_RTDN_TOKEN` | à défaut, jeton partagé dans l'URL de push (`?token=`) |
+//! | `DOWZE_NOTE_GOOGLE_PLAY_API_BASE`, `DOWZE_NOTE_GOOGLE_RTDN_JWKS_URL` | points d'accès (essais) |
 
 use std::collections::BTreeMap;
 
@@ -62,11 +62,11 @@ pub struct GoogleSettings {
 }
 
 impl GoogleSettings {
-    /// Depuis l'environnement ; `None` sans `ENCRE_GOOGLE_PLAY_PACKAGE`.
+    /// Depuis l'environnement ; `None` sans `DOWZE_NOTE_GOOGLE_PLAY_PACKAGE`.
     pub fn from_env() -> Option<GoogleSettings> {
         let env = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
-        let package_name = env("ENCRE_GOOGLE_PLAY_PACKAGE")?;
-        let sa = env("ENCRE_GOOGLE_PLAY_SERVICE_ACCOUNT").and_then(|raw| {
+        let package_name = env("DOWZE_NOTE_GOOGLE_PLAY_PACKAGE")?;
+        let sa = env("DOWZE_NOTE_GOOGLE_PLAY_SERVICE_ACCOUNT").and_then(|raw| {
             let text = if raw.trim_start().starts_with('{') { raw } else { std::fs::read_to_string(raw).ok()? };
             let v: Value = serde_json::from_str(&text).ok()?;
             Some(ServiceAccount {
@@ -77,13 +77,13 @@ impl GoogleSettings {
         });
         Some(GoogleSettings {
             package_name,
-            products: product_map(&env("ENCRE_GOOGLE_PRODUCTS").unwrap_or_default()),
+            products: product_map(&env("DOWZE_NOTE_GOOGLE_PRODUCTS").unwrap_or_default()),
             service_account: sa,
-            api_base: env("ENCRE_GOOGLE_PLAY_API_BASE").unwrap_or_else(|| "https://androidpublisher.googleapis.com".into()),
-            rtdn_audience: env("ENCRE_GOOGLE_RTDN_AUDIENCE"),
-            rtdn_service_account: env("ENCRE_GOOGLE_RTDN_SERVICE_ACCOUNT"),
-            rtdn_jwks_url: env("ENCRE_GOOGLE_RTDN_JWKS_URL").unwrap_or_else(|| "https://www.googleapis.com/oauth2/v3/certs".into()),
-            rtdn_token: env("ENCRE_GOOGLE_RTDN_TOKEN"),
+            api_base: env("DOWZE_NOTE_GOOGLE_PLAY_API_BASE").unwrap_or_else(|| "https://androidpublisher.googleapis.com".into()),
+            rtdn_audience: env("DOWZE_NOTE_GOOGLE_RTDN_AUDIENCE"),
+            rtdn_service_account: env("DOWZE_NOTE_GOOGLE_RTDN_SERVICE_ACCOUNT"),
+            rtdn_jwks_url: env("DOWZE_NOTE_GOOGLE_RTDN_JWKS_URL").unwrap_or_else(|| "https://www.googleapis.com/oauth2/v3/certs".into()),
+            rtdn_token: env("DOWZE_NOTE_GOOGLE_RTDN_TOKEN"),
         })
     }
 }
@@ -207,7 +207,7 @@ pub async fn process_purchase(st: &AppState, user: Option<Uuid>, token: &str, pr
         Some(u) => {
             let (_, mine) = super::account_ids(st, u).await?;
             if obf.is_some_and(|o| o != mine) {
-                return Err(ApiError::conflict("purchase_linked_to_other_account", "achat fait avec un autre compte Encre"));
+                return Err(ApiError::conflict("purchase_linked_to_other_account", "achat fait avec un autre compte Dowze Note"));
             }
             Subject::User(u)
         }

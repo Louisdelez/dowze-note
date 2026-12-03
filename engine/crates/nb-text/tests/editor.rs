@@ -217,10 +217,10 @@ fn clipboard_rich_html_markdown() {
     assert!(e2.snapshot().paragraphs.iter().all(|p| p.runs.iter().all(|r| !r.style.bold)));
     // HTML du presse-papiers système.
     let (mut n3, mut e3) = setup();
-    let html = ClipboardData { plain: "x".into(), html: Some("<p>Un <em>lien</em> <a href=\"https://encre.app\">ici</a></p>".into()), ..Default::default() };
+    let html = ClipboardData { plain: "x".into(), html: Some("<p>Un <em>lien</em> <a href=\"https://dowze-note.app\">ici</a></p>".into()), ..Default::default() };
     e3.paste(&mut n3, &html, PasteMode::Rich, 0);
     assert_eq!(e3.text(), "Un lien ici");
-    assert_eq!(e3.link_range_at(9).map(|l| (l.0, l.1)), Some((8..11, "https://encre.app".into())));
+    assert_eq!(e3.link_range_at(9).map(|l| (l.0, l.1)), Some((8..11, "https://dowze-note.app".into())));
     // Import Markdown.
     let frag = nb_text::markdown::parse_markdown("## Plan\n\n1. un\n2. deux\n");
     e3.select_all(&n3);

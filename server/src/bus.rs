@@ -184,7 +184,7 @@ pub struct RedisBus {
 }
 
 #[cfg(feature = "redis-bus")]
-const REDIS_CHANNEL: &str = "encre:events";
+const REDIS_CHANNEL: &str = "dowze-note:events";
 
 #[cfg(feature = "redis-bus")]
 impl RedisBus {

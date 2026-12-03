@@ -1,4 +1,4 @@
-# Encre — Traditional Chinese catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
+# Dowze Note — Traditional Chinese catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
 
 ## 格式
 
@@ -107,7 +107,7 @@ library-dated-note = { $date } 的筆記
 library-untitled = 未命名
 library-folders = 資料夾
 library-copy-title = { $title }（副本）
-library-export-archive-name = Encre 資料庫.zip
+library-export-archive-name = Dowze Note 資料庫.zip
 library-folder-not-found = 找不到資料夾。
 library-folder-too-deep = 資料夾最多只能巢狀六層。
 library-move-impossible = 無法移動：會造成循環或層級過多。
@@ -145,7 +145,7 @@ editor-no-open-note = 沒有開啟的筆記。
 
 audio-recording-elsewhere = 另一則筆記中已有錄音正在進行。
 audio-recording-other-tab = 另一個分頁中正在錄音。
-audio-mic-permission-denied = Encre 無法使用麥克風。請在系統設定中允許存取。
+audio-mic-permission-denied = Dowze Note 無法使用麥克風。請在系統設定中允許存取。
 audio-no-microphone = 沒有可用的麥克風。請連接或開啟麥克風。
 audio-mic-in-use = 另一個 App 正在使用麥克風。
 audio-format-unsupported = 不支援此音訊格式。
@@ -168,7 +168,7 @@ audio-cannot-delete-recording-note = 筆記正在錄音時無法刪除。
 audio-still-saving = 請稍候：錄音仍在儲存中。
 audio-recording-in-progress = 正在錄音。
 audio-stop-before-update = 請先停止錄音，再安裝更新。
-audio-system-audio-unavailable = 無法使用電腦音訊。請在系統設定中允許 Encre 存取。
+audio-system-audio-unavailable = 無法使用電腦音訊。請在系統設定中允許 Dowze Note 存取。
 audio-unavailable = 無法使用音訊。
 audio-unknown-recording = 找不到錄音。
 
@@ -307,7 +307,7 @@ ai-error-uploading-body = 請等待圖片上傳完成。
 ai-error-nothing-to-insert-title = 沒有可插入的內容
 ai-error-nothing-to-insert-body = 請先產生內容。
 ai-error-outdated-title = 需要更新
-ai-error-outdated-body = 此版本的 Encre 對伺服器而言過舊。
+ai-error-outdated-body = 此版本的 Dowze Note 對伺服器而言過舊。
 ai-error-generic-title = 發生問題
 ai-error-generic-body = 代碼：{ $code }
 ai-progress-summary = 正在撰寫摘要…
@@ -439,7 +439,7 @@ calendar-state-not-connected = 連接你的行事曆，為每堂課或每場會�
 calendar-state-no-calendar = 沒有行事曆？自行新增活動吧。
 calendar-state-loading = 正在載入活動…
 calendar-state-no-events = 此行事曆中沒有活動。
-calendar-state-no-access = Encre 無法查看你的行事曆。請重新連接並允許存取行事曆。
+calendar-state-no-access = Dowze Note 無法查看你的行事曆。請重新連接並允許存取行事曆。
 calendar-state-reconnect = 重新連接你的行事曆以查看活動。
 calendar-state-load-failed = 無法載入行事曆。請再試一次。
 calendar-form-missing-name = 請為活動命名。
@@ -538,7 +538,7 @@ paywall-flashcard-limit = { $remaining ->
 purchase-error-cancelled = 已取消購買。
 purchase-error-not-allowed = 此裝置已關閉購買功能。
 purchase-error-unavailable = 無法購買此產品。
-purchase-error-other-account = 此購買項目屬於另一個 Encre 帳號。
+purchase-error-other-account = 此購買項目屬於另一個 Dowze Note 帳號。
 purchase-error-invalid = 無法驗證此購買項目。
 purchase-error-store = 應用程式商店沒有回應。
 purchase-error-network = 購買需要網路連線。

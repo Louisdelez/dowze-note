@@ -1,7 +1,7 @@
 //! Encodage Opus pur Rust (`ropus`, portage bit à bit de la référence xiph) et en-têtes
 //! RFC 7845 (`OpusHead`, `OpusTags`).
 //!
-//! Réglages Encre : mono, 48 kHz, trames de 20 ms, **64 kbit/s** VBR (débit observé côté Web,
+//! Réglages Dowze Note : mono, 48 kHz, trames de 20 ms, **64 kbit/s** VBR (débit observé côté Web,
 //! `persistance.md` §8.1), application « Audio » (fidélité de forme d'onde ; la voix reste signalée par `Signal::Voice`), complexité 8, DTX coupé (une trame par
 //! 20 ms, la durée du fichier reste exacte).
 
@@ -19,7 +19,7 @@ pub const BITRATE: u32 = 64_000;
 /// Taille maximale d'un paquet.
 pub const MAX_PACKET: usize = 4000;
 /// Fournisseur inscrit dans `OpusTags`.
-pub const VENDOR: &str = "Encre nb-audio (ropus)";
+pub const VENDOR: &str = "Dowze Note nb-audio (ropus)";
 
 /// Encodeur Opus mono 48 kHz qui découpe un flux PCM continu en trames de 20 ms.
 pub struct OpusEncoder {
@@ -46,7 +46,7 @@ pub struct OpusPacket {
 }
 
 impl OpusEncoder {
-    /// Encodeur aux réglages Encre.
+    /// Encodeur aux réglages Dowze Note.
     pub fn new() -> Result<Self> {
         Self::with_bitrate(BITRATE)
     }

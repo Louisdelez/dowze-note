@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use common::*;
-use encre_server::ai::{MockProvider, MockReply, Tier};
+use dowze_note_server::ai::{MockProvider, MockReply, Tier};
 use nb_model::note::Snapshot;
 use nb_model::study::CardOrigin;
 use p4::*;
@@ -91,7 +91,7 @@ async fn summary_quiz_flashcards_finish_notes() {
     // Finish my notes : transcription exigée, puis note complétée ajoutée à la note.
     let fin = ai_job(&u, "finish_notes", note, json!({ "add_to_note": true })).await;
     assert_eq!((fin["state"].as_str(), fin["error"]["code"].as_str()), (Some("failed"), Some("transcript_missing")));
-    let r = u.req(Method::PUT, &format!("/v1/notes/{note}/index/transcript")).header("encre-up-to-seq", "1").body(long_text(80)).send().await.unwrap();
+    let r = u.req(Method::PUT, &format!("/v1/notes/{note}/index/transcript")).header("dowze-note-up-to-seq", "1").body(long_text(80)).send().await.unwrap();
     assert_eq!(r.status(), 204);
     let pages_before = snapshot(&u, note).await.state.page_count();
     let fin = ai_job(&u, "finish_notes", note, json!({ "add_to_note": true })).await;

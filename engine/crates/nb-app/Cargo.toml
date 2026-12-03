@@ -1,6 +1,6 @@
 [package]
 name = "nb-app"
-description = "Cœur applicatif d'Encre, indépendant de la plateforme : modèles de vue, commandes, machines à états, contrôleurs bibliothèque et éditeur."
+description = "Cœur applicatif de Dowze Note, indépendant de la plateforme : modèles de vue, commandes, machines à états, contrôleurs bibliothèque et éditeur."
 edition.workspace = true
 license.workspace = true
 version.workspace = true

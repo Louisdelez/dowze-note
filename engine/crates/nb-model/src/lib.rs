@@ -1,4 +1,4 @@
-//! # nb-model — modèle de données d'Encre
+//! # nb-model — modèle de données de Dowze Note
 //!
 //! Une note est un **journal d'opérations CRDT** :
 //!

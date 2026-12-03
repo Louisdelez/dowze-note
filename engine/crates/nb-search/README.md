@@ -1,6 +1,6 @@
 # nb-search — recherche plein texte
 
-Recherche de la bibliothèque et recherche dans une note (⌘F) pour Encre. Décisions : ADR-008.
+Recherche de la bibliothèque et recherche dans une note (⌘F) pour Dowze Note. Décisions : ADR-008.
 
 ## Ce qui est indexé
 

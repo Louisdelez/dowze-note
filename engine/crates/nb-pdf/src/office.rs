@@ -5,7 +5,7 @@
 //! Office → PDF), avec le même LibreOffice. Le PDF obtenu s'importe ensuite comme n'importe quel
 //! PDF ([`crate::import::prepare`]).
 //!
-//! Recherche de `soffice` : variable `ENCRE_SOFFICE`, puis le `PATH` (`soffice`, `libreoffice`),
+//! Recherche de `soffice` : variable `DOWZE_NOTE_SOFFICE`, puis le `PATH` (`soffice`, `libreoffice`),
 //! puis les emplacements d'installation habituels. Chaque conversion utilise un **profil
 //! LibreOffice jetable** (`-env:UserInstallation`) : pas de conflit avec une instance ouverte par
 //! l'utilisateur, pas d'état partagé entre conversions.
@@ -29,7 +29,7 @@ pub fn is_office_file(name: &str) -> bool {
 
 fn candidates() -> Vec<PathBuf> {
     let mut out = Vec::new();
-    if let Some(p) = std::env::var_os("ENCRE_SOFFICE") {
+    if let Some(p) = std::env::var_os("DOWZE_NOTE_SOFFICE") {
         out.push(PathBuf::from(p));
     }
     if let Some(path) = std::env::var_os("PATH") {
@@ -66,7 +66,7 @@ fn unique_dir(tag: &str) -> PathBuf {
     use std::sync::atomic::{AtomicU64, Ordering};
     static N: AtomicU64 = AtomicU64::new(0);
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    std::env::temp_dir().join(format!("encre-{tag}-{}-{nanos}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)))
+    std::env::temp_dir().join(format!("dowze-note-{tag}-{}-{nanos}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)))
 }
 
 /// URL `file://` d'un dossier (profil LibreOffice).

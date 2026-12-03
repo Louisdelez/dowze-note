@@ -2,7 +2,7 @@
 //!
 //! La géométrie est celle du modèle (`nb_model::values::ShapeGeometry`) : `Line` (début,
 //! contrôles facultatifs, fin, pointe de flèche), `Polygon` (sommets), `Ellipse` (taille).
-//! Convention d'Encre (à confirmer à l'observation) : coordonnées relatives à l'origine du
+//! Convention de Dowze Note (à confirmer à l'observation) : coordonnées relatives à l'origine du
 //! placement ; une ellipse occupe la boîte `[0, taille]`.
 
 use crate::geom::{distance_to_polyline, point_segment_distance, polygon_area, vec2, Affine, Rect, Vec2};

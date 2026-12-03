@@ -1,4 +1,4 @@
-# Encre — Dutch catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
+# Dowze Note — Dutch catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
 
 ## Notaties
 
@@ -115,7 +115,7 @@ library-dated-note = Notitie van { $date }
 library-untitled = Naamloos
 library-folders = Mappen
 library-copy-title = { $title } (kopie)
-library-export-archive-name = Encre-bibliotheek.zip
+library-export-archive-name = Dowze Note-bibliotheek.zip
 library-folder-not-found = Map niet gevonden.
 library-folder-too-deep = Mappen kunnen maximaal zes niveaus diep worden genest.
 library-move-impossible = Verplaatsen niet mogelijk: dit zou een lus of te veel niveaus opleveren.
@@ -153,7 +153,7 @@ editor-no-open-note = Er is geen notitie geopend.
 
 audio-recording-elsewhere = Er loopt al een opname in een andere notitie.
 audio-recording-other-tab = Er loopt een opname in een ander tabblad.
-audio-mic-permission-denied = Encre kan de microfoon niet gebruiken. Sta dit toe in je systeeminstellingen.
+audio-mic-permission-denied = Dowze Note kan de microfoon niet gebruiken. Sta dit toe in je systeeminstellingen.
 audio-no-microphone = Geen microfoon beschikbaar. Sluit een microfoon aan of zet er een aan.
 audio-mic-in-use = Een andere app gebruikt de microfoon.
 audio-format-unsupported = Deze audio-indeling wordt niet ondersteund.
@@ -176,7 +176,7 @@ audio-cannot-delete-recording-note = Je kunt een notitie niet verwijderen terwij
 audio-still-saving = Even geduld: de opname wordt nog bewaard.
 audio-recording-in-progress = Er loopt een opname.
 audio-stop-before-update = Stop de opname voordat je de update installeert.
-audio-system-audio-unavailable = Computergeluid is niet beschikbaar. Sta Encre toe in je systeeminstellingen.
+audio-system-audio-unavailable = Computergeluid is niet beschikbaar. Sta Dowze Note toe in je systeeminstellingen.
 audio-unavailable = Audio is niet beschikbaar.
 audio-unknown-recording = Opname niet gevonden.
 
@@ -315,7 +315,7 @@ ai-error-uploading-body = Wacht tot de afbeeldingen klaar zijn met uploaden.
 ai-error-nothing-to-insert-title = Niets om in te voegen
 ai-error-nothing-to-insert-body = Genereer eerst de inhoud.
 ai-error-outdated-title = Update nodig
-ai-error-outdated-body = Deze versie van Encre is te oud voor de server.
+ai-error-outdated-body = Deze versie van Dowze Note is te oud voor de server.
 ai-error-generic-title = Er ging iets mis
 ai-error-generic-body = Code: { $code }
 ai-progress-summary = Samenvatting schrijven…
@@ -451,7 +451,7 @@ calendar-state-not-connected = Koppel je agenda om voor elke les of vergadering 
 calendar-state-no-calendar = Geen agenda? Voeg je afspraken zelf toe.
 calendar-state-loading = Afspraken laden…
 calendar-state-no-events = Deze agenda heeft geen afspraken.
-calendar-state-no-access = Encre kan je agenda niet zien. Koppel hem opnieuw en geef toegang tot je agenda.
+calendar-state-no-access = Dowze Note kan je agenda niet zien. Koppel hem opnieuw en geef toegang tot je agenda.
 calendar-state-reconnect = Koppel je agenda opnieuw om je afspraken te zien.
 calendar-state-load-failed = De agenda kon niet worden geladen. Probeer het opnieuw.
 calendar-form-missing-name = Geef de afspraak een naam.
@@ -554,7 +554,7 @@ paywall-flashcard-limit = { $remaining ->
 purchase-error-cancelled = Aankoop geannuleerd.
 purchase-error-not-allowed = Aankopen zijn uitgeschakeld op dit apparaat.
 purchase-error-unavailable = Dit product is niet beschikbaar.
-purchase-error-other-account = Deze aankoop hoort bij een ander Encre-account.
+purchase-error-other-account = Deze aankoop hoort bij een ander Dowze Note-account.
 purchase-error-invalid = De aankoop kon niet worden geverifieerd.
 purchase-error-store = De appwinkel reageert niet.
 purchase-error-network = Je hebt een verbinding nodig om te kopen.

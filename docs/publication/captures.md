@@ -7,9 +7,9 @@
 
 | Dossier | Fichiers | Dimensions | Remarques |
 |---|---|---|---|
-| `apps/encre-desktop/captures/*.png` | 54 captures, de `01-bibliotheque.png` à `51-ia-youtube.png` | 2560×1640 (16:10 « Retina »), sauf `30-presentation-ecran.png` 2560×1440 (16:9) et `40-export-page-nb-render.png` 612×792 | captures **de vérification** produites par `cargo run -- --shots <dossier>` (rendu FemtoVG) : bibliothèque de démonstration en français, traits d'essai (vagues) au lieu d'une vraie écriture, indicateur « Local », toasts techniques, faux serveur pour l'IA. Bonnes **maquettes de cadrage**, pas des visuels de fiche |
-| `apps/encre-web/captures/*.jpg` | 62 captures (`00-bienvenue.jpg` … `p3-07-code-colore.jpg`) | 2560×1640 pour les `13-…19-headless-*` et la plupart des `p2-*` / `p3-*` ; 800×512, 560×358, 480×307, 400×300, 1100×760 ou 800×600 pour les autres | JPEG (Flathub et Microsoft préfèrent le PNG) ; plusieurs montrent des ports de développement (`p3-04-connexion-9333.jpg`, `p3-04-connexion-9334.jpg`), des comptes d'essai ou des états techniques |
-| `apps/encre-ios` | **aucune capture** (seulement les icônes `resources/icons/AppIcon-*.png` et `AppIcon-1024.png`) | — | Xcode n'est pas installé sur la machine de développement : l'app iOS n'a jamais été lancée |
+| `apps/dowze-note-desktop/captures/*.png` | 54 captures, de `01-bibliotheque.png` à `51-ia-youtube.png` | 2560×1640 (16:10 « Retina »), sauf `30-presentation-ecran.png` 2560×1440 (16:9) et `40-export-page-nb-render.png` 612×792 | captures **de vérification** produites par `cargo run -- --shots <dossier>` (rendu FemtoVG) : bibliothèque de démonstration en français, traits d'essai (vagues) au lieu d'une vraie écriture, indicateur « Local », toasts techniques, faux serveur pour l'IA. Bonnes **maquettes de cadrage**, pas des visuels de fiche |
+| `apps/dowze-note-web/captures/*.jpg` | 62 captures (`00-bienvenue.jpg` … `p3-07-code-colore.jpg`) | 2560×1640 pour les `13-…19-headless-*` et la plupart des `p2-*` / `p3-*` ; 800×512, 560×358, 480×307, 400×300, 1100×760 ou 800×600 pour les autres | JPEG (Flathub et Microsoft préfèrent le PNG) ; plusieurs montrent des ports de développement (`p3-04-connexion-9333.jpg`, `p3-04-connexion-9334.jpg`), des comptes d'essai ou des états techniques |
+| `apps/dowze-note-ios` | **aucune capture** (seulement les icônes `resources/icons/AppIcon-*.png` et `AppIcon-1024.png`) | — | Xcode n'est pas installé sur la machine de développement : l'app iOS n'a jamais été lancée |
 | Android | **aucune** (pas de coquille Android) | — | — |
 
 À exclure des fiches (techniques ou trompeuses) : `18-a-propos.png`, `36-reglages-synchro.png`,
@@ -67,7 +67,7 @@ Chaque emplacement donne la capture de référence existante (cadrage à reprodu
 | Google Play téléphone (portrait, 1080×1920 ou plus) | S1, S3, S4, S5, S6, S7 | **Non** (pas de coquille Android) |
 | Google Play tablette 10 po (2560×1600) | S1, S3, S2, S4, S8 | **Non** ; les captures de bureau 2560×1640 ne sont pas représentatives de l'interface Android |
 | Google Play image de présentation 1024×500 | visuel de marque (icône + accroche « Écrivez, écoutez, révisez » / « Write, listen, review ») | **Non** : à créer |
-| Microsoft Store (2560×1440 ou 1920×1080) | S1, S3, S2, S4, S8, S9, S6, S10 | **Provisoirement** : les PNG 2560×1640 de `apps/encre-desktop/captures/` respectent les tailles acceptées ; à refaire sous Windows (raccourcis Ctrl, rendu Skia/D3D) avec un contenu de démonstration soigné |
+| Microsoft Store (2560×1440 ou 1920×1080) | S1, S3, S2, S4, S8, S9, S6, S10 | **Provisoirement** : les PNG 2560×1640 de `apps/dowze-note-desktop/captures/` respectent les tailles acceptées ; à refaire sous Windows (raccourcis Ctrl, rendu Skia/D3D) avec un contenu de démonstration soigné |
 | Flathub | S1 (`default`), S3, S6, S5 → fichiers `linux-01-editeur.png`, `linux-02-audio.png`, `linux-03-bibliotheque.png`, `linux-04-revision.png` du metainfo ([`flathub.md`](flathub.md)) | **Non** : à prendre sous Linux (GNOME, thème par défaut), taille de fenêtre réelle |
 | Mac (distribution directe) | site web et fond du DMG | les captures de bureau conviennent pour le site après refonte du contenu |
 

@@ -1,4 +1,4 @@
-# nb-pdf — le PDF dans Encre
+# nb-pdf — le PDF dans Dowze Note
 
 Tout ce qui touche au PDF (`docs/PLAN_PRODUCTION.md` §3.1, phase 1 « PDF ») : rendu en tuiles à
 tout zoom, texte avec boîtes de caractères, plan, liens, formulaires, PDF protégés, import dans une
@@ -63,9 +63,9 @@ crates/nb-pdf/scripts/fetch-pdfium.sh <plateforme>     # → crates/nb-pdf/vendo
 
 | Cible | Archive | Fichier livré | Où l'embarquer |
 |---|---|---|---|
-| macOS x86_64 | `pdfium-mac-x64.tgz` | `lib/libpdfium.dylib` | `Encre.app/Contents/Frameworks/` (signé avec l'app) ; universel : `lipo -create` avec arm64 |
+| macOS x86_64 | `pdfium-mac-x64.tgz` | `lib/libpdfium.dylib` | `DowzeNote.app/Contents/Frameworks/` (signé avec l'app) ; universel : `lipo -create` avec arm64 |
 | macOS arm64 | `pdfium-mac-arm64.tgz` | `lib/libpdfium.dylib` | idem |
-| Windows x64 / arm64 | `pdfium-win-x64.tgz`, `pdfium-win-arm64.tgz` | `bin/pdfium.dll` | à côté de `Encre.exe` (paquet Velopack) |
+| Windows x64 / arm64 | `pdfium-win-x64.tgz`, `pdfium-win-arm64.tgz` | `bin/pdfium.dll` | à côté de `DowzeNote.exe` (paquet Velopack) |
 | Linux x64 / arm64 | `pdfium-linux-x64.tgz`, `pdfium-linux-arm64.tgz` | `lib/libpdfium.so` | `lib/` à côté de l'exécutable (AppImage, Flatpak) |
 | Android | `pdfium-android-arm64.tgz`, `-arm`, `-x64`, `-x86` | `lib/libpdfium.so` | `app/src/main/jniLibs/<abi>/` |
 | iOS | `pdfium-ios-device-arm64.tgz`, `pdfium-ios-simulator-arm64.tgz` | bibliothèque statique | lien statique (`--features pdfium-static`, `xcframework`) : l'App Store refuse les `.dylib` hors framework |
@@ -95,7 +95,7 @@ builds wasm de pdfium ont un tas non extensible ou pèsent plusieurs Mo) : hayro
   (valeur Notability inconnue, `07-import.md` question 1).
 * **PDF protégés** : `open_with_prompt` demande le mot de passe (crochet `PasswordPrompt`, 5 essais,
   annulation possible). À l'import, l'asset stocké est **déchiffré** : rendu et export n'en ont plus
-  besoin. (Notability refuse ces fichiers ; Encre les accepte après saisie.)
+  besoin. (Notability refuse ces fichiers ; Dowze Note les accepte après saisie.)
 * **Formulaires** : les valeurs sont dans la note (`SetPdfField`, LWW par (asset, nom complet)).
   `forms::note_values` les lit, `forms::fill` dérive un PDF rempli (`/V`, `/AS`, apparences
   régénérées en Helvetica WinAnsi, `/NeedAppearances`) ; `DocumentCache::get_filled` le met en cache
@@ -184,7 +184,7 @@ Le crochet `PageRasterizer` reçoit le rendu hors écran de `nb-render` (identiq
 `office::convert_bytes(bytes, "cours.docx", timeout)` lance `soffice --headless --norestore
 --convert-to pdf --outdir <tmp>` avec un profil LibreOffice jetable
 (`-env:UserInstallation=file:///…`), tue le processus au-delà du délai et renvoie le PDF (à importer
-avec `import::prepare`). `soffice` est cherché dans `ENCRE_SOFFICE`, le `PATH`, puis
+avec `import::prepare`). `soffice` est cherché dans `DOWZE_NOTE_SOFFICE`, le `PATH`, puis
 `/Applications/LibreOffice.app`, `/usr/lib/libreoffice`, `%ProgramFiles%\LibreOffice`. Fonction
 `office`, compilée seulement sur macOS, Windows et Linux ; ailleurs la conversion est faite par le
 serveur (même LibreOffice). Extensions : doc(x), odt, rtf, ppt(x), odp, key, xls(x), ods, csv, pages,

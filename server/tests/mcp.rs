@@ -149,7 +149,7 @@ async fn oauth_and_mcp_handshake_tools_scopes_revocation() {
     // Poignée de main MCP.
     let (s, init) = m.rpc("initialize", json!({ "protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": { "name": "client-de-test", "version": "1.0" } })).await;
     assert_eq!(s, 200, "{init}");
-    assert_eq!(init["result"]["serverInfo"]["name"], "encre");
+    assert_eq!(init["result"]["serverInfo"]["name"], "dowze-note");
     assert!(init["result"]["capabilities"]["tools"].is_object());
     let n = reqwest::Client::new()
         .post(srv.url("/v1/mcp"))

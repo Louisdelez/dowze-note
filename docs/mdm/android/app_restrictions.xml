@@ -13,7 +13,7 @@
     <restriction android:key="WebClipAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow web clips and YouTube import" android:description="Import web pages and YouTube videos." />
     <restriction android:key="CalendarAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow calendar integration" android:description="Connect a calendar and import syllabi." />
     <restriction android:key="LockedFoldersAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow locked folders" android:description="Protect folders with a password." />
-    <restriction android:key="CloudSyncAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow cloud sync" android:description="Synchronise notes with the Encre server. Disabled: notes stay on the device." />
+    <restriction android:key="CloudSyncAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow cloud sync" android:description="Synchronise notes with the Dowze Note server. Disabled: notes stay on the device." />
     <restriction android:key="ThirdPartyBackupAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow third-party backup" android:description="Automatic backup to a third-party storage service." />
     <restriction android:key="ExportsAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow exports" android:description="Disabled: no export or file sharing at all." />
     <restriction android:key="RequireSso" android:restrictionType="bool" android:defaultValue="false" android:title="Require single sign-on" android:description="Sign in only through the organisation's single sign-on." />
@@ -21,7 +21,7 @@
     <restriction android:key="AutoUpdateEnabled" android:restrictionType="bool" android:defaultValue="true" android:title="Enable automatic updates" android:description="Desktop app downloads and installs updates automatically." />
     <restriction android:key="TelemetryAllowed" android:restrictionType="bool" android:defaultValue="true" android:title="Allow telemetry" android:description="Send anonymous diagnostics and crash reports." />
     <restriction android:key="LicenseKey" android:restrictionType="string" android:title="Licence key" android:description="Deployment key of an organisation licence, activated after sign-in." />
-    <restriction android:key="ServerUrl" android:restrictionType="string" android:title="Server URL" android:description="Base URL (https) of a self-hosted Encre server." />
+    <restriction android:key="ServerUrl" android:restrictionType="string" android:title="Server URL" android:description="Base URL (https) of a self-hosted Dowze Note server." />
     <restriction android:key="AllowedAccountDomains" android:restrictionType="string" android:title="Allowed account domains" android:description="Sign-in is limited to addresses in these domains (one per line). (comma-separated)" />
     <restriction android:key="AllowedExportDestinations" android:restrictionType="string" android:title="Allowed export destinations" android:description="One per line: google_drive, dropbox, onedrive, box, webdav, email, airdrop, open_in, files, print. (comma-separated)" />
     <restriction android:key="GoogleDriveAllowedDomains" android:restrictionType="string" android:title="Google Drive: allowed domains" android:description="Google accounts allowed for Drive exports (address domain). (comma-separated)" />

@@ -123,7 +123,7 @@ pub async fn fetch(st: &AppState, url: &str, etag: Option<&str>, last_modified: 
         let client = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
             .resolve(&host, addr)
-            .user_agent(concat!("encre-server/", env!("CARGO_PKG_VERSION"), " (calendar)"))
+            .user_agent(concat!("dowze-note-server/", env!("CARGO_PKG_VERSION"), " (calendar)"))
             .connect_timeout(Duration::from_secs(10))
             .build()
             .map_err(|e| FetchError::Network(e.to_string()))?;

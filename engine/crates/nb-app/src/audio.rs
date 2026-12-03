@@ -89,7 +89,7 @@ pub enum AudioCommand {
     /// route (`input`), 3 micro coupé, 4 arrière-plan.
     Interruption { kind: u8, should_resume: bool, input: Option<String> },
     /// Sources du prochain enregistrement (Desktop, réunions) : 0 micro, 1 son de
-    /// l'ordinateur, 2 les deux. Mémorisé (`encre.audio.sources`).
+    /// l'ordinateur, 2 les deux. Mémorisé (`dowzeNote.audio.sources`).
     SetSources { sources: u8 },
     /// Mixage micro + son système : gains (dB) ; `headphones` = écouteurs, sans atténuation du
     /// micro (`duck_db` 0), sinon atténuation par défaut (écho des haut-parleurs).
@@ -327,9 +327,9 @@ pub use controller::*;
 pub use nb_audio;
 
 /// Réglage : sources (0 micro, 1 son de l'ordinateur, 2 les deux).
-pub const PREF_SOURCES: &str = "encre.audio.sources";
+pub const PREF_SOURCES: &str = "dowzeNote.audio.sources";
 /// Réglage : mixage `[gain micro, gain système, atténuation]` (dB, JSON).
-pub const PREF_MIX: &str = "encre.audio.mix";
+pub const PREF_MIX: &str = "dowzeNote.audio.mix";
 
 #[cfg(feature = "audio")]
 fn sources_of(code: u8) -> nb_audio::capture::mix::SourceSelection {
@@ -769,7 +769,7 @@ mod controller {
             }
         }
 
-        /// Reprend les sources et le mixage mémorisés (`encre.audio.sources`, `encre.audio.mix`).
+        /// Reprend les sources et le mixage mémorisés (`dowzeNote.audio.sources`, `dowzeNote.audio.mix`).
         pub fn load_prefs(&mut self, store: &dyn LibraryStore) {
             let mut p = self.service.prefs().clone();
             if let Ok(Some(b)) = store.setting(PREF_SOURCES) {

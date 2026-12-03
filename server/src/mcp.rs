@@ -11,7 +11,7 @@
 //!   `/.well-known/oauth-authorization-server` (RFC 8414) ;
 //! * enregistrement dynamique des clients : `POST /v1/mcp/oauth/register` (RFC 7591) ;
 //! * `GET /v1/mcp/oauth/authorize` (PKCE S256 obligatoire) → page de consentement : accord dans
-//!   l'application Encre connectée (`POST /v1/mcp/oauth/consent`, spec §13.4) ou par lien reçu
+//!   l'application Dowze Note connectée (`POST /v1/mcp/oauth/consent`, spec §13.4) ou par lien reçu
 //!   par e-mail ;
 //! * `POST /v1/mcp/oauth/token` : `authorization_code` et `refresh_token` (rotation) ;
 //! * `GET` / `DELETE /v1/me/connected-apps` : révocation.
@@ -63,7 +63,7 @@ impl McpPrincipal {
 
 /// Serveur MCP d'une requête.
 #[derive(Clone)]
-pub struct EncreMcp {
+pub struct DowzeNoteMcp {
     st: AppState,
 }
 
@@ -105,7 +105,7 @@ fn internal(e: ApiError) -> ErrorData {
     ErrorData::internal_error(e.code.to_string(), None)
 }
 
-impl EncreMcp {
+impl DowzeNoteMcp {
     async fn readable(&self, p: &McpPrincipal, note: &str) -> Result<Uuid, ErrorData> {
         let id: Uuid = note.parse().map_err(|_| ErrorData::invalid_params("note_id invalide", None))?;
         match crate::library::note_role(&self.st.db, p.user_id, id).await {
@@ -116,8 +116,8 @@ impl EncreMcp {
 }
 
 #[tool_router]
-impl EncreMcp {
-    #[tool(description = "Cherche dans les notes Encre de l'utilisateur (titres et contenu indexé). Renvoie identifiant, titre et extrait.", annotations(read_only_hint = true))]
+impl DowzeNoteMcp {
+    #[tool(description = "Cherche dans les notes Dowze Note de l'utilisateur (titres et contenu indexé). Renvoie identifiant, titre et extrait.", annotations(read_only_hint = true))]
     async fn search_notes(&self, Parameters(a): Parameters<SearchArgs>, Extension(parts): Extension<axum::http::request::Parts>) -> Result<CallToolResult, ErrorData> {
         let p = principal(&parts)?;
         require(&p, "notes.read")?;
@@ -188,8 +188,8 @@ impl EncreMcp {
     }
 }
 
-#[tool_handler(name = "encre", instructions = "Bibliothèque de notes Encre de l'utilisateur : recherche, lecture, résumés, transcriptions et création de notes.")]
-impl ServerHandler for EncreMcp {}
+#[tool_handler(name = "dowze-note", instructions = "Bibliothèque de notes Dowze Note de l'utilisateur : recherche, lecture, résumés, transcriptions et création de notes.")]
+impl ServerHandler for DowzeNoteMcp {}
 
 /// Couche d'autorisation de `/v1/mcp` : jeton d'application connectée.
 async fn mcp_auth(State(st): State<AppState>, mut req: Request, next: Next) -> Response {
@@ -225,7 +225,7 @@ async fn protected_resource(State(st): State<AppState>) -> Json<Value> {
         "authorization_servers": [st.cfg.public_url],
         "scopes_supported": SCOPES,
         "bearer_methods_supported": ["header"],
-        "resource_name": "Encre",
+        "resource_name": "Dowze Note",
     }))
 }
 
@@ -315,13 +315,13 @@ async fn authorize(State(st): State<AppState>, headers: HeaderMap, Query(q): Que
         .execute(&st.db)
         .await?;
     if headers.get(header::ACCEPT).and_then(|v| v.to_str().ok()).is_some_and(|a| a.contains("application/json")) {
-        return Ok(Json(json!({ "request_id": rid, "client_name": name, "scope": scope, "app_url": format!("encre://mcp-consent?request_id={rid}") })).into_response());
+        return Ok(Json(json!({ "request_id": rid, "client_name": name, "scope": scope, "app_url": format!("dowze-note://mcp-consent?request_id={rid}") })).into_response());
     }
     let page = format!(
-        "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Autoriser l'accès à Encre</title>\
+        "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Autoriser l'accès à Dowze Note</title>\
 <style>body{{font-family:system-ui;max-width:460px;margin:48px auto;padding:0 16px}}a.b,button{{display:block;width:100%;padding:10px;border:1px solid #888;border-radius:8px;text-align:center;text-decoration:none;color:inherit;background:none;font:inherit}}</style></head><body>\
 <h1>« {} » demande l'accès à vos notes</h1><p>Portées : {}</p>\
-<p><a class=\"b\" href=\"encre://mcp-consent?request_id={rid}\">Autoriser dans l'application Encre</a></p>\
+<p><a class=\"b\" href=\"dowze-note://mcp-consent?request_id={rid}\">Autoriser dans l'application Dowze Note</a></p>\
 <form method=\"post\" action=\"/v1/mcp/oauth/email\"><input type=\"hidden\" name=\"request_id\" value=\"{rid}\"><p><input type=\"email\" name=\"email\" placeholder=\"Ou recevoir un lien par e-mail\" required style=\"width:100%;padding:10px\"></p><p><button>Recevoir le lien</button></p></form></body></html>",
         esc(&name),
         esc(&scope)
@@ -394,7 +394,7 @@ async fn email_link(State(st): State<AppState>, Form(f): Form<EmailForm>) -> Api
         let link = format!("{}/v1/mcp/oauth/approve?token={t}", st.cfg.public_url);
         let _ = crate::mailer::send(&st, &email, crate::mailer::Template::McpConsent { link }, None).await;
     }
-    Ok(Html("<!doctype html><meta charset=utf-8><title>Encre</title><p>Si un compte existe pour cette adresse, un lien vient d'être envoyé.</p>".into()))
+    Ok(Html("<!doctype html><meta charset=utf-8><title>Dowze Note</title><p>Si un compte existe pour cette adresse, un lien vient d'être envoyé.</p>".into()))
 }
 
 #[derive(Deserialize)]
@@ -558,7 +558,7 @@ pub fn router(st: &AppState) -> Router<AppState> {
     cfg.json_response = true;
     cfg.allowed_hosts = hosts;
     let app = st.clone();
-    let svc = StreamableHttpService::new(move || Ok(EncreMcp { st: app.clone() }), Arc::new(LocalSessionManager::default()), cfg);
+    let svc = StreamableHttpService::new(move || Ok(DowzeNoteMcp { st: app.clone() }), Arc::new(LocalSessionManager::default()), cfg);
     let mcp = Router::new().route_service("/v1/mcp", svc).layer(axum::middleware::from_fn_with_state(st.clone(), mcp_auth));
     Router::new()
         .route("/.well-known/oauth-protected-resource", get(protected_resource))

@@ -17,8 +17,8 @@ use axum::{Json, Router};
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use base64::Engine;
 use common::*;
-use encre_server::config::OidcProviderConfig;
-use encre_server::mailer::{self, HttpFormat, HttpMailer, Mailer, SmtpMailer, Template};
+use dowze_note_server::config::OidcProviderConfig;
+use dowze_note_server::mailer::{self, HttpFormat, HttpMailer, Mailer, SmtpMailer, Template};
 use parking_lot::Mutex;
 use reqwest::Method;
 use rsa::pkcs1::EncodeRsaPrivateKey;
@@ -27,8 +27,8 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
-const BUNDLE: &str = "ch.encre.Encre";
-const SERVICES_ID: &str = "ch.encre.web";
+const BUNDLE: &str = "ch.dowzenote.DowzeNote";
+const SERVICES_ID: &str = "ch.dowzenote.web";
 
 fn now_s() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64
@@ -120,7 +120,7 @@ async fn apple_server(apple: &Apple) -> TestServer {
                 native_client_ids: vec![BUNDLE.into()],
             };
             cfg.oidc.push(c.clone());
-            p.oidc.insert(c, &encre_server::http_client());
+            p.oidc.insert(c, &dowze_note_server::http_client());
             p.rights.operator_token = Some("op-secret".into());
         })),
         ..Default::default()
@@ -198,7 +198,7 @@ async fn sign_in_with_apple_native_web_revocation_and_notifications() {
     let r = srv.http.delete(srv.url("/v1/me")).bearer_auth(&token).send().await.unwrap();
     assert_eq!(r.status(), 200);
     srv.clock.advance(31 * 86_400_000);
-    encre_server::account::purge_deleted_accounts(&srv.st).await.unwrap();
+    dowze_note_server::account::purge_deleted_accounts(&srv.st).await.unwrap();
     let mut revoked = apple.revoked.lock().clone();
     revoked.sort();
     assert_eq!(revoked, vec![
@@ -316,8 +316,8 @@ fn decoded_parts(raw: &str) -> String {
 async fn smtp_and_http_transports_deliver_rendered_templates() {
     // SMTP : modèle FR rendu, multipart texte + HTML, remis au puits local.
     let (port, got) = smtp_sink().await;
-    let smtp = SmtpMailer::new(&format!("smtp://127.0.0.1:{port}"), "Encre <no-reply@encre.test>").unwrap();
-    let m = mailer::render("eleve@example.com", "fr", Some("Lou"), &Template::SignIn { link: "https://encre.test/v1/auth/magic-link/callback?token=abc".into() });
+    let smtp = SmtpMailer::new(&format!("smtp://127.0.0.1:{port}"), "Dowze Note <no-reply@dowze-note.test>").unwrap();
+    let m = mailer::render("eleve@example.com", "fr", Some("Lou"), &Template::SignIn { link: "https://dowze-note.test/v1/auth/magic-link/callback?token=abc".into() });
     smtp.send(m).await.unwrap();
     let raw = got.lock().pop().expect("message reçu");
     assert!(raw.contains("To: eleve@example.com") && raw.to_ascii_lowercase().contains("multipart/alternative"), "{raw}");
@@ -328,7 +328,7 @@ async fn smtp_and_http_transports_deliver_rendered_templates() {
     // dans la langue du compte.
     let srv = start_with(Options {
         configure: Some(Box::new(move |_cfg, p| {
-            p.mailer = Arc::new(SmtpMailer::new(&format!("smtp://127.0.0.1:{port}"), "Encre <no-reply@encre.test>").unwrap());
+            p.mailer = Arc::new(SmtpMailer::new(&format!("smtp://127.0.0.1:{port}"), "Dowze Note <no-reply@dowze-note.test>").unwrap());
         })),
         ..Default::default()
     })
@@ -352,13 +352,13 @@ async fn smtp_and_http_transports_deliver_rendered_templates() {
         }
     }));
     tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
-    let http = HttpMailer::new(encre_server::http_client(), format!("{base}/send"), "tok".into(), "Encre <no-reply@encre.test>".into(), HttpFormat::Resend);
+    let http = HttpMailer::new(dowze_note_server::http_client(), format!("{base}/send"), "tok".into(), "Dowze Note <no-reply@dowze-note.test>".into(), HttpFormat::Resend);
     http.send(mailer::render("a@example.com", "en", None, &Template::ExportReady { link: "https://x/e".into(), days: 7 })).await.unwrap();
-    let pm = HttpMailer::new(encre_server::http_client(), format!("{base}/send"), "pm-tok".into(), "Encre <no-reply@encre.test>".into(), HttpFormat::Postmark);
+    let pm = HttpMailer::new(dowze_note_server::http_client(), format!("{base}/send"), "pm-tok".into(), "Dowze Note <no-reply@dowze-note.test>".into(), HttpFormat::Postmark);
     pm.send(mailer::render("b@example.com", "fr", None, &Template::DeletionCancelled)).await.unwrap();
     let seen = seen.lock().clone();
     assert_eq!(seen[0].0.as_deref(), Some("Bearer tok"));
-    assert_eq!((seen[0].2["to"][0].as_str(), seen[0].2["subject"].as_str()), (Some("a@example.com"), Some("Your Encre export is ready")));
+    assert_eq!((seen[0].2["to"][0].as_str(), seen[0].2["subject"].as_str()), (Some("a@example.com"), Some("Your Dowze Note export is ready")));
     assert!(seen[0].2["text"].as_str().unwrap().contains("7 days") && seen[0].2["html"].as_str().unwrap().contains("https://x/e"));
     assert_eq!(seen[1].1.as_deref(), Some("pm-tok"));
     assert_eq!(seen[1].2["Subject"], "Suppression de votre compte annulée");
@@ -373,7 +373,7 @@ async fn deletion_emails_follow_the_account_language() {
     let (s, _) = u.status(Method::DELETE, "/v1/me", None).await;
     assert_eq!(s, 200);
     let m = srv.mailer.last_for("compte@example.com").unwrap();
-    assert_eq!(m.subject, "Your Encre account is scheduled for deletion");
+    assert_eq!(m.subject, "Your Dowze Note account is scheduled for deletion");
     assert!(m.body.contains("2026") || m.body.contains("2027"));
     // Reconnexion : annulation, e-mail dédié.
     let _ = srv.user("compte@example.com").await;

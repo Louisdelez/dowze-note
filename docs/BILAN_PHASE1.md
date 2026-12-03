@@ -14,9 +14,9 @@ Référence : `docs/PLAN_PRODUCTION.md` §4, phase 1 (« le carnet »). Décisio
 | Texte riche | `engine/crates/nb-text` | ✔ mise en page, édition, IME, code coloré, tableaux, maths (Typst) | 45 tests, 1 ms par frappe sur 53 pages |
 | PDF | `engine/crates/nb-pdf` | ✔ pdfium + hayro, tuiles, formulaires, export vectoriel | 37 tests sur les deux moteurs |
 | Cœur d'application | `engine/crates/nb-app` | ✔ modèles de vue et commandes communs aux 3 coquilles | 35 tests, wasm |
-| **Mac / Windows / Linux** | `apps/encre-desktop` | ✔ Mac ; Windows et Linux par la CI | 20 captures, `dist/Encre.app` |
-| **Web / PWA** | `apps/encre-web` | ✔ | navigateur intégré + Chromium sans tête (hors ligne, mise à jour) |
-| **iPad / iPhone** | `apps/encre-ios` | ✔ écrit, compile pour les 3 cibles iOS | 28 tests hôte ; **jamais lancé (pas de Xcode)** |
+| **Mac / Windows / Linux** | `apps/dowze-note-desktop` | ✔ Mac ; Windows et Linux par la CI | 20 captures, `dist/DowzeNote.app` |
+| **Web / PWA** | `apps/dowze-note-web` | ✔ | navigateur intégré + Chromium sans tête (hors ligne, mise à jour) |
+| **iPad / iPhone** | `apps/dowze-note-ios` | ✔ écrit, compile pour les 3 cibles iOS | 28 tests hôte ; **jamais lancé (pas de Xcode)** |
 | Android | — | APK Slint du spike seulement | non lancé (pas d'appareil) |
 
 ## Mesures

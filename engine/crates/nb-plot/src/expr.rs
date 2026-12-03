@@ -1,4 +1,4 @@
-//! Analyseur d'expressions d'une variable (`x`) écrit pour Encre.
+//! Analyseur d'expressions d'une variable (`x`) écrit pour Dowze Note.
 //!
 //! Accepte la saisie au clavier et la sortie de la reconnaissance :
 //!

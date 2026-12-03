@@ -1,4 +1,4 @@
-//! # nb-sync — client de synchronisation d'Encre
+//! # nb-sync — client de synchronisation de Dowze Note
 //!
 //! Côté client de `docs/specs/api-serveur.md` §4.3, §5 et §11, sur les types de fil de
 //! `nb-proto` :

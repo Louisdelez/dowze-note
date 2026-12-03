@@ -21,7 +21,7 @@ pub fn long_text(n: usize) -> String {
 /// Note avec un index de texte.
 pub async fn note_with_text(u: &TestUser, title: &str, words: usize) -> Uuid {
     let note = u.create_note(title).await;
-    let r = u.req(Method::PUT, &format!("/v1/notes/{note}/index/text")).header("encre-up-to-seq", "1").body(long_text(words)).send().await.unwrap();
+    let r = u.req(Method::PUT, &format!("/v1/notes/{note}/index/text")).header("dowze-note-up-to-seq", "1").body(long_text(words)).send().await.unwrap();
     assert_eq!(r.status(), 204);
     note
 }

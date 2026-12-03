@@ -2,7 +2,7 @@
 //!
 //! | Plateforme | Moteur | Permission |
 //! |---|---|---|
-//! | macOS 14.2+ | **prise de processus Core Audio** (`AudioHardwareCreateProcessTap` + appareil agrégé privé), tout le son sauf celui d'Encre | « Enregistrement audio du système » (`NSAudioCaptureUsageDescription`) ; aucune API publique pour la consulter : état `Unverified`, vérifié au premier démarrage |
+//! | macOS 14.2+ | **prise de processus Core Audio** (`AudioHardwareCreateProcessTap` + appareil agrégé privé), tout le son sauf celui de Dowze Note | « Enregistrement audio du système » (`NSAudioCaptureUsageDescription`) ; aucune API publique pour la consulter : état `Unverified`, vérifié au premier démarrage |
 //! | macOS 13+ (secours) | **ScreenCaptureKit** audio seul (`SCStream`, `capturesAudio`, `excludesCurrentProcessAudio`, vidéo réduite à 2×2 px à 1 i/s) | « Enregistrement de l'écran » : `CGPreflightScreenCaptureAccess` / `CGRequestScreenCaptureAccess` |
 //! | Windows 10+ | **WASAPI en boucle** (`AUDCLNT_STREAMFLAGS_LOOPBACK`) sur la sortie par défaut | aucune |
 //! | Linux | **source « monitor »** du puits par défaut via le protocole PulseAudio (natif ou `pipewire-pulse`), par cpal | aucune |

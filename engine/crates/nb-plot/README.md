@@ -47,4 +47,4 @@ imposées et invalides, plus de deux fonctions refusé, mode courbe seule, JSON 
   dans le cadre est omise, le marqueur reste). Largeur estimée (0,56 corps par caractère), pas
   mesurée.
 - Bornes par défaut, quadrillage et style des points remarquables de l'original : non
-  documentés (écran 37 §9), valeurs Encre.
+  documentés (écran 37 §9), valeurs Dowze Note.

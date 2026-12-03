@@ -1,4 +1,4 @@
-//! Couches transverses : en-tête `Encre-Client` et version minimale (§1.2), limitation de
+//! Couches transverses : en-tête `Dowze-Note-Client` et version minimale (§1.2), limitation de
 //! débit par utilisateur et groupe de routes (§1.5), idempotence des `POST` (§1.3).
 
 use std::net::SocketAddr;
@@ -44,12 +44,12 @@ pub fn client_outdated(st: &AppState, client: &str) -> Option<String> {
     (parse_version(version) < parse_version(min)).then(|| min.clone())
 }
 
-/// Vérifie `Encre-Client`.
+/// Vérifie `Dowze-Note-Client`.
 pub async fn client_header(State(st): State<AppState>, req: Request, next: Next) -> Response {
     let path = req.uri().path();
     if path.starts_with("/v1/") && st.cfg.require_client_header && !EXEMPT.iter().any(|p| path.starts_with(p)) {
-        let Some(client) = req.headers().get("encre-client").and_then(|v| v.to_str().ok()) else {
-            return ApiError::invalid("en-tête Encre-Client obligatoire").into_response();
+        let Some(client) = req.headers().get("dowze-note-client").and_then(|v| v.to_str().ok()) else {
+            return ApiError::invalid("en-tête Dowze-Note-Client obligatoire").into_response();
         };
         if let Some(min) = client_outdated(&st, client) {
             return (
@@ -134,7 +134,7 @@ pub async fn rate_limit(State(st): State<AppState>, req: Request, next: Next) ->
             r
         }
         Err(ms) => {
-            metrics::counter!("encre_rate_limited_total").increment(1);
+            metrics::counter!("dowze_note_rate_limited_total").increment(1);
             let mut r = ApiError::new(StatusCode::TOO_MANY_REQUESTS, "rate_limited", "trop de requêtes").retry_after(ms).into_response();
             r.headers_mut().insert("ratelimit-limit", HeaderValue::from(limit));
             r.headers_mut().insert("ratelimit-remaining", HeaderValue::from(0u32));

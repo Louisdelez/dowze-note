@@ -32,7 +32,7 @@ pub struct IcsLink {
 #[serde(default)]
 pub struct CalendarState {
     pub persona: Persona,
-    /// Événements créés dans Encre (`manualEvents`).
+    /// Événements créés dans Dowze Note (`manualEvents`).
     pub manual_events: Vec<Event>,
     /// Cours (`syllabusCourses` + cours créés à la main).
     pub courses: Vec<Course>,
@@ -168,9 +168,9 @@ pub enum ManualOp {
     Delete { server_id: String },
 }
 
-/// Identifiant du serveur d'une occurrence d'événement manuel (`encre:<id>:<début>`).
+/// Identifiant du serveur d'une occurrence d'événement manuel (`dowze-note:<id>:<début>`).
 pub fn manual_server_id(o: &Occurrence) -> Option<&str> {
-    o.event_key.strip_prefix("encre:").map(|r| r.split(':').next().unwrap_or(r))
+    o.event_key.strip_prefix("dowze-note:").map(|r| r.split(':').next().unwrap_or(r))
 }
 
 /// Formulaire « Ajouter un événement personnalisé » (écran 49 §4.5).

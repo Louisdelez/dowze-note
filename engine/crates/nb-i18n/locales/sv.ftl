@@ -1,4 +1,4 @@
-# Encre — Swedish catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
+# Dowze Note — Swedish catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
 
 ## Format
 
@@ -115,7 +115,7 @@ library-dated-note = Anteckning från { $date }
 library-untitled = Namnlös
 library-folders = Mappar
 library-copy-title = { $title } (kopia)
-library-export-archive-name = Encre-bibliotek.zip
+library-export-archive-name = Dowze Note-bibliotek.zip
 library-folder-not-found = Mappen hittades inte.
 library-folder-too-deep = Mappar kan som mest ligga sex nivåer djupt.
 library-move-impossible = Kan inte flyttas: det skulle skapa en slinga eller för många nivåer.
@@ -153,7 +153,7 @@ editor-no-open-note = Ingen anteckning är öppen.
 
 audio-recording-elsewhere = En inspelning pågår redan i en annan anteckning.
 audio-recording-other-tab = En inspelning pågår i en annan flik.
-audio-mic-permission-denied = Encre kan inte använda mikrofonen. Tillåt det i systeminställningarna.
+audio-mic-permission-denied = Dowze Note kan inte använda mikrofonen. Tillåt det i systeminställningarna.
 audio-no-microphone = Ingen mikrofon tillgänglig. Anslut eller slå på en mikrofon.
 audio-mic-in-use = En annan app använder mikrofonen.
 audio-format-unsupported = Ljudformatet stöds inte.
@@ -176,7 +176,7 @@ audio-cannot-delete-recording-note = Du kan inte radera en anteckning medan den 
 audio-still-saving = Ett ögonblick: inspelningen sparas fortfarande.
 audio-recording-in-progress = En inspelning pågår.
 audio-stop-before-update = Stoppa inspelningen innan du installerar uppdateringen.
-audio-system-audio-unavailable = Datorns ljud är inte tillgängligt. Tillåt Encre i systeminställningarna.
+audio-system-audio-unavailable = Datorns ljud är inte tillgängligt. Tillåt Dowze Note i systeminställningarna.
 audio-unavailable = Ljud är inte tillgängligt.
 audio-unknown-recording = Inspelningen hittades inte.
 
@@ -315,7 +315,7 @@ ai-error-uploading-body = Vänta tills bilderna har laddats upp.
 ai-error-nothing-to-insert-title = Inget att infoga
 ai-error-nothing-to-insert-body = Generera innehållet först.
 ai-error-outdated-title = Uppdatering krävs
-ai-error-outdated-body = Den här versionen av Encre är för gammal för servern.
+ai-error-outdated-body = Den här versionen av Dowze Note är för gammal för servern.
 ai-error-generic-title = Något gick fel
 ai-error-generic-body = Kod: { $code }
 ai-progress-summary = Skriver sammanfattningen…
@@ -451,7 +451,7 @@ calendar-state-not-connected = Anslut din kalender för att få en anteckning f�
 calendar-state-no-calendar = Ingen kalender? Lägg till dina händelser själv.
 calendar-state-loading = Läser in händelser…
 calendar-state-no-events = Kalendern har inga händelser.
-calendar-state-no-access = Encre kan inte se din kalender. Anslut den igen och tillåt kalenderåtkomst.
+calendar-state-no-access = Dowze Note kan inte se din kalender. Anslut den igen och tillåt kalenderåtkomst.
 calendar-state-reconnect = Anslut din kalender igen för att se dina händelser.
 calendar-state-load-failed = Kalendern kunde inte läsas in. Försök igen.
 calendar-form-missing-name = Ge händelsen ett namn.
@@ -554,7 +554,7 @@ paywall-flashcard-limit = { $remaining ->
 purchase-error-cancelled = Köpet avbröts.
 purchase-error-not-allowed = Köp är avstängda på den här enheten.
 purchase-error-unavailable = Produkten är inte tillgänglig.
-purchase-error-other-account = Köpet tillhör ett annat Encre-konto.
+purchase-error-other-account = Köpet tillhör ett annat Dowze Note-konto.
 purchase-error-invalid = Köpet kunde inte verifieras.
 purchase-error-store = Appbutiken svarar inte.
 purchase-error-network = Du behöver en anslutning för att köpa.

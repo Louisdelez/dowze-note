@@ -9,7 +9,7 @@ use nb_model::op::Op;
 
 use crate::types::*;
 
-/// Stockage local d'Encre.
+/// Stockage local de Dowze Note.
 ///
 /// Toutes les écritures composées d'un appel sont **atomiques** (une transaction) : un arrêt
 /// brutal laisse l'état d'avant ou d'après, jamais un état intermédiaire.

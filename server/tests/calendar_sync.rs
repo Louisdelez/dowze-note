@@ -18,8 +18,8 @@ use axum::{Json, Router};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use common::*;
-use encre_server::ai::{MockProvider, MockReply};
-use encre_server::calsync::OAuthClient;
+use dowze_note_server::ai::{MockProvider, MockReply};
+use dowze_note_server::calsync::OAuthClient;
 use parking_lot::Mutex;
 use reqwest::Method;
 use serde_json::{json, Value};
@@ -64,7 +64,7 @@ struct MockState {
     subscriptions: Vec<Value>,
     sub_deletes: Vec<String>,
     validation_ok: Option<bool>,
-    encre_base: Option<String>,
+    dowze_note_base: Option<String>,
     ics_body: String,
     ics_etag: String,
     ics_hits: u32,
@@ -141,7 +141,7 @@ fn google_events(State(m): State<Mock>, headers: HeaderMap, Query(q): Query<Hash
     if !s.access.contains(&bearer(&headers)) {
         return unauthorized();
     }
-    assert_eq!(q.get("singleEvents").map(String::as_str), Some("false"), "séries développées par Encre");
+    assert_eq!(q.get("singleEvents").map(String::as_str), Some("false"), "séries développées par Dowze Note");
     let d0 = s.day0;
     let moved = json!({ "id": "m1_2", "recurringEventId": "m1", "status": "confirmed", "summary": "Point d'équipe (déplacé)",
         "originalStartTime": { "dateTime": rfc(d0 + 7 * DAY + 9 * HOUR), "timeZone": "UTC" },
@@ -310,7 +310,7 @@ async fn server_with(base: &str, m: &Mock, ai: Option<Arc<MockProvider>>) -> Tes
             s.ics_allow_http = true;
             s.ics_allow_private = true;
             s.background_tick_ms = 0;
-            m2.lock().encre_base = Some(cfg.public_url.clone());
+            m2.lock().dowze_note_base = Some(cfg.public_url.clone());
             if let Some(ai) = ai {
                 p.ai = ai;
             }
@@ -323,7 +323,7 @@ async fn server_with(base: &str, m: &Mock, ai: Option<Arc<MockProvider>>) -> Tes
 /// Parcours OAuth : `start` → URL d'autorisation → retour avec un code (PKCE vérifié par le
 /// simulateur) → redirection vers l'application. Renvoie l'identifiant de connexion.
 async fn connect(srv: &TestServer, u: &TestUser, m: &Mock, provider: &str) -> String {
-    let r = u.post(&format!("/v1/calendar/connections/{provider}/start"), json!({ "return_to": "encre://calendar-connected?from=test" })).await;
+    let r = u.post(&format!("/v1/calendar/connections/{provider}/start"), json!({ "return_to": "dowze-note://calendar-connected?from=test" })).await;
     let auth = url::Url::parse(r["authorize_url"].as_str().unwrap()).unwrap();
     let q: HashMap<String, String> = auth.query_pairs().into_owned().collect();
     assert_eq!(q["code_challenge_method"], "S256");
@@ -338,7 +338,7 @@ async fn connect(srv: &TestServer, u: &TestUser, m: &Mock, provider: &str) -> St
     m.lock().codes.insert(code.clone(), q["code_challenge"].clone());
     let r = srv.http.get(format!("{}?code={code}&state={}", q["redirect_uri"], q["state"])).send().await.unwrap();
     assert_eq!(r.status(), 303, "{}", r.text().await.unwrap_or_default());
-    assert_eq!(r.headers()["location"], "encre://calendar-connected?from=test");
+    assert_eq!(r.headers()["location"], "dowze-note://calendar-connected?from=test");
     // L'état n'est utilisable qu'une fois.
     let again = srv.http.get(format!("{}?code={code}&state={}", q["redirect_uri"], q["state"])).send().await.unwrap();
     assert_eq!(again.status(), 400);
@@ -538,7 +538,7 @@ async fn microsoft_delta_subscription_rotation_and_revocation() {
 
     // Abonnement renouvelé par la boucle de fond (expiration < 1 jour).
     sqlx::query("update calendar_connections set push_expires_at_ms = $2 where connection_id = $1::uuid").bind(&id).bind(srv.st.clock.now_ms() + HOUR).execute(&srv.st.db).await.unwrap();
-    encre_server::calsync::background_pass(&srv.st).await.unwrap();
+    dowze_note_server::calsync::background_pass(&srv.st).await.unwrap();
     let exp: i64 = sqlx::query_scalar("select push_expires_at_ms from calendar_connections where connection_id = $1::uuid").bind(&id).fetch_one(&srv.st.db).await.unwrap();
     assert!(exp > srv.st.clock.now_ms() + 2 * DAY);
 
@@ -600,7 +600,7 @@ async fn ics_subscription_polling_and_validation() {
     // Scrutation avec ETag : 304, rien ne change.
     let due = || sqlx::query("update calendar_ics_subscriptions set next_fetch_at_ms = 0").execute(&srv.st.db);
     due().await.unwrap();
-    encre_server::calsync::background_pass(&srv.st).await.unwrap();
+    dowze_note_server::calsync::background_pass(&srv.st).await.unwrap();
     assert_eq!(m.lock().ics_not_modified, 1);
     // Flux modifié : nouvel examen.
     {
@@ -609,7 +609,7 @@ async fn ics_subscription_polling_and_validation() {
         s.ics_etag = "\"v2\"".into();
     }
     due().await.unwrap();
-    encre_server::calsync::background_pass(&srv.st).await.unwrap();
+    dowze_note_server::calsync::background_pass(&srv.st).await.unwrap();
     let ev = events(&u, from, to).await;
     assert_eq!(titles(&ev).last().unwrap(), "Examen final");
     assert_eq!(ev.last().unwrap()["all_day"], true);
@@ -715,7 +715,7 @@ async fn syllabus_extraction_with_mock_ai() {
     srv.stop().await;
 }
 
-/// Événements créés dans Encre : création, modification et suppression préviennent les autres
+/// Événements créés dans Dowze Note : création, modification et suppression préviennent les autres
 /// appareils (`notify calendar_changed`), comme la synchronisation des fournisseurs.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn manual_event_changes_notify_other_devices() {

@@ -78,7 +78,7 @@ pub struct AuthUser {
     pub user_id: Uuid,
     /// Session.
     pub session_id: Uuid,
-    /// Appareil de la session (ou en-tête `Encre-Device`).
+    /// Appareil de la session (ou en-tête `Dowze-Note-Device`).
     pub device_id: Option<Uuid>,
 }
 
@@ -131,7 +131,7 @@ impl FromRequestParts<AppState> for AuthUser {
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
         let token = bearer(parts).ok_or_else(ApiError::unauthenticated)?;
         let mut u = authenticate(state, token).await?;
-        if let Some(d) = parts.headers.get("encre-device").and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok()) {
+        if let Some(d) = parts.headers.get("dowze-note-device").and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok()) {
             u.device_id = Some(d);
         }
         Ok(u)

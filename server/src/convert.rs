@@ -6,7 +6,7 @@
 //!   taille de fichier, descripteurs ; mémoire sous Linux) ;
 //! * délai maximal : le groupe entier est tué (`SIGKILL`) au-delà ;
 //! * tailles maximales en entrée et en sortie ; la sortie doit commencer par `%PDF` ;
-//! * préfixe d'isolation facultatif `ENCRE_CONVERT_SANDBOX` (par exemple
+//! * préfixe d'isolation facultatif `DOWZE_NOTE_CONVERT_SANDBOX` (par exemple
 //!   `bwrap --unshare-all --die-with-parent --ro-bind / / --tmpfs /tmp --bind {dir} {dir}` ou
 //!   `firejail --net=none --quiet`), `{dir}` étant remplacé par le répertoire de la tâche.
 //!
@@ -94,7 +94,7 @@ pub async fn convert(cfg: &ConvertConfig, input: &[u8], ext: &str) -> Result<Vec
         return Err(ConvertError::InputTooLarge);
     }
     let soffice = find_binary(&cfg.soffice).ok_or(ConvertError::Unavailable)?;
-    let dir = std::env::temp_dir().join(format!("encre-convert-{}", Uuid::new_v4().simple()));
+    let dir = std::env::temp_dir().join(format!("dowze-note-convert-{}", Uuid::new_v4().simple()));
     std::fs::create_dir_all(dir.join("out")).map_err(|e| ConvertError::Failed(e.to_string()))?;
     let r = run(cfg, &soffice, &dir, input, ext).await;
     let _ = std::fs::remove_dir_all(&dir);
@@ -162,7 +162,7 @@ async fn run(cfg: &ConvertConfig, soffice: &FsPath, dir: &FsPath, input: &[u8], 
                 }
             }
             let _ = child.kill().await;
-            metrics::counter!("encre_conversions_timeout_total").increment(1);
+            metrics::counter!("dowze_note_conversions_timeout_total").increment(1);
             return Err(ConvertError::Timeout);
         }
     };
@@ -267,7 +267,7 @@ pub async fn run_job(st: &AppState, job: &Job) -> Result<Value, (String, bool)> 
         .await
         .map_err(err)?;
     sqlx::query("insert into asset_refs (sha512, note_id, created_at_ms) values ($1,$2,$3) on conflict do nothing").bind(&out).bind(note).bind(now).execute(&st.db).await.map_err(err)?;
-    metrics::counter!("encre_conversions_total").increment(1);
+    metrics::counter!("dowze_note_conversions_total").increment(1);
     Ok(json!({ "pdf_sha512": out, "size_bytes": size, "source_sha512": sha, "ms": t0.elapsed().as_millis() as u64 }))
 }
 

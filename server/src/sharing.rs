@@ -363,8 +363,8 @@ async fn link_note(State(st): State<AppState>, Path(token): Path<String>) -> Api
     let head: i64 = sqlx::query_scalar("select head_seq from notes where note_id = $1").bind(id).fetch_one(&st.db).await?;
     let (model, _, _) = crate::sync::compact::materialize(&st, id, head as u64, false).await?;
     let mut r = ([(axum::http::header::CONTENT_TYPE, HeaderValue::from_static(crate::notes::OPS_MIME))], model.snapshot_bytes()).into_response();
-    r.headers_mut().insert("encre-up-to-seq", HeaderValue::from(head as u64));
-    r.headers_mut().insert("encre-note-id", HeaderValue::from_str(&id.to_string()).expect("ascii"));
+    r.headers_mut().insert("dowze-note-up-to-seq", HeaderValue::from(head as u64));
+    r.headers_mut().insert("dowze-note-note-id", HeaderValue::from_str(&id.to_string()).expect("ascii"));
     Ok(r)
 }
 

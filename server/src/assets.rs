@@ -36,7 +36,7 @@ pub fn router() -> Router<AppState> {
 }
 
 const MIME_ALLOWED: &[&str] = &[
-    "image/", "audio/", "video/", "application/pdf", "text/plain", "text/markdown", "text/csv", "application/vnd.encre", "application/msword",
+    "image/", "audio/", "video/", "application/pdf", "text/plain", "text/markdown", "text/csv", "application/vnd.dowze-note", "application/msword",
     "application/vnd.ms-", "application/vnd.openxmlformats-officedocument", "application/zip", "application/octet-stream",
 ];
 
@@ -114,7 +114,7 @@ async fn prepare(State(st): State<AppState>, user: AuthUser, JsonBody(b): JsonBo
     let state: String = sqlx::query_scalar("select state from assets where sha512 = $1").bind(&sha).fetch_one(&mut *tx).await?;
     tx.commit().await?;
     if state == "available" {
-        metrics::counter!("encre_asset_dedup_total").increment(1);
+        metrics::counter!("dowze_note_asset_dedup_total").increment(1);
         st.bus.publish(BusEvent::Note { note_id: b.note_id, event: NoteEvent::AssetAvailable { sha512: sha } }).await;
         return Ok(Json(json!({ "state": "present" })));
     }
@@ -156,7 +156,7 @@ async fn mark_available(st: &AppState, sha: &str, size: u64) -> ApiResult<()> {
     for n in notes {
         st.bus.publish(BusEvent::Note { note_id: n, event: NoteEvent::AssetAvailable { sha512: sha.to_string() } }).await;
     }
-    metrics::counter!("encre_assets_stored_total").increment(1);
+    metrics::counter!("dowze_note_assets_stored_total").increment(1);
     Ok(())
 }
 

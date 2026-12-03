@@ -1,0 +1,22 @@
+[package]
+name = "dowze-note-services"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Dowze Note Web — module chargé à la demande des services du serveur : calendrier (nb-calendar, fuseaux chrono-tz) et Learn / chat (nb_app::learn). La bibliothèque est celle de la page, atteinte par un magasin mandataire synchrone."
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+nb-app = { path = "../../../../engine/crates/nb-app", default-features = false, features = ["calendar", "learn", "i18n-runtime"] }
+nb-store = { path = "../../../../engine/crates/nb-store" }
+nb-model = { path = "../../../../engine/crates/nb-model" }
+nb-calendar = { path = "../../../../engine/crates/nb-calendar" }
+dowze-note-views = { path = "../dowze-note-views" }
+wasm-bindgen = "=0.2.130"
+js-sys = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+postcard = { version = "1.1", default-features = false, features = ["alloc"] }

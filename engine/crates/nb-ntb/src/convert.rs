@@ -1,6 +1,6 @@
-//! Passage entre le journal Encre et le journal `.ntb`.
+//! Passage entre le journal Dowze Note et le journal `.ntb`.
 //!
-//! * [`to_ntb_ops`] rend un journal Encre exprimable en `.ntb` :
+//! * [`to_ntb_ops`] rend un journal Dowze Note exprimable en `.ntb` :
 //!   - ancres de pages (emplacements de séquence) → identifiants de pages ;
 //!   - déplacement de pages par restauration (annulation) → `MoveTo` après la page qui précède ;
 //!   - `MoveText` (extension) → `InsertString` à la destination (mêmes identifiants que nos
@@ -138,7 +138,7 @@ fn page_anchor(st: &NoteState, slot: Option<ItemId>) -> Option<PageId> {
     slot.map(|s| st.pages.elem_of_slot(s).unwrap_or(s))
 }
 
-/// Rend un journal Encre (ordre causal, par exemple `Note::log()`) exprimable en `.ntb`.
+/// Rend un journal Dowze Note (ordre causal, par exemple `Note::log()`) exprimable en `.ntb`.
 pub fn to_ntb_ops(ops: &[Op]) -> Vec<Op> {
     // Passe 1 : état final, pour savoir quelles marques sont supprimées à la fin.
     let mut fin = NoteState::new();
@@ -241,7 +241,7 @@ pub fn to_ntb_ops(ops: &[Op]) -> Vec<Op> {
     out
 }
 
-/// Prépare des ops lues dans un `.ntb` pour Encre : tri par `Id`, dédoublonnage, rangs, puis
+/// Prépare des ops lues dans un `.ntb` pour Dowze Note : tri par `Id`, dédoublonnage, rangs, puis
 /// résolution des valeurs que `.ntb` laisse implicites.
 pub fn from_ntb_ops(ops: Vec<Op>) -> Vec<Op> {
     let ops = normalize_foreign_ops(ops);

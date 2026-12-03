@@ -160,7 +160,7 @@ mod imp {
 
     pub fn acquire(reason: &str) -> Box<dyn KeepAwakeToken> {
         let child = Command::new("systemd-inhibit")
-            .args(["--what=sleep:idle", "--who=Encre", &format!("--why={reason}"), "--mode=block", "sleep", "infinity"])
+            .args(["--what=sleep:idle", "--who=Dowze Note", &format!("--why={reason}"), "--mode=block", "sleep", "infinity"])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())

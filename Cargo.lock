@@ -1575,6 +1575,50 @@ dependencies = [
 ]
 
 [[package]]
+name = "dowze-note"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "dioxus",
+ "directories",
+ "dowze-note-core",
+ "dowze-note-import",
+ "futures-util",
+ "js-sys",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "dowze-note-core"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "miniz_oxide 0.8.9",
+ "pdf-writer",
+ "png 0.17.16",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "uuid",
+ "zip",
+]
+
+[[package]]
+name = "dowze-note-import"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "dowze-note-core",
+ "hayro",
+ "plist",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "zip",
+]
+
+[[package]]
 name = "dpi"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1619,50 +1663,6 @@ dependencies = [
  "rustversion",
  "scopeguard",
  "simdutf8",
-]
-
-[[package]]
-name = "encre"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "dioxus",
- "directories",
- "encre-core",
- "encre-import",
- "futures-util",
- "js-sys",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "encre-core"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "miniz_oxide 0.8.9",
- "pdf-writer",
- "png 0.17.16",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "uuid",
- "zip",
-]
-
-[[package]]
-name = "encre-import"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "encre-core",
- "hayro",
- "plist",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "zip",
 ]
 
 [[package]]

@@ -1,0 +1,13 @@
+[package]
+name = "xtask"
+description = "Construction de Dowze Note Android sans Gradle : bibliothèques Rust par ABI, classes.dex généré en Rust (dexgen), manifeste, APK signé, AAB, installation et captures sur l'émulateur."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+dexgen = { path = "../crates/dexgen" }
+dowze-note-android-core = { path = "../crates/dowze-note-android-core" }
+zip = { version = "2", default-features = false, features = ["deflate"] }

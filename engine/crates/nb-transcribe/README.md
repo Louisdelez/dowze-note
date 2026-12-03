@@ -96,7 +96,7 @@ Samantha en anglais 34,5 s).
 | WER après coup, anglais | 5,0 % | 5,9 % |
 | Langue détectée | fr / en, justes | fr / en, justes |
 | RTF mural après coup (charge ≈ 60) | 0,13–0,14 | 0,24–0,28 |
-| WER après coup depuis l'Ogg/Opus d'Encre (fr) | — | 8,7 % |
+| WER après coup depuis l'Ogg/Opus de Dowze Note (fr) | — | 8,7 % |
 | WER avec des morceaux de 15 s au lieu de 2 min (fr) | — | 9,7 % |
 | Direct simulé (pas 2 s) : WER fr / en | — | 7,8 % / 5,0 % |
 | Direct : écart avec l'après coup (WER direct ↔ après coup) fr / en | — | 5,9 % / 1,0 % |

@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use encre_nb_sync_it::*;
+use dowze_note_nb_sync_it::*;
 use futures::{SinkExt, StreamExt};
 use nb_model::op::BODY_TEXT;
 use nb_model::prelude::*;
@@ -303,7 +303,7 @@ async fn run_device(mut d: Device, stop: Arc<AtomicBool>, srv: Arc<Server>, note
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
 async fn three_nb_sync_clients_converge_with_server_log() {
     // Compaction fréquente pour couvrir aussi la base instantanée + queue.
-    let srv = Arc::new(Server::start(&[("ENCRE_SNAPSHOT_EVERY_OPS", "300")]).await);
+    let srv = Arc::new(Server::start(&[("DOWZE_NOTE_SNAPSHOT_EVERY_OPS", "300")]).await);
     let users = [srv.user("a@example.com").await, srv.user("b@example.com").await, srv.user("c@example.com").await];
     for u in &users {
         srv.set_plan(u.user_id, "study").await; // quotas de commentaires plus larges
@@ -331,7 +331,7 @@ async fn three_nb_sync_clients_converge_with_server_log() {
         };
         tasks.push(tokio::spawn(run_device(d, stop.clone(), srv.clone(), note)));
     }
-    let secs: u64 = std::env::var("ENCRE_CONVERGENCE_SECS").ok().and_then(|s| s.parse().ok()).unwrap_or(10);
+    let secs: u64 = std::env::var("DOWZE_NOTE_CONVERGENCE_SECS").ok().and_then(|s| s.parse().ok()).unwrap_or(10);
     tokio::time::sleep(Duration::from_secs(secs)).await;
     stop.store(true, Ordering::Relaxed);
     let mut results = Vec::new();
@@ -344,7 +344,7 @@ async fn three_nb_sync_clients_converge_with_server_log() {
     // Le serveur matérialise la note depuis son journal (dernier instantané + queue).
     let r = users[0].req(reqwest::Method::GET, &format!("/v1/notes/{note}/snapshot")).send().await.unwrap();
     assert_eq!(r.status(), 200);
-    assert_eq!(r.headers()["encre-up-to-seq"].to_str().unwrap(), head.to_string());
+    assert_eq!(r.headers()["dowze-note-up-to-seq"].to_str().unwrap(), head.to_string());
     let server_snapshot = Snapshot::decode(&r.bytes().await.unwrap()).unwrap();
     // Et depuis le journal complet (REST), rejoué par un nouveau client.
     let mut replay = Note::new(NoteHeader::default(), SiteId(9_999));

@@ -1,4 +1,4 @@
-# Encre — Korean catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
+# Dowze Note — Korean catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
 
 ## 형식
 
@@ -107,7 +107,7 @@ library-dated-note = { $date } 노트
 library-untitled = 제목 없음
 library-folders = 폴더
 library-copy-title = { $title } (사본)
-library-export-archive-name = Encre 보관함.zip
+library-export-archive-name = Dowze Note 보관함.zip
 library-folder-not-found = 폴더를 찾을 수 없습니다.
 library-folder-too-deep = 폴더는 최대 6단계까지만 만들 수 있습니다.
 library-move-impossible = 이동할 수 없습니다. 순환 구조가 생기거나 단계가 너무 깊어집니다.
@@ -145,7 +145,7 @@ editor-no-open-note = 열려 있는 노트가 없습니다.
 
 audio-recording-elsewhere = 다른 노트에서 이미 녹음 중입니다.
 audio-recording-other-tab = 다른 탭에서 녹음 중입니다.
-audio-mic-permission-denied = Encre에서 마이크를 사용할 수 없습니다. 시스템 설정에서 허용하세요.
+audio-mic-permission-denied = Dowze Note에서 마이크를 사용할 수 없습니다. 시스템 설정에서 허용하세요.
 audio-no-microphone = 사용할 수 있는 마이크가 없습니다. 마이크를 연결하거나 켜세요.
 audio-mic-in-use = 다른 앱에서 마이크를 사용하고 있습니다.
 audio-format-unsupported = 지원되지 않는 오디오 형식입니다.
@@ -168,7 +168,7 @@ audio-cannot-delete-recording-note = 녹음 중인 노트는 삭제할 수 없�
 audio-still-saving = 잠시만 기다리세요. 녹음을 저장하고 있습니다.
 audio-recording-in-progress = 녹음 중입니다.
 audio-stop-before-update = 업데이트를 설치하기 전에 녹음을 중지하세요.
-audio-system-audio-unavailable = 컴퓨터 오디오를 사용할 수 없습니다. 시스템 설정에서 Encre를 허용하세요.
+audio-system-audio-unavailable = 컴퓨터 오디오를 사용할 수 없습니다. 시스템 설정에서 Dowze Note를 허용하세요.
 audio-unavailable = 오디오를 사용할 수 없습니다.
 audio-unknown-recording = 녹음을 찾을 수 없습니다.
 
@@ -307,7 +307,7 @@ ai-error-uploading-body = 이미지 업로드가 끝날 때까지 기다리세�
 ai-error-nothing-to-insert-title = 삽입할 내용 없음
 ai-error-nothing-to-insert-body = 먼저 콘텐츠를 생성하세요.
 ai-error-outdated-title = 업데이트 필요
-ai-error-outdated-body = 이 버전의 Encre는 서버에서 사용하기에 너무 오래되었습니다.
+ai-error-outdated-body = 이 버전의 Dowze Note는 서버에서 사용하기에 너무 오래되었습니다.
 ai-error-generic-title = 문제가 발생했습니다
 ai-error-generic-body = 코드: { $code }
 ai-progress-summary = 요약 작성 중…
@@ -439,7 +439,7 @@ calendar-state-not-connected = 캘린더를 연결하면 수업이나 회의마�
 calendar-state-no-calendar = 캘린더가 없나요? 이벤트를 직접 추가하세요.
 calendar-state-loading = 이벤트 불러오는 중…
 calendar-state-no-events = 이 캘린더에 이벤트가 없습니다.
-calendar-state-no-access = Encre에서 캘린더를 볼 수 없습니다. 다시 연결하고 캘린더 접근을 허용하세요.
+calendar-state-no-access = Dowze Note에서 캘린더를 볼 수 없습니다. 다시 연결하고 캘린더 접근을 허용하세요.
 calendar-state-reconnect = 이벤트를 보려면 캘린더를 다시 연결하세요.
 calendar-state-load-failed = 캘린더를 불러오지 못했습니다. 다시 시도하세요.
 calendar-form-missing-name = 이벤트 이름을 입력하세요.
@@ -538,7 +538,7 @@ paywall-flashcard-limit = { $remaining ->
 purchase-error-cancelled = 구매가 취소되었습니다.
 purchase-error-not-allowed = 이 기기에서는 구매가 꺼져 있습니다.
 purchase-error-unavailable = 이 상품은 구매할 수 없습니다.
-purchase-error-other-account = 이 구매 항목은 다른 Encre 계정에 속해 있습니다.
+purchase-error-other-account = 이 구매 항목은 다른 Dowze Note 계정에 속해 있습니다.
 purchase-error-invalid = 구매를 확인하지 못했습니다.
 purchase-error-store = 앱 스토어가 응답하지 않습니다.
 purchase-error-network = 구매하려면 인터넷 연결이 필요합니다.

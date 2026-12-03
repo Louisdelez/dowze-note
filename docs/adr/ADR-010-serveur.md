@@ -134,7 +134,7 @@ sur le nœud.
 2. **Plusieurs nœuds sans état de session.**
    - Les routes REST sont sans état. Les jetons d'accès sont signés : leur vérification se fait
      sans base, seule la révocation est vérifiée, avec un cache de 10 s.
-   - Le bus passe à Redis (`ENCRE_REDIS_URL`) : chaque nœud publie les événements utilisateur
+   - Le bus passe à Redis (`DOWZE_NOTE_REDIS_URL`) : chaque nœud publie les événements utilisateur
      (deltas de bibliothèque, droits, notifications, révocations) et les événements de note,
      puis distribue localement ce qu'il reçoit.
 3. **Propriété des notes par hachage cohérent.**

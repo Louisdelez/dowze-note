@@ -1,6 +1,6 @@
 //! Baseline for spike S1: the same canvas renderer, drawn directly into a raw
 //! winit + wgpu surface with no UI toolkit. Comparing its numbers with
-//! `encre-s1-ui --bench` gives the overhead Slint adds around the canvas.
+//! `dowze-note-s1-ui --bench` gives the overhead Slint adds around the canvas.
 //!
 //! Synthetic input: a helper thread wakes the event loop at 250 Hz (like a
 //! pointer event would), each wake appends a point to the current stroke and
@@ -8,7 +8,7 @@
 
 #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 mod imp {
-    use encre_s1_ui::canvas::{CanvasRenderer, Scene, Stroke};
+    use dowze_note_s1_ui::canvas::{CanvasRenderer, Scene, Stroke};
     use slint::wgpu_30::wgpu;
     use std::sync::Arc;
     use std::time::{Duration, Instant};
@@ -71,7 +71,7 @@ mod imp {
                 return;
             }
             let window = Arc::new(
-                el.create_window(Window::default_attributes().with_title("Encre S1 — baseline winit+wgpu").with_inner_size(winit::dpi::LogicalSize::new(1280.0, 820.0)))
+                el.create_window(Window::default_attributes().with_title("Dowze Note S1 — baseline winit+wgpu").with_inner_size(winit::dpi::LogicalSize::new(1280.0, 820.0)))
                     .expect("window"),
             );
             let instance = wgpu::Instance::default();

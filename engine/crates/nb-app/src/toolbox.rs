@@ -89,7 +89,7 @@ impl ToolKind {
             ToolKind::Pen | ToolKind::Pencil | ToolKind::Highlighter | ToolKind::Calligraphy | ToolKind::Eraser | ToolKind::Lasso | ToolKind::Shapes | ToolKind::Tape | ToolKind::Laser | ToolKind::Text
         )
     }
-    /// Libellé Encre (français).
+    /// Libellé Dowze Note (français).
     pub fn label(self) -> &'static str {
         match self {
             ToolKind::Pen => "Stylo",

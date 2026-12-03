@@ -1,4 +1,4 @@
-# Encre — Russian catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
+# Dowze Note — Russian catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
 
 ## Форматы
 
@@ -131,7 +131,7 @@ library-dated-note = Заметка от { $date }
 library-untitled = Без названия
 library-folders = Папки
 library-copy-title = { $title } (копия)
-library-export-archive-name = Библиотека Encre.zip
+library-export-archive-name = Библиотека Dowze Note.zip
 library-folder-not-found = Папка не найдена.
 library-folder-too-deep = Папки можно вкладывать друг в друга не более чем на шесть уровней.
 library-move-impossible = Невозможно переместить: возникнет цикл или слишком много уровней.
@@ -169,7 +169,7 @@ editor-no-open-note = Нет открытых заметок.
 
 audio-recording-elsewhere = В другой заметке уже идёт запись.
 audio-recording-other-tab = В другой вкладке идёт запись.
-audio-mic-permission-denied = Encre не может использовать микрофон. Разрешите доступ в системных настройках.
+audio-mic-permission-denied = Dowze Note не может использовать микрофон. Разрешите доступ в системных настройках.
 audio-no-microphone = Нет доступного микрофона. Подключите или включите микрофон.
 audio-mic-in-use = Микрофон используется другим приложением.
 audio-format-unsupported = Этот аудиоформат не поддерживается.
@@ -192,7 +192,7 @@ audio-cannot-delete-recording-note = Нельзя удалить заметку,
 audio-still-saving = Подождите: запись ещё сохраняется.
 audio-recording-in-progress = Идёт запись.
 audio-stop-before-update = Остановите запись перед установкой обновления.
-audio-system-audio-unavailable = Звук компьютера недоступен. Разрешите доступ для Encre в системных настройках.
+audio-system-audio-unavailable = Звук компьютера недоступен. Разрешите доступ для Dowze Note в системных настройках.
 audio-unavailable = Аудио недоступно.
 audio-unknown-recording = Запись не найдена.
 
@@ -331,7 +331,7 @@ ai-error-uploading-body = Дождитесь окончания загрузки
 ai-error-nothing-to-insert-title = Нечего вставить
 ai-error-nothing-to-insert-body = Сначала сгенерируйте содержимое.
 ai-error-outdated-title = Требуется обновление
-ai-error-outdated-body = Эта версия Encre слишком старая для сервера.
+ai-error-outdated-body = Эта версия Dowze Note слишком старая для сервера.
 ai-error-generic-title = Что-то пошло не так
 ai-error-generic-body = Код: { $code }
 ai-progress-summary = Составление краткого содержания…
@@ -469,7 +469,7 @@ calendar-state-not-connected = Подключите календарь, чтоб
 calendar-state-no-calendar = Нет календаря? Добавьте события вручную.
 calendar-state-loading = Загрузка событий…
 calendar-state-no-events = В этом календаре нет событий.
-calendar-state-no-access = Encre не видит ваш календарь. Подключите его снова и разрешите доступ к календарю.
+calendar-state-no-access = Dowze Note не видит ваш календарь. Подключите его снова и разрешите доступ к календарю.
 calendar-state-reconnect = Подключите календарь снова, чтобы видеть события.
 calendar-state-load-failed = Не удалось загрузить календарь. Попробуйте ещё раз.
 calendar-form-missing-name = Укажите название события.
@@ -580,7 +580,7 @@ paywall-flashcard-limit = { $remaining ->
 purchase-error-cancelled = Покупка отменена.
 purchase-error-not-allowed = Покупки отключены на этом устройстве.
 purchase-error-unavailable = Этот продукт недоступен.
-purchase-error-other-account = Эта покупка принадлежит другой учётной записи Encre.
+purchase-error-other-account = Эта покупка принадлежит другой учётной записи Dowze Note.
 purchase-error-invalid = Не удалось проверить покупку.
 purchase-error-store = Магазин приложений не отвечает.
 purchase-error-network = Для покупки нужно подключение к интернету.

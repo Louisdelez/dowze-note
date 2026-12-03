@@ -1,4 +1,4 @@
-//! # nb-plot — traceur de fonctions d'Encre
+//! # nb-plot — traceur de fonctions de Dowze Note
 //!
 //! Écran 37 (`docs/specs/ecrans/37-editeur-graphe.md`) : jusqu'à **deux fonctions de x**,
 //! saisies au clavier ou issues de la reconnaissance (`Convertir → Graphique`), bornes

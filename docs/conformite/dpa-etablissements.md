@@ -6,13 +6,13 @@
 > en annexe C.
 
 **Entre** l'établissement `<nom, adresse, représentant>` (« l'Établissement », responsable du
-traitement) **et** `<raison sociale de l'éditeur d'Encre, adresse>` (« l'Éditeur », sous-traitant),
+traitement) **et** `<raison sociale de l'éditeur de Dowze Note, adresse>` (« l'Éditeur », sous-traitant),
 dans le cadre du contrat de licence `<référence, date>` (le « Contrat »).
 
 ## 1. Objet
 
 L'Éditeur traite des données personnelles des élèves, enseignants et personnels de l'Établissement
-(les « Utilisateurs ») uniquement pour fournir le service Encre décrit en annexe A, sur
+(les « Utilisateurs ») uniquement pour fournir le service Dowze Note décrit en annexe A, sur
 instruction documentée de l'Établissement. Le présent accord prévaut sur le Contrat pour tout ce
 qui touche aux données personnelles.
 
@@ -143,7 +143,7 @@ frais de l'Établissement sauf manquement constaté.
 ### Annexe C — Key clauses (English)
 
 * **Purpose limitation**: the Publisher processes Users' personal data solely to provide, secure
-  and support Encre on the School's documented instructions; no targeted advertising, no
+  and support Dowze Note on the School's documented instructions; no targeted advertising, no
   commercial profiling, no sale of data, **no use of data to train AI models**.
 * **School official**: for schools subject to FERPA, the Publisher acts as a "school official"
   with a legitimate educational interest, under the School's direct control regarding the use and

@@ -1,4 +1,4 @@
-//! # nb-render — rendu GPU d'Encre (wgpu)
+//! # nb-render — rendu GPU de Dowze Note (wgpu)
 //!
 //! * [`mesh`] : tessellation lyon des contours de `nb-ink` (règle non nulle) ;
 //! * [`renderer::Renderer`] : papier analytique, tuiles 512 px par niveau de zoom (cache +

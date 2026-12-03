@@ -44,7 +44,7 @@ impl RecognitionWorker {
     pub fn spawn(make: impl FnOnce() -> Backends + Send + 'static) -> RecognitionWorker {
         let (tx, jobs) = channel::<WorkerJob>();
         let (done_tx, rx) = channel::<WorkerDone>();
-        let _ = std::thread::Builder::new().name("encre-reconnaissance".into()).spawn(move || {
+        let _ = std::thread::Builder::new().name("dowze-note-reconnaissance".into()).spawn(move || {
             let b = make();
             let mut hand = b.handwriting.map(Recognizer::new);
             let mut ocr = b.ocr;

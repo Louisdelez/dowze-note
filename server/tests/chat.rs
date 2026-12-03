@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use common::*;
-use encre_server::ai::{MockProvider, MockReply};
+use dowze_note_server::ai::{MockProvider, MockReply};
 use p4::*;
 use reqwest::Method;
 use serde_json::{json, Value};

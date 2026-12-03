@@ -131,7 +131,7 @@ ink_constants! {
     highlighter_width: f32 = 12.0;
     /// Couleur du surligneur par défaut [O].
     highlighter_color: Rgba8 = Rgba8::rgb(0xff, 0xf6, 0x00);
-    /// Opacité du surligneur écrite par Encre (`highlighterAlpha`, iPad `0x6B`) [O] §6.
+    /// Opacité du surligneur écrite par Dowze Note (`highlighterAlpha`, iPad `0x6B`) [O] §6.
     highlighter_alpha: f32 = 0.42;
     /// Opacité écrite à la création par le Desktop (à accepter à la lecture) [O] §6.
     highlighter_alpha_desktop: f32 = 0.35;
@@ -268,7 +268,7 @@ ink_constants! {
     /// Alpha maximal du grain [O] §5.1 (`ALPHA_MAX`).
     pencil_grain_alpha_max: f32 = 0.5;
     /// Web : cellule de bruit = largeur de vue / 300 px (`NOISE_GRANULARITY`) [O] (non utilisé :
-    /// Encre ancre le grain dans la page comme l'iPad semble le faire avec la graine).
+    /// Dowze Note ancre le grain dans la page comme l'iPad semble le faire avec la graine).
     pencil_grain_view_cells: f32 = 300.0;
 
     // ---- Tirets et pointillés [O] §4 ----

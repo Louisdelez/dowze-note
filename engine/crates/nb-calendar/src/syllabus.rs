@@ -11,7 +11,7 @@
 //! * Relecture ([`Review`]) : nom du cours (couleur dérivée), séances, dates à inclure, dates
 //!   passées exclues, bannières, sous-formulaires validés.
 //! * [`Review::to_calendar`] : un [`Course`] et ses [`Event`] (séances hebdomadaires, examens,
-//!   échéances) à ajouter au calendrier Encre ; le dossier du cours vient de
+//!   échéances) à ajouter au calendrier Dowze Note ; le dossier du cours vient de
 //!   [`crate::notes::plan_course_folder`].
 
 use std::collections::BTreeMap;

@@ -1,7 +1,7 @@
-# Publication d'Encre dans les boutiques
+# Publication de Dowze Note dans les boutiques
 
 > **Statut : brouillons** (14 novembre 2026). Rien n'a été saisi dans une console ni soumis. Textes
-> originaux écrits pour Encre ; chaque texte destiné à une boutique est donné en **français** et en
+> originaux écrits pour Dowze Note ; chaque texte destiné à une boutique est donné en **français** et en
 > **anglais**. Les longueurs indiquées ont été mesurées par script (`len()` Python) : chaque texte
 > mesuré est un bloc ```` ```text ```` précédé d'un commentaire `<!-- count:<id> max=<limite> -->`, ce
 > qui permet de remesurer après modification (aucun texte ne dépasse sa limite au 14 novembre 2026).
@@ -27,12 +27,12 @@ renvoient au lieu de répéter les réponses.
 
 | Plateforme | Identifiant | Source |
 |---|---|---|
-| iPad / iPhone | `ch.encre.Encre` | `apps/encre-ios/project.yml` |
-| Mac (bureau, hors store) | `ch.encre.desktop` | `apps/encre-desktop/packaging/macos/package.sh` |
-| Linux / Flathub | `ch.encre.desktop` (proposition : `ch.encre.Encre`) | `packaging/linux/flatpak/ch.encre.desktop.yml` |
-| Windows MSIX | `Encre.Encre` par défaut (`ENCRE_MSIX_IDENTITY`), éditeur `CN=…` de Partner Center | `packaging/windows/package.ps1` |
-| Android | aucun ; prototype Dioxus `ch.encre.app` | `apps/encre/Dioxus.toml` |
-| Produits App Store | `ch.encre.{notes,study,study_max}.{monthly,yearly}` | `apps/encre-ios/crates/encre-ios-core/src/store_kit.rs`, `docs/BUILD.md` |
+| iPad / iPhone | `ch.dowzenote.DowzeNote` | `apps/dowze-note-ios/project.yml` |
+| Mac (bureau, hors store) | `ch.dowzenote.desktop` | `apps/dowze-note-desktop/packaging/macos/package.sh` |
+| Linux / Flathub | `ch.dowzenote.desktop` (proposition : `ch.dowzenote.DowzeNote`) | `packaging/linux/flatpak/ch.dowzenote.desktop.yml` |
+| Windows MSIX | `DowzeNote.DowzeNote` par défaut (`DOWZE_NOTE_MSIX_IDENTITY`), éditeur `CN=…` de Partner Center | `packaging/windows/package.ps1` |
+| Android | aucun ; prototype Dioxus `ch.dowzenote.app` | `apps/dowze-note/Dioxus.toml` |
+| Produits App Store | `ch.dowzenote.{notes,study,study_max}.{monthly,yearly}` | `apps/dowze-note-ios/crates/dowze-note-ios-core/src/store_kit.rs`, `docs/BUILD.md` |
 | Plans serveur | `free`, `notes`, `study`, `study_max`, `team`, `team_max`, `school`, `perpetual`, `unlimited` | `server/migrations/0002_plans.sql` |
 
 ## 3. Décisions à prendre
@@ -41,10 +41,10 @@ renvoient au lieu de répéter les réponses.
 |---|---|---|
 | **Prix** de chaque offre et pays | tous | valeurs de travail du catalogue serveur (`0002_plans.sql`, en EUR) : Notes 3 €/mois ou 24 €/an, Étude 5 €/40 €, Étude Max 12 €/96 €, licence perpétuelle 30 € — **non validées** (les tests iOS utilisent d'autres montants fictifs) |
 | Essais gratuits, offres d'introduction, codes | App Store, Play, Stripe | — |
-| Licence perpétuelle vendue en boutique ou non (`ch.encre.perpetual`) | App Store, Play | absente de `PRODUCTS` côté iOS |
+| Licence perpétuelle vendue en boutique ou non (`ch.dowzenote.perpetual`) | App Store, Play | absente de `PRODUCTS` côté iOS |
 | **Catégorie finale** (Productivité ou Éducation en principale) | toutes | proposition : Productivité, Éducation en secondaire |
 | Classification App Store : 13+ (recommandé) ou 16+ | `app-store.md` §7.3 | — |
-| Nom si « Encre » est pris | App Store, Play, Partner Center | replis comptés dans les fiches |
+| Nom si « Dowze Note » est pris | App Store, Play, Partner Center | replis comptés dans les fiches |
 | `<URL_ASSISTANCE>`, `<EMAIL_ASSISTANCE>` | toutes | support |
 | `<URL_MARKETING>` | toutes | site |
 | `<URL_CONFIDENTIALITE>`, `<URL_CONDITIONS>` | toutes | publication des documents de `docs/conformite/` ; CLUF propre ou CLUF standard d'Apple |
@@ -52,10 +52,10 @@ renvoient au lieu de répéter les réponses.
 | `<URL_SUIVI_BOGUES>`, `<URL_DEPOT_SOURCES>`, `<URL_CONTACT>`, `<URL_CAPTURES>` | Flathub | — |
 | `<URL_FLUX_MISES_A_JOUR>` | Mac/Windows/Linux hors store | flux Velopack |
 | `<URL_STAGING>`, `<URL_PROD>` | comptes d'examen, serveur | — |
-| `<TEAM_ID>` Apple, SKU | App Store | `ENCRE_TEAM_ID` hors dépôt |
+| `<TEAM_ID>` Apple, SKU | App Store | `DOWZE_NOTE_TEAM_ID` hors dépôt |
 | `<MSIX_IDENTITY_NAME>`, `<MSIX_PUBLISHER>`, `<NOM_EDITEUR_PARTNER_CENTER>` | Microsoft Store | après réservation du nom |
-| Nom du paquet Android (`ch.encre.app` proposé) | Play, `ENCRE_GOOGLE_PLAY_PACKAGE` | définitif après publication |
-| Identifiant Flathub (`ch.encre.Encre` proposé) et domaine `encre.ch` | Flathub | définitif après publication |
+| Nom du paquet Android (`ch.dowzenote.app` proposé) | Play, `DOWZE_NOTE_GOOGLE_PLAY_PACKAGE` | définitif après publication |
+| Identifiant Flathub (`ch.dowzenote.DowzeNote` proposé) et domaine `dowze-note.ch` | Flathub | définitif après publication |
 | Raison sociale (copyright, éditeur, `developer` AppStream) | toutes | — |
 | Contacts d'examen (`<NOM_CONTACT_REVIEW>`, `<TELEPHONE_REVIEW>`, `<EMAIL_REVIEW>`), `<EMAIL_MODERATION>`, `<DELAI_MODERATION>` | App Store | — |
 | `<REVIEWER_EMAIL*>` / `<REVIEWER_PASSWORD>` | toutes | gestionnaire de mots de passe de l'équipe, jamais dans le dépôt |

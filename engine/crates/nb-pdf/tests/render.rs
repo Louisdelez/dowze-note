@@ -267,7 +267,7 @@ fn outline_and_links() {
             .any(|l| matches!(l.target, LinkTarget::Page { page: 2, .. })));
         assert!(links
             .iter()
-            .any(|l| l.target == LinkTarget::Uri("https://example.org/encre".into())));
+            .any(|l| l.target == LinkTarget::Uri("https://example.org/dowze-note".into())));
         let internal = links
             .iter()
             .find(|l| matches!(l.target, LinkTarget::Page { .. }))

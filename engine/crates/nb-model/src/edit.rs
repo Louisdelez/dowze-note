@@ -76,7 +76,7 @@ impl Note {
         self.commit(Payload::CreateBlock { placement, props: props.into(), table: table.map(Box::new) })
     }
 
-    /// Crée un graphe de fonctions (extension Encre) sur `page` à `origin`.
+    /// Crée un graphe de fonctions (extension Dowze Note) sur `page` à `origin`.
     pub fn create_graph(&mut self, page: PageId, origin: Point, props: GraphProps) -> EntityId {
         let placement = PlacementProps { page, origin, ..Default::default() };
         self.commit(Payload::CreateGraph { placement, props: props.into() })

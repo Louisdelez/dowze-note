@@ -511,7 +511,7 @@ fn all_payload_kinds_cover_the_36_ntb_kinds() {
         kinds.insert(op.payload.kind());
         ntb_kinds.extend(op.payload.ntb_kind());
     }
-    // 35 types Encre (dont l'extension MoveText) couvrent les 36 types `.ntb`.
+    // 35 types Dowze Note (dont l'extension MoveText) couvrent les 36 types `.ntb`.
     assert_eq!(kinds.len(), 35, "{kinds:?}");
     assert_eq!(ntb_kinds, (1..=36).collect::<BTreeSet<u8>>());
     check_replication(&n);

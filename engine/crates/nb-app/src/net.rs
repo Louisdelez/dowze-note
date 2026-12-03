@@ -35,7 +35,7 @@ pub struct NetRequestRecord {
     pub id: u64,
     pub source: NetSource,
     pub method: String,
-    /// Chemin relatif au serveur Encre (`/v1/…`), ou URL absolue si `external`.
+    /// Chemin relatif au serveur Dowze Note (`/v1/…`), ou URL absolue si `external`.
     pub path: String,
     pub body: Option<Vec<u8>>,
     /// Type du corps (`application/json` par défaut quand `body` est présent).

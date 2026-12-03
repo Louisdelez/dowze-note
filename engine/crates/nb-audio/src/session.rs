@@ -37,8 +37,8 @@ pub const STALE_STREAM_MS: i64 = 30_000;
 pub const FSYNC_EVERY_PAGES: u64 = 10;
 /// Conseil iPad : recommencer un enregistrement au-delà d'une heure.
 pub const LONG_RECORDING_TIP_MS: u64 = 3_600_000;
-/// Préfixe des noms de fichier des enregistrements Encre (sert à reconnaître l'audio importé).
-pub const FILE_PREFIX: &str = "encre-rec-";
+/// Préfixe des noms de fichier des enregistrements Dowze Note (sert à reconnaître l'audio importé).
+pub const FILE_PREFIX: &str = "dowze-note-rec-";
 /// Interpolation maximale de l'horloge audio entre deux blocs reçus.
 const CLOCK_INTERPOLATION_MAX_MS: i64 = 100;
 
@@ -66,7 +66,7 @@ pub struct StreamMeta {
 impl StreamMeta {
     /// Sérialisation texte, une clé par ligne (tolérante aux lignes inconnues).
     pub fn to_text(&self) -> String {
-        let mut s = String::from("encre-audio-stream 1\n");
+        let mut s = String::from("dowze-note-audio-stream 1\n");
         s += &format!("id {}\nnote {}\nstart {}\nmime {}\ntotal {}\nupdate {}\nclosed {}\n", self.id, self.note_id, self.start_time, self.mime, self.total_ms, self.last_update, self.closed as u8);
         for t in &self.takes {
             s += &format!("take {} {}\n", t.start_ms, t.end_ms);
@@ -77,7 +77,7 @@ impl StreamMeta {
     /// Lecture de [`StreamMeta::to_text`].
     pub fn from_text(text: &str) -> Option<StreamMeta> {
         let mut lines = text.lines();
-        if !lines.next()?.starts_with("encre-audio-stream") {
+        if !lines.next()?.starts_with("dowze-note-audio-stream") {
             return None;
         }
         let mut m = StreamMeta::default();
@@ -277,7 +277,7 @@ impl<S: StreamStorage> RecordingSession<S> {
         let encoder = OpusEncoder::new()?;
         let start = start_time.to_string();
         let sink = PageSink { storage, buf: Vec::new() };
-        let writer = OggOpusWriter::new(sink, stream_serial(id), encoder.pre_skip(), &[("ENCODER", "Encre"), ("ENCRE_START", &start)])?;
+        let writer = OggOpusWriter::new(sink, stream_serial(id), encoder.pre_skip(), &[("ENCODER", "Dowze Note"), ("DOWZE_NOTE_START", &start)])?;
         let meta = StreamMeta {
             id: id.to_string(),
             note_id: note_id.to_string(),
@@ -583,7 +583,7 @@ mod tests {
         match fin.create_payload(asset, "Cours") {
             Payload::CreateRecording(p) => {
                 assert_eq!((p.start_time, p.end_time), (t0, t0 + 4000));
-                assert_eq!(p.asset.file_name, "encre-rec-s1.ogg");
+                assert_eq!(p.asset.file_name, "dowze-note-rec-s1.ogg");
             }
             _ => unreachable!(),
         }

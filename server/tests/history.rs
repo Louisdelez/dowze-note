@@ -157,7 +157,7 @@ async fn compaction_snapshot_and_duplicate() {
     }
     assert!(snaps >= 2, "instantanés : {snaps}");
     let r = u.req(Method::GET, &format!("/v1/notes/{note}/snapshot")).send().await.unwrap();
-    let head: u64 = r.headers()["encre-up-to-seq"].to_str().unwrap().parse().unwrap();
+    let head: u64 = r.headers()["dowze-note-up-to-seq"].to_str().unwrap().parse().unwrap();
     let snap = Snapshot::decode(&r.bytes().await.unwrap()).unwrap();
     assert_eq!(&snap.state, w.model.state());
     assert_eq!(head, 122);
@@ -183,15 +183,15 @@ async fn pruned_log_chunk_carries_snapshot() {
     w.type_text(&u, "Bonjour").await;
     w.type_text(&u, " le monde").await;
     let head_before: i64 = sqlx::query_scalar("select head_seq from notes where note_id = $1").bind(note).fetch_one(&srv.st.db).await.unwrap();
-    encre_server::sync::compact::snapshot_note(&srv.st, note, head_before as u64).await.unwrap();
+    dowze_note_server::sync::compact::snapshot_note(&srv.st, note, head_before as u64).await.unwrap();
     srv.clock.advance(100 * 86_400_000);
     w.type_text(&u, " !").await;
-    let pruned = encre_server::sync::compact::prune_ops(&srv.st).await.unwrap();
+    let pruned = dowze_note_server::sync::compact::prune_ops(&srv.st).await.unwrap();
     assert_eq!(pruned, head_before as u64);
 
     for after in [0, 1] {
         let r = u.req(Method::GET, &format!("/v1/notes/{note}/log?after_seq={after}")).send().await.unwrap();
-        assert_eq!(r.headers()["encre-snapshot-seq"], head_before.to_string().as_str());
+        assert_eq!(r.headers()["dowze-note-snapshot-seq"], head_before.to_string().as_str());
         let chunk: nb_proto::LogChunk = nb_proto::decode_value(&r.bytes().await.unwrap()).unwrap();
         let snap = chunk.snapshot.as_ref().expect("instantané");
         assert_eq!((snap.up_to_seq, chunk.from_seq, chunk.ops.len()), (head_before as u64, head_before as u64 + 1, 1));

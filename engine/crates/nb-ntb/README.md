@@ -1,7 +1,7 @@
 # nb-ntb — format `.ntb`
 
 `nb-ntb` lit et écrit le format d'échange de Notability Web/Desktop (`.ntb`). Il passe sans
-perte entre le journal `.ntb` et le journal d'ops d'Encre (`nb-model`). Il importe aussi les
+perte entre le journal `.ntb` et le journal d'ops de Dowze Note (`nb-model`). Il importe aussi les
 anciennes notes iOS (`.note`) en ops, derrière la fonction `legacy-note`.
 
 Le code est écrit uniquement à partir de nos spécifications, `docs/specs/format-ntb.md` et
@@ -12,7 +12,7 @@ repris : toutes les données de test sont fabriquées par nos tests.
 |---|---|
 | `fb` | FlatBuffers minimal, écrit à la main (voir la décision plus bas) |
 | `codec` | Correspondance champ par champ entre les 36 tables d'op et `nb_model::Op`, mêmes `id` et défauts que le `.fbs` |
-| `convert` | Réécriture des extensions Encre à l'écriture ; résolution des valeurs implicites à la lecture |
+| `convert` | Réécriture des extensions Dowze Note à l'écriture ; résolution des valeurs implicites à la lecture |
 | `archive` | Conteneur ZIP |
 | `export` | Couche texte en Markdown, RTF et texte brut ; images de pages via le crochet `PageRenderer` |
 | `images` | Import d'images en pages (PNG, JPEG, GIF, WebP, BMP) |
@@ -68,7 +68,7 @@ sont en deflate avec des dates fixes, et `SchemaVersion` vaut 21.
 
 Avant l'encodage, `convert::to_ntb_ops` rend le journal exprimable en `.ntb` :
 
-| Cas Encre | Écrit en `.ntb` |
+| Cas Dowze Note | Écrit en `.ntb` |
 |---|---|
 | Ancre de page (emplacement de séquence) | Identifiant de page |
 | Déplacement de pages par restauration (annulation) | `MoveTo` après la page qui précède |
@@ -123,8 +123,8 @@ Les autres tests vérifient :
 
 ## Import `.note` (fonction `legacy-note`)
 
-La fonction s'appuie sur le crate `encre-import` du prototype, inclus par chemin. Il décode
-`Session.plist` et produit un `encre_core::Note`, que `legacy::from_core_note` convertit en ops :
+La fonction s'appuie sur le crate `dowze-note-import` du prototype, inclus par chemin. Il décode
+`Session.plist` et produit un `dowze_note_core::Note`, que `legacy::from_core_note` convertit en ops :
 
 - métadonnées ;
 - pages (papier, ou **fond PDF vectoriel** : le PDF d'origine est retrouvé dans le paquet sous
@@ -175,8 +175,8 @@ La fonction s'appuie sur le crate `encre-import` du prototype, inclus par chemin
     référencés et la vignette.
   - `audio/<uuid>` : les flux audio bruts.
 - **Entrées privées du `.ntb`.** Elles permettent une restauration sans perte :
-  - `encre/snapshot` : l'instantané local, car le journal a pu être compacté ;
-  - `encre/ops` : le journal natif qui suit l'instantané, ops d'étude comprises.
+  - `dowze-note/snapshot` : l'instantané local, car le journal a pu être compacté ;
+  - `dowze-note/ops` : le journal natif qui suit l'instantané, ops d'étude comprises.
 - **`restore_library`.**
   - Une note déjà présente est restaurée en **copie**, sous un nouvel identifiant, ou ignorée
     selon `OnConflict`.
@@ -204,7 +204,7 @@ La fonction s'appuie sur le crate `encre-import` du prototype, inclus par chemin
 
 ### Fichiers réels
 
-Si `ENCRE_NTB_SAMPLES` désigne un dossier, `cargo test -p nb-ntb --test formats` relit chaque
+Si `DOWZE_NOTE_NTB_SAMPLES` désigne un dossier, `cargo test -p nb-ntb --test formats` relit chaque
 `.ntb` qu'il contient, sous-dossiers compris. Il le réécrit, le relit, puis compare les ops,
 les assets et l'état matérialisé. Aucun fichier n'est copié dans le dépôt.
 
@@ -226,12 +226,12 @@ les assets et l'état matérialisé. Aucun fichier n'est copié dans le dépôt.
   site 65534.
 - **Notes compactées** : la compaction locale de `nb-store` supprime le début du journal.
   `nb-ntb` doit recevoir le journal complet ; il ne reconstruit pas d'ops à partir d'un état.
-  L'archive de bibliothèque contourne le problème avec l'entrée privée `encre/snapshot`, mais
+  L'archive de bibliothèque contourne le problème avec l'entrée privée `dowze-note/snapshot`, mais
   le `.ntb` d'une note compactée, lu par un autre logiciel, ne contient que la fin du journal.
-- **Graphes de fonctions** (extension Encre `CreateGraph` / `ModifyGraphs`) : pas d'objet
+- **Graphes de fonctions** (extension Dowze Note `CreateGraph` / `ModifyGraphs`) : pas d'objet
   `.ntb` équivalent. Ces ops, et les ops génériques qui visent un graphe (`SetDeleted`,
-  `ModifyPlacements`), sont écrites en entier dans l'entrée ZIP **`encre/ext-ops`**
-  (`b"ENX1"` + postcard, module `ext`) ; le bundle n'en garde que la partie exprimable. Encre
+  `ModifyPlacements`), sont écrites en entier dans l'entrée ZIP **`dowze-note/ext-ops`**
+  (`b"ENX1"` + postcard, module `ext`) ; le bundle n'en garde que la partie exprimable. Dowze Note
   les réinjecte à la lecture (aller-retour exact, test `graphs_survive_roundtrip_in_extension_entry`) ;
   un autre lecteur ignore l'entrée et voit la note sans graphes.
 - **Ops d'étude** (paquets, cartes) : elles n'ont pas d'équivalent `.ntb` et sont omises à

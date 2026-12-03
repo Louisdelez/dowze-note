@@ -1635,7 +1635,7 @@ impl TextEditor {
 
     // ---------------------------------------------------- presse-papiers
 
-    /// Copie la sélection (texte brut, HTML, Markdown, format riche Encre).
+    /// Copie la sélection (texte brut, HTML, Markdown, format riche Dowze Note).
     pub fn copy(&self) -> ClipboardData {
         let frag = RichFragment::from_snapshot(&self.snapshot, self.selection.range());
         ClipboardData::from_fragment(&frag)

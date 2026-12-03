@@ -41,7 +41,7 @@ pub enum SourceKind {
     Google,
     Microsoft,
     Ics,
-    /// Créé dans Encre (formulaire « Ajouter un événement »).
+    /// Créé dans Dowze Note (formulaire « Ajouter un événement »).
     Manual,
     /// Issu d'un import de syllabus.
     Syllabus,
@@ -68,7 +68,7 @@ impl SourceKind {
             "google" => SourceKind::Google,
             "microsoft" => SourceKind::Microsoft,
             "ics" => SourceKind::Ics,
-            "manual" | "encre" => SourceKind::Manual,
+            "manual" | "dowze-note" => SourceKind::Manual,
             "syllabus" => SourceKind::Syllabus,
             _ => SourceKind::Other,
         }

@@ -1,6 +1,6 @@
-# Architecture d'Encre
+# Architecture de Dowze Note
 
-Encre suit une règle simple : **toute la logique est dans un moteur Rust commun, chaque application ne fait
+Dowze Note suit une règle simple : **toute la logique est dans un moteur Rust commun, chaque application ne fait
 que l'affichage et l'accès au système.** Aucune ligne de Swift, Kotlin ou Java n'est écrite à la main.
 
 ```
@@ -17,7 +17,7 @@ que l'affichage et l'accès au système.** Aucune ligne de Swift, Kotlin ou Java
                 └──────────────▲────────────────────────────────────────┼──┘
                                │ AppCore::dispatch(Command) → Reply      │ WebSocket + REST
       ┌──────────────┬─────────┴────┬──────────────┬───────────────┐     │
-      │ encre-desktop│ encre-web    │ encre-ios    │ encre-android │     ▼
+      │ dowze-note-desktop│ dowze-note-web    │ dowze-note-ios    │ dowze-note-android │     ▼
       │ Slint + Skia │ Dioxus (DOM) │ UIKit (objc2)│ Slint + JNI   │   server/
       └──────────────┴──────────────┴──────────────┴───────────────┘   axum + PostgreSQL
 ```
@@ -47,10 +47,10 @@ que l'affichage et l'accès au système.** Aucune ligne de Swift, Kotlin ou Java
 
 | Dossier | Plateformes | Interface | Particularités |
 |---|---|---|---|
-| `apps/encre-desktop` | macOS, Windows, Linux | Slint (rendu Skia) + canevas wgpu | `crates/encre-sys` : barre des menus, ouverture de session, notifications, mises à jour Velopack, instance unique ; scripts d'empaquetage dans `packaging/`. |
-| `apps/encre-web` | Web, PWA | Dioxus web (DOM) + WebGPU/WebGL2 | Modules chargés à la demande (export, services, reconnaissance), Web Workers pour le PDF et l'audio, service worker hors ligne. |
-| `apps/encre-ios` | iPadOS, iOS | UIKit piloté par objc2 | Une scène par note sur iPad, Apple Pencil (double tape, pression, survol), StoreKit, Sign in with Apple. |
-| `apps/encre-android` | Android | Slint + pont AccessKit pour TalkBack | Classes Java exigées par Android générées en bytecode par Rust (`crates/dexgen`), construction sans Gradle (`cargo xtask`). |
+| `apps/dowze-note-desktop` | macOS, Windows, Linux | Slint (rendu Skia) + canevas wgpu | `crates/dowze-note-sys` : barre des menus, ouverture de session, notifications, mises à jour Velopack, instance unique ; scripts d'empaquetage dans `packaging/`. |
+| `apps/dowze-note-web` | Web, PWA | Dioxus web (DOM) + WebGPU/WebGL2 | Modules chargés à la demande (export, services, reconnaissance), Web Workers pour le PDF et l'audio, service worker hors ligne. |
+| `apps/dowze-note-ios` | iPadOS, iOS | UIKit piloté par objc2 | Une scène par note sur iPad, Apple Pencil (double tape, pression, survol), StoreKit, Sign in with Apple. |
+| `apps/dowze-note-android` | Android | Slint + pont AccessKit pour TalkBack | Classes Java exigées par Android générées en bytecode par Rust (`crates/dexgen`), construction sans Gradle (`cargo xtask`). |
 
 ## Le serveur (`server/`)
 
@@ -70,6 +70,6 @@ Il est **facultatif** : sans lui, chaque appareil fonctionne seul.
 
 ## Dossiers historiques
 
-- `apps/encre`, `crates/encre-core`, `crates/encre-import` : premier prototype (Dioxus), remplacé par
+- `apps/dowze-note`, `crates/dowze-note-core`, `crates/dowze-note-import` : premier prototype (Dioxus), remplacé par
   l'architecture ci-dessus. Conservé pour mémoire.
 - `spikes/` : expériences de la phase 0 (interface, canevas) qui ont servi à choisir les technologies.

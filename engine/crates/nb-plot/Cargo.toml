@@ -1,6 +1,6 @@
 [package]
 name = "nb-plot"
-description = "Encre : traceur de fonctions (analyseur d'expressions, échantillonnage adaptatif, racines, intersections, asymptotes, axes) → polylignes et étiquettes pour nb-render. Rust pur, wasm."
+description = "Dowze Note : traceur de fonctions (analyseur d'expressions, échantillonnage adaptatif, racines, intersections, asymptotes, axes) → polylignes et étiquettes pour nb-render. Rust pur, wasm."
 edition.workspace = true
 license.workspace = true
 version.workspace = true

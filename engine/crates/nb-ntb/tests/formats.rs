@@ -202,11 +202,11 @@ fn library_archive_on_sqlite() {
     assert_eq!(b.open_note(Uuid(42), SiteId(5)).unwrap().state(), original.state());
 }
 
-/// Crochet de fichiers réels : si `ENCRE_NTB_SAMPLES` désigne un dossier, chaque `.ntb` qu'il
+/// Crochet de fichiers réels : si `DOWZE_NOTE_NTB_SAMPLES` désigne un dossier, chaque `.ntb` qu'il
 /// contient (sous-dossiers compris) doit se relire à l'identique après réécriture.
 #[test]
 fn real_samples_roundtrip() {
-    let Some(dir) = std::env::var_os("ENCRE_NTB_SAMPLES") else { return };
+    let Some(dir) = std::env::var_os("DOWZE_NOTE_NTB_SAMPLES") else { return };
     let mut stack = vec![std::path::PathBuf::from(dir)];
     let mut count = 0;
     while let Some(d) = stack.pop() {
@@ -232,5 +232,5 @@ fn real_samples_roundtrip() {
             count += 1;
         }
     }
-    eprintln!("ENCRE_NTB_SAMPLES : {count} fichiers relus");
+    eprintln!("DOWZE_NOTE_NTB_SAMPLES : {count} fichiers relus");
 }

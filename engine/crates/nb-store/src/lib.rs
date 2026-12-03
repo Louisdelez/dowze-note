@@ -1,4 +1,4 @@
-//! # nb-store — stockage local d'Encre
+//! # nb-store — stockage local de Dowze Note
 //!
 //! Persistance de la bibliothèque et des notes selon `docs/specs/persistance.md` :
 //! résumés de notes, organiseurs (dossiers, sujets, séparateurs), espaces de travail, journal

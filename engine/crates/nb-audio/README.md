@@ -1,4 +1,4 @@
-# nb-audio — l'audio d'Encre
+# nb-audio — l'audio de Dowze Note
 
 `nb-audio` enregistre l'audio pendant la prise de notes, le relit, synchronise l'encre avec le son
 (« relecture synchronisée ») et monte les enregistrements. Tout est en Rust, codecs compris :

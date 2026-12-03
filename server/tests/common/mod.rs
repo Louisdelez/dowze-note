@@ -1,8 +1,8 @@
 //! Banc d'essai commun : serveur réel sur une base PostgreSQL jetable, clients HTTP et
 //! WebSocket.
 //!
-//! Base : `ENCRE_TEST_DATABASE_URL` (défaut `postgres://encre@127.0.0.1:55432/postgres`) ; chaque
-//! serveur crée sa propre base `encre_t_<aléa>` et la supprime à l'arrêt.
+//! Base : `DOWZE_NOTE_TEST_DATABASE_URL` (défaut `postgres://dowze_note@127.0.0.1:55432/postgres`) ; chaque
+//! serveur crée sa propre base `dowze_note_t_<aléa>` et la supprime à l'arrêt.
 
 #![allow(dead_code)]
 
@@ -10,10 +10,10 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use encre_server::config::Config;
-use encre_server::mailer::CaptureMailer;
-use encre_server::util::ManualClock;
-use encre_server::{AppState, Providers};
+use dowze_note_server::config::Config;
+use dowze_note_server::mailer::CaptureMailer;
+use dowze_note_server::util::ManualClock;
+use dowze_note_server::{AppState, Providers};
 use futures::{SinkExt, StreamExt};
 use nb_proto::{Envelope, Message};
 use serde_json::{json, Value};
@@ -25,7 +25,7 @@ use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 use uuid::Uuid;
 
 pub fn admin_url() -> String {
-    std::env::var("ENCRE_TEST_DATABASE_URL").unwrap_or_else(|_| "postgres://encre@127.0.0.1:55432/postgres".into())
+    std::env::var("DOWZE_NOTE_TEST_DATABASE_URL").unwrap_or_else(|_| "postgres://dowze_note@127.0.0.1:55432/postgres".into())
 }
 
 pub struct TestServer {
@@ -68,34 +68,34 @@ pub async fn start() -> TestServer {
 
 pub async fn start_with(opts: Options) -> TestServer {
     let _ = tracing_subscriber_init();
-    let db_name = format!("encre_t_{}", Uuid::new_v4().simple());
+    let db_name = format!("dowze_note_t_{}", Uuid::new_v4().simple());
     let mut admin = sqlx::PgConnection::connect(&admin_url()).await.expect("PostgreSQL de test (voir README)");
     sqlx::query(&format!("create database {db_name}")).execute(&mut admin).await.unwrap();
     admin.close().await.ok();
     let base_url = admin_url();
     let db_url = format!("{}/{db_name}", base_url.rsplit_once('/').unwrap().0);
-    let dir = std::env::temp_dir().join(format!("encre-test-{}", Uuid::new_v4().simple()));
+    let dir = std::env::temp_dir().join(format!("dowze-note-test-{}", Uuid::new_v4().simple()));
     std::fs::create_dir_all(&dir).unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     let mut cfg = Config::for_tests(&db_url, dir.to_str().unwrap());
     cfg.public_url = format!("http://{addr}");
     cfg.snapshot_every_ops = opts.snapshot_every_ops;
-    let http = encre_server::http_client();
+    let http = dowze_note_server::http_client();
     let mut providers = Providers::from_config(&cfg, &http);
     let mailer = Arc::new(CaptureMailer::default());
     let clock = ManualClock::new();
     providers.mailer = mailer.clone();
     providers.clock = clock.clone();
-    providers.dns = Arc::new(encre_server::orgs::AcceptAllDns);
+    providers.dns = Arc::new(dowze_note_server::orgs::AcceptAllDns);
     if let Some(f) = opts.configure {
         f(&mut cfg, &mut providers);
     }
-    let st = encre_server::build(cfg, providers).await.expect("démarrage du serveur");
+    let st = dowze_note_server::build(cfg, providers).await.expect("démarrage du serveur");
     let (tx, rx) = oneshot::channel::<()>();
     let st2 = st.clone();
     let task = tokio::spawn(async move {
-        encre_server::serve(st2, listener, async {
+        dowze_note_server::serve(st2, listener, async {
             let _ = rx.await;
         })
         .await
@@ -104,7 +104,7 @@ pub async fn start_with(opts: Options) -> TestServer {
     let client = reqwest::Client::builder()
         .default_headers({
             let mut h = reqwest::header::HeaderMap::new();
-            h.insert("encre-client", "test/1.0.0 (1)".parse().unwrap());
+            h.insert("dowze-note-client", "test/1.0.0 (1)".parse().unwrap());
             h
         })
         .redirect(reqwest::redirect::Policy::none())
@@ -114,8 +114,8 @@ pub async fn start_with(opts: Options) -> TestServer {
 }
 
 fn tracing_subscriber_init() -> Option<()> {
-    if std::env::var("ENCRE_TEST_LOG").is_ok() {
-        encre_server::telemetry::init(None);
+    if std::env::var("DOWZE_NOTE_TEST_LOG").is_ok() {
+        dowze_note_server::telemetry::init(None);
     }
     Some(())
 }
@@ -180,7 +180,7 @@ impl TestUser {
     pub fn req(&self, m: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
         let mut r = self.http.request(m, format!("{}{path}", self.base)).bearer_auth(&self.access);
         if !self.device_id.is_nil() {
-            r = r.header("encre-device", self.device_id.to_string());
+            r = r.header("dowze-note-device", self.device_id.to_string());
         }
         r
     }

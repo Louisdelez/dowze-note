@@ -39,7 +39,7 @@ index::HandwritingIndex : file + empreintes de l'indexation en arrière-plan
 |---|---|---|
 | (aucune) | cœur : segmentation, rendu, alignement, index, langues, OCR/maths (interfaces), emplacement MyScript | toutes, wasm compris |
 | `onnx` | rten 0.28 : **PaddleOCR PP-OCRv5** (OCR par défaut hors Apple, repli d'écriture), Pix2Text MFR | toutes, wasm compris |
-| `trocr-research` | TrOCR — **recherche seulement** (poids IAM, non commerciaux). Hors défaut ; une construction **release** échoue sans `ENCRE_ALLOW_RESEARCH_MODELS=1` (assertion à la compilation) | bancs |
+| `trocr-research` | TrOCR — **recherche seulement** (poids IAM, non commerciaux). Hors défaut ; une construction **release** échoue sans `DOWZE_NOTE_ALLOW_RESEARCH_MODELS=1` (assertion à la compilation) | bancs |
 | `ocrs` | ocrs 0.14 — OCR léger de repli (ASCII) | toutes, wasm compris |
 | `vision` | objc2-vision 0.3 | macOS, iOS (sans effet ailleurs) |
 | `windows-ink` | windows 0.62 | Windows (sans effet ailleurs) |
@@ -54,7 +54,7 @@ télécharge au premier usage puis fournit les octets (`BytesSource`) ou le doss
 
 | Modèle | Usage | Licence | Taille | Remarques |
 |---|---|---|---|---|
-| PaddleOCR **PP-OCRv5** : reconnaissance `latin_PP-OCRv5_mobile_rec` (32 langues latines, 836 caractères), `eslav_…` (cyrillique), `en_…` ; détection **PP-OCRv5 mobile** (défaut), PP-OCRv3 mobile ou PP-OCRv5 serveur ; orientation `PP-LCNet_x1_0_doc_ori` | OCR (défaut hors Apple), redressement des pages, repli d'écriture | **Apache-2.0** (PaddleOCR, poids officiels `PaddlePaddle/*`) | rec. 7,9–8,0 Mo par langue ; dét. 4,8 Mo (v5 mobile), 2,4 Mo (v3 mobile), 88 Mo (v5 serveur) ; orientation 6,8 Mo ; défaut 27,5 Mo (dét. + latin + cyrillique + orientation) | **artefacts Encre** : convertis par nous depuis les poids officiels (§ Provenance), empreintes dans `models.sha256` |
+| PaddleOCR **PP-OCRv5** : reconnaissance `latin_PP-OCRv5_mobile_rec` (32 langues latines, 836 caractères), `eslav_…` (cyrillique), `en_…` ; détection **PP-OCRv5 mobile** (défaut), PP-OCRv3 mobile ou PP-OCRv5 serveur ; orientation `PP-LCNet_x1_0_doc_ori` | OCR (défaut hors Apple), redressement des pages, repli d'écriture | **Apache-2.0** (PaddleOCR, poids officiels `PaddlePaddle/*`) | rec. 7,9–8,0 Mo par langue ; dét. 4,8 Mo (v5 mobile), 2,4 Mo (v3 mobile), 88 Mo (v5 serveur) ; orientation 6,8 Mo ; défaut 27,5 Mo (dét. + latin + cyrillique + orientation) | **artefacts Dowze Note** : convertis par nous depuis les poids officiels (§ Provenance), empreintes dans `models.sha256` |
 | `Xenova/trocr-small-handwritten` (ONNX de `microsoft/trocr-small-handwritten`) — **recherche seulement** | écriture (anglais) | MIT (dépôt Xenova ; code TrOCR de Microsoft sous MIT ; la fiche Microsoft du modèle *small* ne porte pas de licence) | 246 Mo f32, 63 Mo int8 | affiné sur **IAM**, dont les conditions d'usage visent la recherche non commerciale : risque juridique à faire valider |
 | `Xenova/trocr-base-handwritten` | écriture (anglais) | MIT (fiche Microsoft *base* : MIT) | 1,3 Go f32, 337 Mo int8 | même remarque IAM |
 | `breezedeus/pix2text-mfr-1.5` | maths → LaTeX | MIT | 120 Mo f32 (encodeur 87,5 + décodeur 32) | TrOCR adapté aux formules imprimées et manuscrites ; **ONNX publié par l'auteur du modèle** (pas de conversion tierce ; pas de poids PyTorch publiés à reconvertir) ; révision figée `1cef9f0`, empreintes dans `models.sha256` |
@@ -79,7 +79,7 @@ fabriquer l'encre de test, jamais copiées ni distribuées. Aucun jeu de donnée
 | Modèles « en ligne » ouverts (trajectoires) | — | pas trouvé de modèle multilingue de qualité production sous licence permissive (Zinnia : BSD, caractères CJK seulement ; Tegaki : GPL) ; recherche non exhaustive |
 | Google ML Kit Digital Ink (Android, iOS) | gratuit, **propriétaire** (conditions Google) | en ligne, 300+ langues, sur l'appareil ; à évaluer par le propriétaire pour Android |
 
-## Provenance des modèles (artefacts Encre)
+## Provenance des modèles (artefacts Dowze Note)
 
 PP-OCRv5 et le classifieur d'orientation sont **convertis par nous** depuis les poids officiels
 `PaddlePaddle/*` (Hugging Face, révisions figées dans `tools/ppocr-convert.sh`), dans un
@@ -87,7 +87,7 @@ environnement Python isolé **hors du dépôt** :
 
 ```sh
 sh crates/nb-recognize/tools/ppocr-convert.sh /chemin/temporaire   # venv, paddle2onnx, conversion
-ENCRE_MODELS_SRC=/chemin/temporaire/encre-models sh crates/nb-recognize/fetch-models.sh ppocr
+DOWZE_NOTE_MODELS_SRC=/chemin/temporaire/dowze-note-models sh crates/nb-recognize/fetch-models.sh ppocr
 ```
 
 1. `uv venv --python 3.12` ; `paddlepaddle==3.0.0` (dernière roue macOS x86_64),
@@ -108,8 +108,8 @@ ENCRE_MODELS_SRC=/chemin/temporaire/encre-models sh crates/nb-recognize/fetch-mo
    poids officiels actuels). La conversion est déterministe : deux exécutions donnent les mêmes
    octets (SHA-256 identiques).
 6. Empreintes : `models.sha256` (vérifiées par `fetch-models.sh`). En attendant l'hébergement
-   du propriétaire, `ENCRE_MODELS_BASE` pointe vers une URL provisoire non résolue :
-   installation par `ENCRE_MODELS_SRC=<dossier>`.
+   du propriétaire, `DOWZE_NOTE_MODELS_BASE` pointe vers une URL provisoire non résolue :
+   installation par `DOWZE_NOTE_MODELS_SRC=<dossier>`.
 
 Pix2Text MFR : ONNX publiés **par l'auteur du modèle** (breezedeus, MIT) — pas de tiers, et
 pas de poids PyTorch publiés à reconvertir ; révision figée et empreintes. ocrs : modèles
@@ -284,14 +284,14 @@ demande les en-têtes C de Windows). Banc : `cargo run --release -p nb-recognize
 - **Maths** : formules sur plusieurs lignes, matrices, systèmes non testés ; casse des lettres
   isolées peu fiable. Chimie et unités (inventaire §11) non testées.
 - **Graphes** : entité `EntityBody::Graph` (ops `CreateGraph` / `ModifyGraphs`, extension
-  Encre) ; en `.ntb`, entrée d'extension `encre/ext-ops` (relue par Encre, ignorée par les
+  Dowze Note) ; en `.ntb`, entrée d'extension `dowze-note/ext-ops` (relue par Dowze Note, ignorée par les
   autres lecteurs : la note s'y affiche sans ses graphes). Rotation et échelle respectées au
   rendu, à la touche et à l'export PDF ; les étiquettes ne tournent pas avec un cisaillement
   (placements non conformes refusés ailleurs).
 - **PP-OCRv5** : pages tournées de 90°/180°/270° redressées ; texte en biais (autres angles)
   non traité (boîtes alignées) ; chinois, japonais, coréen, thaï non mesurés ; exécuté en wasm
   sous Node, pas dans un navigateur. Artefacts à héberger par le propriétaire
-  (`ENCRE_MODELS_BASE`, URL provisoire non résolue).
+  (`DOWZE_NOTE_MODELS_BASE`, URL provisoire non résolue).
 - **Index** : la reconnaissance tourne sur le fil appelant (au repos, une page à la fois) ; pas
   encore de fil de fond dédié. Le rattachement mots ↔ traits n'est pas persisté (recalculé).
 - Licences de modèles : relevées sur les fiches Hugging Face et les dépôts ; la question IAM

@@ -9,7 +9,7 @@ plutôt que de recopier les types.
 - **WebSocket.** Chaque trame est **binaire** : un octet de version (`PROTOCOL_VERSION = 2`),
   puis une `Envelope { msg_id, reply_to, body: Message }` encodée en postcard. Les fonctions
   `encode` et `decode` s'en chargent ; une version inconnue renvoie `ProtoError::Version`.
-- **REST.** Les corps `application/vnd.encre.ops` (`OpBatch`, `OpResults`, `LogChunk`) suivent
+- **REST.** Les corps `application/vnd.dowze-note.ops` (`OpBatch`, `OpResults`, `LogChunk`) suivent
   le même schéma, avec `encode_value` et `decode_value`.
 - **Ops.** Elles voyagent déjà encodées : `WireOp { id, seq, bytes }`, où `bytes` provient de
   `nb_model::codec::encode_op`. Le serveur vérifie le rang et les tailles sans décoder la

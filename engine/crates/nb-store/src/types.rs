@@ -11,7 +11,7 @@ pub type NoteId = Uuid;
 pub enum StoreError {
     /// Erreur SQLite (natif).
     Sqlite(String),
-    /// Base créée par une version plus récente d'Encre : jamais rétrogradée silencieusement.
+    /// Base créée par une version plus récente de Dowze Note : jamais rétrogradée silencieusement.
     TooNew {
         /// Version trouvée.
         found: u32,
@@ -31,7 +31,7 @@ impl core::fmt::Display for StoreError {
         match self {
             StoreError::Sqlite(e) => write!(f, "SQLite : {e}"),
             StoreError::TooNew { found, supported } => {
-                write!(f, "base en version {found}, plus récente que {supported} : mise à jour d'Encre requise")
+                write!(f, "base en version {found}, plus récente que {supported} : mise à jour de Dowze Note requise")
             }
             StoreError::Corrupt(e) => write!(f, "données illisibles : {e}"),
             StoreError::NotFound(what) => write!(f, "{what} introuvable"),

@@ -1,14 +1,14 @@
 //! Import des anciennes notes iOS (`.note` / `.nbn` zippé) en ops `nb-model`.
 //!
 //! Le décodage de l'archive à clés (`Session.plist`, `docs/FORMATS_NOTABILITY.md`) est celui du
-//! prototype (`encre-import`), qui produit un document à plat (`encre_core::Note`) ; ce module le
-//! convertit en journal d'ops Encre : métadonnées, pages (papier ou **fond PDF vectoriel**,
+//! prototype (`dowze-note-import`), qui produit un document à plat (`dowze_note_core::Note`) ; ce module le
+//! convertit en journal d'ops Dowze Note : métadonnées, pages (papier ou **fond PDF vectoriel**,
 //! retrouvé dans le paquet), traits, blocs de texte stylés, images, enregistrements.
 
 use std::collections::BTreeMap;
 use std::io::{Cursor, Read};
 
-use encre_core::{Element, InkKind, TextAlign};
+use dowze_note_core::{Element, InkKind, TextAlign};
 use nb_model::entities::*;
 use nb_model::ids::{AssetHash, SiteId};
 use nb_model::note::{Note, NoteHeader};
@@ -42,10 +42,10 @@ impl core::fmt::Display for LegacyError {
 
 impl std::error::Error for LegacyError {}
 
-/// Importe un `.note` : décodage par `encre-import`, puis conversion en ops. Les PDF du paquet
+/// Importe un `.note` : décodage par `dowze-note-import`, puis conversion en ops. Les PDF du paquet
 /// (`…/PDFs/<nom>`) sont repris tels quels comme fonds de page.
 pub fn import_note(name: &str, bytes: &[u8], now: i64) -> Result<LegacyNote, LegacyError> {
-    let note = encre_import::notability::import_note_named(Some(name), bytes, now).map_err(|e| LegacyError(e.to_string()))?;
+    let note = dowze_note_import::notability::import_note_named(Some(name), bytes, now).map_err(|e| LegacyError(e.to_string()))?;
     let mut pdfs = BTreeMap::new();
     if let Ok(mut z) = zip::ZipArchive::new(Cursor::new(bytes)) {
         let names: Vec<String> = z.file_names().map(str::to_owned).collect();
@@ -67,12 +67,12 @@ pub fn import_note(name: &str, bytes: &[u8], now: i64) -> Result<LegacyNote, Leg
     Ok(from_core_note(&note, &pdfs))
 }
 
-fn color(c: encre_core::Color) -> Color {
+fn color(c: dowze_note_core::Color) -> Color {
     Color { r: c.r, g: c.g, b: c.b, a: c.a }
 }
 
-fn paper_of(p: &encre_core::Paper) -> Paper {
-    use encre_core::paper::PaperStyle as S;
+fn paper_of(p: &dowze_note_core::Paper) -> Paper {
+    use dowze_note_core::paper::PaperStyle as S;
     let flair = match p.style {
         S::Blank => None,
         S::Lined | S::WideLined | S::LinedMargin | S::Cornell | S::Music => Some(Flair::Lines),
@@ -89,8 +89,8 @@ fn paper_of(p: &encre_core::Paper) -> Paper {
     }
 }
 
-/// Page PDF d'origine d'un fond rastérisé par `encre-import` (asset nommé « <fichier> p<n> »).
-fn pdf_source<'a>(asset: &encre_core::Asset, pdfs: &'a BTreeMap<String, Vec<u8>>) -> Option<(&'a String, &'a Vec<u8>, u32)> {
+/// Page PDF d'origine d'un fond rastérisé par `dowze-note-import` (asset nommé « <fichier> p<n> »).
+fn pdf_source<'a>(asset: &dowze_note_core::Asset, pdfs: &'a BTreeMap<String, Vec<u8>>) -> Option<(&'a String, &'a Vec<u8>, u32)> {
     let (file, page) = asset.name.rsplit_once(" p")?;
     let page: u32 = page.parse().ok()?;
     let (k, v) = pdfs.get_key_value(file)?;
@@ -99,7 +99,7 @@ fn pdf_source<'a>(asset: &encre_core::Asset, pdfs: &'a BTreeMap<String, Vec<u8>>
 
 /// Convertit un document du prototype en journal d'ops. `pdfs` : PDF d'origine par nom de
 /// fichier, pour retrouver les fonds de page vectoriels.
-pub fn from_core_note(note: &encre_core::Note, pdfs: &BTreeMap<String, Vec<u8>>) -> LegacyNote {
+pub fn from_core_note(note: &dowze_note_core::Note, pdfs: &BTreeMap<String, Vec<u8>>) -> LegacyNote {
     let mut n = Note::new(NoteHeader { created_at: note.created, ..Default::default() }, SiteId(0));
     let mut assets: BTreeMap<AssetHash, Vec<u8>> = BTreeMap::new();
     let put_asset = |bytes: Vec<u8>, assets: &mut BTreeMap<AssetHash, Vec<u8>>| -> (AssetHash, u64) {
@@ -121,7 +121,7 @@ pub fn from_core_note(note: &encre_core::Note, pdfs: &BTreeMap<String, Vec<u8>>)
             if let Some(asset) = note.assets.get(&bg.asset) {
                 match pdf_source(asset, pdfs) {
                     Some((file, bytes, index)) => {
-                        let total = encre_import::pdf::page_count(bytes).map(|c| c as u32).unwrap_or(index + 1);
+                        let total = dowze_note_import::pdf::page_count(bytes).map(|c| c as u32).unwrap_or(index + 1);
                         let (hash, len) = put_asset(bytes.clone(), &mut assets);
                         background.paper = None;
                         background.pdf = Some(PdfPageSource {
@@ -208,7 +208,7 @@ pub fn from_core_note(note: &encre_core::Note, pdfs: &BTreeMap<String, Vec<u8>>)
                             bold: t.bold.then_some(true),
                             italic: t.italic.then_some(true),
                             underline: t.underline.then_some(true),
-                            color: (t.color != encre_core::Color::BLACK).then_some(Some(color(t.color))),
+                            color: (t.color != dowze_note_core::Color::BLACK).then_some(Some(color(t.color))),
                             font_size: Some(Some(t.font_size)),
                             font_family: (t.font != "sans-serif").then(|| Some(t.font.clone())),
                             ..Default::default()

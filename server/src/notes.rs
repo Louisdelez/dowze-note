@@ -22,7 +22,7 @@ use crate::util::{new_id, to_nb, JsonBody, Role};
 use crate::AppState;
 
 /// Type MIME des corps binaires.
-pub const OPS_MIME: &str = "application/vnd.encre.ops";
+pub const OPS_MIME: &str = "application/vnd.dowze-note.ops";
 
 /// Routeur.
 pub fn router() -> Router<AppState> {
@@ -53,7 +53,7 @@ pub fn result_json(r: &OpResult) -> Value {
 }
 
 async fn require_device(st: &AppState, user: &AuthUser, explicit: Option<Uuid>) -> ApiResult<Uuid> {
-    let d = explicit.or(user.device_id).ok_or_else(|| ApiError::invalid("appareil requis (Encre-Device)"))?;
+    let d = explicit.or(user.device_id).ok_or_else(|| ApiError::invalid("appareil requis (Dowze-Note-Device)"))?;
     let ok: bool = sqlx::query_scalar("select exists(select 1 from devices where device_id = $1 and user_id = $2 and revoked_at_ms is null)")
         .bind(d)
         .bind(user.user_id)
@@ -188,12 +188,12 @@ pub async fn log_chunk(st: &AppState, id: Uuid, after: u64, upto: Option<u64>, l
     Ok(LogChunk { note_id: to_nb(id), from_seq: after + 1, to_seq: to, head_seq: head, ops, snapshot })
 }
 
-/// Réponse binaire d'un morceau de journal ; l'en-tête `Encre-Snapshot-Seq` est conservé pour
+/// Réponse binaire d'un morceau de journal ; l'en-tête `Dowze-Note-Snapshot-Seq` est conservé pour
 /// les outils (le client lit `LogChunk::snapshot`).
 pub fn log_response(chunk: &LogChunk) -> Response {
     let mut r = binary(nb_proto::encode_value(chunk));
     if let Some(s) = &chunk.snapshot {
-        r.headers_mut().insert("encre-snapshot-seq", HeaderValue::from(s.up_to_seq));
+        r.headers_mut().insert("dowze-note-snapshot-seq", HeaderValue::from(s.up_to_seq));
     }
     r
 }
@@ -241,7 +241,7 @@ async fn get_snapshot(State(st): State<AppState>, user: AuthUser, Path(id): Path
         }
     };
     let mut r = ([(header::CONTENT_TYPE, HeaderValue::from_static(OPS_MIME))], bytes).into_response();
-    r.headers_mut().insert("encre-up-to-seq", HeaderValue::from(head));
+    r.headers_mut().insert("dowze-note-up-to-seq", HeaderValue::from(head));
     Ok(r)
 }
 

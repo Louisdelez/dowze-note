@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/encre-core", "crates/encre-import", "apps/encre"]
+members = ["crates/dowze-note-core", "crates/dowze-note-import", "apps/dowze-note"]
 exclude = ["spikes", "engine"]
 
 [workspace.package]
@@ -18,8 +18,8 @@ thiserror = "2"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 pdf-writer = "0.15"
 plist = "1"
-encre-core = { path = "crates/encre-core" }
-encre-import = { path = "crates/encre-import" }
+dowze-note-core = { path = "crates/dowze-note-core" }
+dowze-note-import = { path = "crates/dowze-note-import" }
 
 [profile.release]
 opt-level = "z"

@@ -1,4 +1,4 @@
--- Schéma initial du serveur Encre (docs/specs/api-serveur.md §22).
+-- Schéma initial du serveur Dowze Note (docs/specs/api-serveur.md §22).
 -- Conventions : identifiants UUID (v7 côté application), horodatages en millisecondes epoch (bigint).
 
 -- ---------------------------------------------------------------- comptes

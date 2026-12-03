@@ -1,4 +1,4 @@
-//! # nb-search — recherche plein texte d'Encre
+//! # nb-search — recherche plein texte de Dowze Note
 //!
 //! Titres, texte tapé, commentaires, texte des PDF (boîtes de caractères fournies par
 //! `nb-pdf`), résultats de reconnaissance d'écriture et transcriptions :

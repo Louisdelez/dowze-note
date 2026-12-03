@@ -1,0 +1,847 @@
+import { Tr } from "theme.slint";
+// Structures et globals échangés avec Rust (nb-app). Les vues sont reconstruites par Rust à
+// partir des modèles de vue de nb-app ; Slint ne fait que présenter et relayer les actions.
+
+export struct SideRow {
+    id: string,
+    kind: int,          // 0 collection, 1 en-tête, 2 dossier, 3 sujet, 4 séparateur
+    title: string,
+    emoji: string,
+    color: color,
+    has-color: bool,
+    depth: int,
+    count: int,
+    expanded: bool,
+    has-children: bool,
+    selected: bool,
+    renaming: bool,
+}
+
+export struct SnipPart {
+    text: string,
+    hl: bool,
+}
+
+export struct NoteCard {
+    id: string,
+    title: string,
+    folder: string,
+    folder-color: color,
+    has-folder-color: bool,
+    date: string,
+    favorite: bool,
+    selected: bool,
+    pages: int,
+    thumb: image,
+    has-thumb: bool,
+    days-left: int,
+    // Recherche : extrait (morceaux surlignés ou non) et origine (« Texte », « PDF »…).
+    snippet: [SnipPart],
+    snippet-source: string,
+}
+
+export struct DeckItem {
+    id: string,
+    name: string,
+    cards: int,
+    new: int,
+    learning: int,
+    review: int,
+}
+
+export struct StudyCard {
+    id: string,
+    front: string,
+    back: string,
+    suspended: bool,
+}
+
+export struct ToolItem {
+    id: int,
+    kind: string,       // pen pencil highlighter calligraphy eraser lasso shapes text insert hand zoom tape ruler laser comment record
+    label: string,
+    icon: image,
+    color: color,
+    inks: bool,
+    toggled: bool,      // règle / loupe affichées
+}
+
+export struct PresetItem {
+    color: color,
+    width: float,
+}
+
+export struct PageItem {
+    index: int,
+    paper: int,         // 0 vierge 1 lignes 2 quadrillage 3 points
+    size: string,
+    bookmarked: bool,
+    current: bool,
+    thumb: image,       // rendu réel de la page (gestionnaire de pages)
+    has-thumb: bool,
+}
+
+// Asset pas encore téléchargé (synchronisation) : repère dessiné sur la page.
+export struct MissingItem {
+    pane: int,
+    kind: int,          // 0 image, 1 page PDF
+    x: length,
+    y: length,
+    w: length,
+    h: length,
+}
+
+export struct TextBoxItem {
+    pane: int,
+    id: string,
+    x: length,
+    y: length,
+    w: length,
+    h: length,
+    text: string,
+    font-size: length,
+    editing: bool,
+}
+
+export struct TabItem {
+    id: string,
+    title: string,
+    active: bool,
+}
+
+export struct SwitchItem {
+    id: string,
+    title: string,
+    subtitle: string,
+    open: bool,          // déjà ouverte dans un onglet
+}
+
+export struct PickItem {
+    id: string,
+    name: string,
+    category: string,
+    thumb: image,
+    has-thumb: bool,
+}
+
+export struct CustomRow {
+    index: int,
+    label: string,
+    icon: image,
+    color: color,
+    can-duplicate: bool,
+    hidden: bool,
+}
+
+export global Lib {
+    in-out property <[SideRow]> rows;
+    in-out property <[NoteCard]> cards;
+    in-out property <string> title: Tr.t("library-all-notes");
+    in-out property <bool> grid: true;
+    in-out property <int> sort-key: 2;          // 0 nom, 1 modification, 2 création
+    in-out property <bool> sort-asc;
+    in-out property <string> query;
+    in-out property <bool> searching;
+    in-out property <[string]> recent-searches;
+    in-out property <[SideRow]> folder-results;
+    in-out property <bool> select-mode;
+    in-out property <int> selected-count;
+    in-out property <string> empty-text;
+    in-out property <bool> is-trash;
+    in-out property <int> trash-count;
+    callback select-row(string);
+    callback toggle-row(string);
+    callback new-folder(string /* parent ("" = racine) */, int /* 2 dossier, 3 sujet, 4 séparateur */);
+    callback rename-folder(string, string);
+    callback begin-rename(string);
+    callback edit-folder(string);
+    callback delete-folder(string);
+    callback open-note(string);
+    callback open-note-window(string);
+    callback card-clicked(string, bool /* ajout à la sélection (⌘/⇧) */);
+    callback new-note();
+    callback new-whiteboard();
+    callback record-note();
+    callback import();
+    callback search(string);
+    callback search-commit();
+    callback search-close();
+    callback pick-recent(string);
+    callback remove-recent(string);
+    callback set-sort(int, bool);
+    callback set-grid(bool);
+    callback set-select-mode(bool);
+    callback select-all();
+    callback deselect-all();
+    callback duplicate(string);       // "" = sélection
+    callback favorite(string);
+    callback delete(string);
+    callback move(string);
+    callback export(string);
+    callback rename-note(string);
+    callback restore(string);
+    callback purge(string);
+    callback empty-trash();
+    callback drop-note(string /* note */, string /* dossier, "" = non classées */);
+    callback drop-folder(string, string, int /* 0 avant, 1 dedans, 2 après */);
+    pure callback note-transfer(string) -> data-transfer;
+    pure callback transfer-id(data-transfer) -> string;
+}
+
+// Fenêtres modales, toasts et thème (une seule modale à la fois, géré par nb-app).
+export global Ui {
+    in-out property <int> screen: 0;            // 0 bibliothèque, 1 éditeur
+    in-out property <string> modal;             // "" = aucune
+    in-out property <string> d-id;
+    in-out property <string> d-title;
+    in-out property <string> d-text;
+    in-out property <color> d-color: #000000;
+    in-out property <string> d-emoji;
+    in-out property <int> d-count;
+    in-out property <[SideRow]> d-folders;      // destinations de « Déplacer »
+    in-out property <string> d-target;
+    in-out property <string> toast;
+    in-out property <string> settings-section: "appearance";
+    in-out property <bool> dark;
+    in-out property <bool> show-library-in-editor: true;
+    // Fonctions de cette construction (nb_app::features) : entrées grisées sinon.
+    in-out property <bool> feat-transcribe;
+    in-out property <bool> feat-recognize;
+    // Réglages de l'éditeur.
+    in-out property <bool> s-shape-detection: true;
+    in-out property <bool> s-prediction: true;
+    in-out property <bool> s-draw-with-mouse: true;
+    in-out property <bool> s-dated-titles;
+    in-out property <int> s-stabilization: 1;
+    in-out property <int> s-paper: 1;
+    in-out property <int> s-size: 0;
+    in-out property <string> version: "0.1.0";
+    // Sélecteur de notes (⌘K) : notes récentes filtrées.
+    in-out property <[SwitchItem]> switcher-items;
+    in-out property <string> switcher-query;
+    in-out property <bool> switcher-right;       // ouvrir dans le panneau de droite
+    callback switcher-filter(string);
+    callback switcher-pick(string, bool /* à droite */);
+    // Modèles de page (catalogue de Dowze Note) : "new-note" ou "insert-page".
+    in-out property <[PickItem]> templates;
+    in-out property <string> template-target;
+    in-out property <bool> template-landscape;
+    callback template-pick(string);
+    // Mode concentration (chrome masqué).
+    in-out property <bool> focus-mode;
+    // Actions diverses de l'application (menus, boutons) : voir window.rs `action`.
+    callback action(string);
+    callback close-modal();
+    callback confirm(string /* modale */);
+    callback set-theme(bool);
+    // Langue de l'interface (« fr », « en ») : nb_app::i18n, réglage « dowzeNote.locale ».
+    in-out property <string> locale: "fr";
+    callback set-locale(string);
+    callback settings-changed();
+    callback open-settings();
+    callback escape();
+}
+
+export global Ed {
+    // Barre supérieure.
+    in-out property <string> title;
+    in-out property <bool> can-undo;
+    in-out property <bool> can-redo;
+    in-out property <int> layout;               // 0 paginée, 1 sans pages, 2 tableau blanc
+    // Boîte à outils.
+    in-out property <[ToolItem]> tools;
+    in-out property <int> active-tool;          // identifiant d'instance
+    in-out property <string> active-kind;
+    in-out property <int> dock;                 // 0 haut, 1 bas, 2 gauche, 3 droite
+    in-out property <[PresetItem]> presets;
+    in-out property <string> popover;           // "" ou "style", "eraser", "select", "shapes", "options", "zoom", "layout", "insert"
+    in-out property <length> pop-x;
+    in-out property <length> pop-y;
+    // Style de l'outil visé (règle : outil actif s'il trace, sinon surligneur).
+    in-out property <string> style-label;
+    in-out property <color> style-color;
+    in-out property <int> style-width;          // cran 0..13
+    in-out property <int> style-stroke;         // 0 pression, 1 fixe, 2 tirets, 3 points
+    in-out property <int> style-stabilization;  // 0..3
+    in-out property <bool> style-has-stroke: true;
+    in-out property <[color]> recent-colors;
+    in-out property <[color]> compact-palette;
+    in-out property <[color]> palette;          // 14 × 5
+    in-out property <[string]> width-labels;
+    in-out property <[float]> widths;
+    in-out property <string> hex;
+    in-out property <int> eraser-mode;          // 0 trait entier, 1 partielle
+    in-out property <int> eraser-size;          // index 0..11
+    in-out property <[string]> eraser-sizes;
+    in-out property <int> select-mode;          // 0 lasso, 1 rectangle
+    in-out property <int> shape;                // index dans le plateau
+    in-out property <int> polygon-sides: 6;
+    in-out property <bool> shape-fill;
+    // Personnalisation.
+    in-out property <[CustomRow]> custom-visible;
+    in-out property <[CustomRow]> custom-hidden;
+    // Pages et vue.
+    in-out property <[PageItem]> pages;
+    in-out property <int> current-page;
+    in-out property <bool> navigator-visible;
+    in-out property <string> zoom-label: "100 %";
+    in-out property <bool> can-zoom-in: true;
+    in-out property <bool> can-zoom-out: true;
+    in-out property <bool> page-manager: false;
+    in-out property <bool> selection-menu;
+    in-out property <bool> sel-image;          // une seule image sélectionnée
+    in-out property <bool> sel-graph;          // un seul graphe sélectionné (modifier, pivoter)
+    in-out property <bool> cropping;           // rognage d'image en cours
+    in-out property <length> sel-x;
+    in-out property <length> sel-y;
+    in-out property <string> banner;
+    in-out property <[TextBoxItem]> text-boxes; // (inutilisé depuis l'édition dans le canevas)
+    in-out property <[MissingItem]> missing-items;  // assets en cours de téléchargement
+    in-out property <bool> audio-missing;           // un enregistrement n'est pas encore là
+    // Édition du texte dans le canevas (nb-text) : le champ caché ne sert que de source clavier
+    // et IME ; texte, curseur et sélection sont dessinés par le canevas.
+    in-out property <string> text-editing;      // champ en cours d'édition ("" = aucun)
+    in-out property <int> text-pane;            // panneau du champ édité
+    in-out property <length> caret-x;           // curseur (px du panneau) : place la fenêtre de l'IME
+    in-out property <length> caret-y;
+    in-out property <length> caret-h: 18px;
+    in-out property <int> text-focus-request;   // incrémenté : le champ caché reprend le focus
+    in-out property <bool> text-bold;
+    in-out property <bool> text-italic;
+    in-out property <bool> text-underline;
+    in-out property <bool> text-strike;
+    in-out property <bool> text-cell;           // cellule de tableau
+    in-out property <bool> text-body;           // corps de la note
+    in-out property <string> text-link;         // lien sous le curseur
+    in-out property <length> tbar-x;
+    in-out property <length> tbar-y;
+    in-out property <bool> slash-open;
+    in-out property <[string]> slash-items;
+    in-out property <int> slash-active: -1;
+    // Lien (⌘K).
+    in-out property <bool> link-open;
+    in-out property <string> link-url;
+    in-out property <string> link-text;
+    // Recherche dans la note (⌘F).
+    in-out property <bool> find-open;
+    in-out property <string> find-query;
+    in-out property <string> find-replace;
+    in-out property <string> find-status;
+    in-out property <bool> find-case;
+    in-out property <bool> find-word;
+    in-out property <int> find-focus-request;
+    // Tableau (insertion) et formule.
+    in-out property <int> table-rows: 3;
+    in-out property <int> table-cols: 3;
+    in-out property <bool> math-open;
+    in-out property <string> math-id;           // "" = nouvelle formule
+    in-out property <string> math-latex;
+    in-out property <string> math-error;
+    in-out property <bool> can-paste;
+    // Panneaux.
+    in-out property <image> page-a;
+    in-out property <image> page-b;
+    in-out property <bool> split;
+    in-out property <int> focused-pane;
+    in-out property <string> title-a;           // titre du panneau de gauche (vue partagée)
+    in-out property <string> title-b;
+    in-out property <string> stats;
+    in-out property <bool> show-stats;
+    // Onglets des notes ouvertes.
+    in-out property <[TabItem]> tabs;
+    callback tab-select(string);
+    callback tab-close(string);
+    // Présentation (deuxième fenêtre) : recopie 0 gauche (principale), 1 droite.
+    in-out property <bool> presenting;
+    in-out property <int> present-mode;
+    // Pipette et roue chromatique.
+    in-out property <bool> eyedropper;
+    in-out property <bool> wheel-mode;
+    in-out property <image> wheel-image;
+    in-out property <float> wheel-value: 1.0;
+    in-out property <float> wheel-x;            // position du repère (−1…1)
+    in-out property <float> wheel-y;
+    callback wheel-pick(float, float);          // point dans la roue (−1…1)
+    callback wheel-brightness(float);
+    // Autocollants personnels.
+    in-out property <[PickItem]> stickers;
+    // Actions de l'éditeur (insertions, modes) : voir window.rs `action`.
+    callback action(string);
+    // Actions.
+    callback back();
+    callback set-title(string);
+    callback undo();
+    callback redo();
+    callback tool-tapped(int, length, length);
+    callback set-dock(int);
+    callback set-color(color);
+    callback set-hex(string);
+    callback set-width(int);
+    callback set-stroke(int);
+    callback set-stabilization(int);
+    callback add-preset();
+    callback apply-preset(int);
+    callback remove-preset(int);
+    callback set-eraser(int, int);
+    callback set-select-mode(int);
+    callback set-shape(int, int, bool);
+    callback customise-begin();
+    callback customise-move(int, int);
+    callback customise-duplicate(int);
+    callback customise-hide(int);
+    callback customise-unhide(int);
+    callback customise-done(bool);
+    callback close-popover();
+    callback open-popover(string, length, length);
+    callback zoom-step(int);
+    callback zoom-set(float);
+    callback zoom-reset();
+    callback go-page(int);
+    callback page-step(int);
+    callback add-page(int);
+    callback delete-page(int);
+    callback duplicate-page(int);
+    callback move-page(int, int);
+    callback bookmark-page(int);
+    callback toggle-page-manager();
+    callback set-paper(int, int, bool /* toutes les pages */);
+    callback set-layout(int);
+    callback sel-cut();
+    callback sel-copy();
+    callback sel-delete();
+    callback sel-duplicate();
+    callback sel-color(color);
+    // Actions de la sélection (EditCommand) : "group", "ungroup", "front", "forward", "backward",
+    // "back", "lock", "unlock-page", "crop", "crop-done", "crop-cancel", "crop-reset",
+    // "rotate-cw", "rotate-ccw", "flip-h", "flip-v".
+    callback sel-action(string);
+    callback rotate-page(int, bool /* sens horaire */);
+    callback paste();
+    callback select-all();
+    callback text-edited(string, string);
+    callback text-done(string);
+    callback text-focus(string);
+    // Source clavier / IME du texte édité.
+    callback text-key(string /* touche */, bool /* maj */, bool /* alt */, bool /* ctrl */, bool /* méta */) -> bool;
+    callback text-input(string);
+    // Champ caché gardé (pas vidé à chaque caractère) : diff rejoué par nb-app (`ime_diff`).
+    callback text-ime(string /* contenu du champ */, int /* curseur, octets UTF-8 */);
+    in-out property <int> ime-reset;            // incrémenté par Rust : vider le champ
+    callback text-preedit(string);
+    callback link-apply(string, string);
+    callback link-remove();
+    callback link-request();
+    callback find(string, bool, bool);
+    callback find-step(int);
+    callback find-replace-one(string);
+    callback find-replace-all(string);
+    callback find-close();
+    callback table-op(int);
+    callback insert-table(int, int);
+    callback math-edit(string /* source */, bool /* valider */);
+    callback math-close();
+    callback text-format(int /* 0 gras 1 italique 2 souligné 3 barré 4 puces 5 numéros 6 cases 7 taille 8 couleur 9 commande « / » */, float, color);
+    callback toggle-split();
+    callback focus-pane(int);
+    callback export-note();
+    callback scroll(int /* pane */, length, length, bool /* zoom */, length, length);
+    callback canvas-pointer(int /* pane */, int /* 0 bas, 1 mouvement, 2 haut */, length, length, bool /* shift */, bool /* cmd */);
+}
+
+// Recherche, synchronisation, cartes d'étude, formats (moteurs de la phase 2).
+export global Eng {
+    // Synchronisation : 0 désactivée, 1 connexion, 2 en ligne, 3 hors ligne, 4 session expirée,
+    // 5 mise à jour requise.
+    in-out property <int> sync-status;
+    in-out property <string> sync-label: Tr.t("sync-disabled");
+    in-out property <string> sync-url;
+    in-out property <string> sync-token;
+    in-out property <int> sync-pending;
+    in-out property <[string]> sync-peers;
+    in-out property <string> sync-error;
+    in-out property <bool> read-only;
+    callback sync-apply(string /* url */, string /* jeton */);
+    // Cartes d'étude de la note ouverte.
+    in-out property <bool> study-open;
+    in-out property <[DeckItem]> decks;
+    in-out property <string> deck;               // paquet choisi
+    in-out property <[StudyCard]> cards;
+    in-out property <bool> rv-active;
+    in-out property <string> rv-deck-name;
+    in-out property <string> rv-front;
+    in-out property <string> rv-back;
+    in-out property <bool> rv-revealed;
+    in-out property <bool> rv-finished;
+    in-out property <int> rv-remaining;
+    in-out property <int> rv-done;
+    in-out property <[string]> rv-previews;
+    in-out property <string> new-front;
+    in-out property <string> new-back;
+    callback study-toggle();
+    callback study-select(string);
+    callback study-new-deck(string);
+    callback study-delete-deck(string);
+    callback study-add-card(string, string);
+    callback study-delete-card(string);
+    callback study-import();
+    callback study-export();
+    callback study-start();
+    callback study-reveal();
+    callback study-rate(int);
+    callback study-end();
+    // Archive de la bibliothèque.
+    callback library-export();
+    callback library-restore();
+}
+
+// Audio (nb-audio par nb-app) : un seul service pour l'app ; la vue suit la note affichée.
+export struct AuRec {
+    id: string,
+    name: string,
+    duration: string,
+    playing: bool,
+}
+
+export struct AuSeg {
+    id: string,
+    start: float,       // fraction de la frise (0..1)
+    end: float,
+    label: string,
+}
+
+// Transcription (nb-app `transcribe`) : une ligne par en-tête d'enregistrement ou par segment.
+export struct TrRow {
+    kind: int,          // 0 en-tête d'enregistrement, 1 segment
+    recording: string,
+    file-ms: int,       // début du segment dans le fichier (aller au passage)
+    time: string,       // mm:ss dans l'extrait
+    text: string,
+    active: bool,       // segment en cours de lecture
+    state: int,         // en-tête : 0 rien, 1 file, 2 téléchargement du modèle, 3 chargement, 4 transcription, 5 prête, 6 aucune parole, 7 échec, 8 annulée
+    progress: float,
+    detail: string,     // en-tête : langue détectée ou erreur
+}
+
+export struct TrModel {
+    id: string,
+    size: string,       // « 142 Mo »
+    tier: int,
+    state: int,         // 0 absent, 1 partiel, 2 téléchargement, 3 prêt, 4 échec
+    progress: float,
+    selected: bool,
+    error: string,
+}
+
+export struct TrLang {
+    code: string,
+    name: string,
+}
+
+// Passage trouvé dans une transcription (recherche).
+export struct TrHit {
+    recording: string,
+    file-ms: int,
+    time: string,
+    text: string,
+}
+
+export global Au {
+    in-out property <bool> available;
+    // Réunion : sources (0 micro, 1 son de l'ordinateur, 2 les deux), vumètres, mixage, permission.
+    in-out property <int> sources;
+    in-out property <float> mic-level;
+    in-out property <float> system-level;
+    in-out property <bool> has-system-level;
+    in-out property <float> mic-gain;
+    in-out property <float> system-gain;
+    in-out property <bool> headphones;
+    in-out property <int> sys-permission: 4;    // 0 accordée, 1 refusée, 2 jamais demandée, 3 non vérifiable, 4 indisponible
+    in-out property <string> sys-backend;
+    in-out property <string> sys-detail;
+    in-out property <bool> sys-has-settings;
+    in-out property <bool> sources-menu;
+    callback set-sources(int);
+    callback set-mix(float, float, bool);
+    callback request-system-permission();
+    callback open-system-settings();
+    // Transcription.
+    in-out property <bool> tr-local;            // moteur sur l'appareil
+    in-out property <[TrRow]> tr-rows;
+    in-out property <bool> tr-live;             // direct en cours (sous-titres)
+    in-out property <string> tr-live-stable;
+    in-out property <string> tr-live-tail;
+    in-out property <string> tr-live-caption;   // fin du texte stable (sous-titres sur le canevas)
+    in-out property <bool> tr-live-incomplete;
+    in-out property <bool> live-captions;       // sous-titres pendant l'enregistrement
+    in-out property <string> tr-language: "auto";
+    in-out property <string> tr-language-name: Tr.t("transcribe-auto-detect");
+    in-out property <[TrLang]> tr-languages;
+    in-out property <bool> tr-language-menu;
+    in-out property <string> tr-model;
+    in-out property <[TrModel]> tr-models;
+    in-out property <bool> tr-model-dialog;     // dialogue des modèles (taille, téléchargement)
+    in-out property <string> tr-query;
+    in-out property <[TrHit]> tr-hits;
+    callback tr-start(string);
+    callback tr-cancel(string);
+    callback tr-seek(string, int);
+    callback tr-copy-all();
+    callback tr-set-language(string);
+    callback tr-select-model(string);
+    callback tr-download(string);
+    callback tr-cancel-download(string);
+    callback tr-delete-model(string);
+    callback tr-search(string);
+    callback set-live-captions(bool);
+    // Capture : 0 rien, 1 décompte, 2 enregistrement, 3 pause, 4 écriture.
+    in-out property <int> rec-state;
+    in-out property <int> countdown;
+    in-out property <bool> can-record;
+    in-out property <string> elapsed: "0:00";
+    in-out property <float> level;
+    in-out property <int> level-bars;
+    in-out property <int> meter-bars: 4;
+    in-out property <string> device;
+    // Pilule « Enregistrement en cours dans {titre} ».
+    in-out property <string> elsewhere-title;
+    in-out property <string> elsewhere-id;
+    // Lecture : 0 arrêt, 1 lecture, 2 pause.
+    in-out property <int> play-state;
+    in-out property <bool> can-play;
+    in-out property <float> position;           // 0..1 de la frise
+    in-out property <bool> scrubbing;
+    in-out property <string> position-text: "0:00";
+    in-out property <string> duration-text: "0:00";
+    in-out property <string> position-a11y;
+    in-out property <float> speed: 1;
+    in-out property <float> boost;
+    in-out property <[float]> eq: [0, 0, 0, 0, 0];
+    in-out property <[AuSeg]> segments;
+    in-out property <[AuRec]> recordings;
+    in-out property <bool> replay-hidden;
+    in-out property <[string]> inputs;
+    in-out property <bool> panel;
+    in-out property <int> panel-tab;            // 0 enregistrements, 1 transcription
+    in-out property <string> editing;           // extrait ouvert (rognage)
+    in-out property <float> trim-a: 0;
+    in-out property <float> trim-b: 1;
+    in-out property <bool> quit-confirm;        // « Un enregistrement est en cours » à la fermeture
+    callback record();
+    callback stop();
+    callback pause-resume();
+    callback skip-countdown();
+    callback toggle-play();
+    callback skip(int /* ms */);
+    callback scrub(float /* fraction */);
+    callback scrub-end();
+    callback set-speed(float);
+    callback set-boost(float);
+    callback set-eq(int, float);
+    callback reset-eq();
+    callback play-rec(string);
+    callback rename(string, string);
+    callback split(string);
+    callback trim(string, float, float);
+    callback merge();
+    callback delete(string);
+    callback move(string, int);
+    callback export(string, int /* 0 ogg 1 wav 2 m4a */);
+    callback select-input(string);
+    callback toggle-panel();
+    callback return-to-recording();
+    callback set-replay-hidden(bool);
+    callback quit-answer(bool /* arrêter et fermer */);
+}
+
+// Learn et IA par le serveur (nb-app `learn`) : synthèse, quiz, fiches, « Compléter mes notes »,
+// discussion, quotas, consentement MCP, import YouTube, conversion Office.
+export struct AiJob {
+    state: int,         // 0 rien, 1 en attente, 2 en cours, 3 prêt, 4 échec, 5 annulé
+    status: string,
+    partial: string,
+    markdown: string,
+    points: [string],
+    actions: [string],
+    deck: string,
+    cards: int,
+    added: bool,
+    questions: int,
+    err-title: string,
+    err-detail: string,
+    err-retry: bool,
+    err-upgrade: bool,
+    err-code: string,
+    can-insert: bool,
+    job-id: string,     // identifiant de la tâche (signalement du résultat)
+}
+
+export struct AiTool {
+    id: string,
+    prompt: string,
+    state: int,         // 0 en attente, 1 en cours, 2 fait, 3 refusé, 4 échec
+    outcome: string,
+}
+
+export struct AiMsg {
+    user: bool,
+    text: string,
+    attachments: int,
+    tools: [AiTool],
+    citations: int,
+    searched: bool,
+    streaming: bool,
+    cancelled: bool,
+    err: string,
+    err-retry: bool,
+    turn: int,          // tour côté serveur (-1 : pas encore confirmé) — signalement
+}
+
+export struct AiThread {
+    id: string,
+    title: string,
+    note: bool,
+    current: bool,
+}
+
+export struct AiAttach {
+    name: string,
+    state: int,         // 0 envoi, 1 envoyée, 2 échec
+}
+
+export struct AiApp {
+    id: string,
+    name: string,
+    scopes: string,
+}
+
+export global Ai {
+    in-out property <bool> enabled;
+    in-out property <string> server;
+    in-out property <bool> learn-open;
+    in-out property <bool> chat-open;
+    in-out property <string> modal;              // "" ou "mcp", "youtube"
+    // Droits et quotas.
+    in-out property <string> badge;
+    in-out property <bool> exhausted;
+    in-out property <bool> can-summaries: true;
+    in-out property <bool> can-study: true;
+    in-out property <bool> can-chat: true;
+    in-out property <bool> can-youtube: true;
+    in-out property <bool> can-convert;
+    in-out property <string> index-status;
+    // Tâches de la note (indice = type : 0 synthèse, 1 points clés, 2 actions, 3 quiz,
+    // 4 fiches, 5 textes à trous, 6 notes complétées).
+    in-out property <[AiJob]> jobs;
+    in-out property <int> summary-length: 1;     // 0 courte, 1 moyenne, 2 longue
+    // Quiz.
+    in-out property <bool> quiz-active;
+    in-out property <int> quiz-index;
+    in-out property <int> quiz-total;
+    in-out property <string> quiz-question;
+    in-out property <[string]> quiz-choices;
+    in-out property <int> quiz-chosen: -1;
+    in-out property <int> quiz-answer;
+    in-out property <string> quiz-explanation;
+    in-out property <string> quiz-extra;
+    in-out property <bool> quiz-explaining;
+    in-out property <bool> quiz-finished;
+    in-out property <int> quiz-score;
+    in-out property <int> quiz-correct;
+    in-out property <int> quiz-incorrect;
+    in-out property <int> quiz-skipped;
+    // Discussion.
+    in-out property <bool> chat-library;
+    in-out property <string> chat-title;
+    in-out property <[AiMsg]> messages;
+    in-out property <int> chat-status;           // 0 repos, 1 réflexion, 2 flux, 3 accord attendu, 4 échec
+    in-out property <string> chat-status-text;
+    in-out property <[AiAttach]> attachments;
+    in-out property <bool> can-send;
+    in-out property <bool> quota-blocked;
+    in-out property <string> chat-error;
+    in-out property <string> draft;
+    in-out property <[AiThread]> threads;
+    in-out property <bool> threads-open;
+    // Consentement MCP (écran 53).
+    in-out property <string> mcp-client;
+    in-out property <[string]> mcp-grants;
+    in-out property <bool> mcp-write;
+    in-out property <bool> mcp-allow-write;
+    in-out property <int> mcp-state;             // 0 question, 1 envoi, 2 autorisé, 3 refusé, 4 échec
+    in-out property <string> mcp-error;
+    in-out property <string> mcp-link;
+    in-out property <[AiApp]> apps;
+    // Import YouTube et conversion Office (serveur).
+    // Signalement d'une réponse (« Signaler cette réponse ») : cible, motif, commentaire.
+    in-out property <string> report-target;      // "chat" ou "job"
+    in-out property <string> report-id;
+    in-out property <int> report-turn: -1;
+    in-out property <int> report-reason: -1;     // rang dans report-reasons
+    in-out property <string> report-comment;
+    in-out property <[string]> report-reasons;
+    in-out property <int> report-state;          // 0 saisie, 1 envoi, 2 envoyé, 3 déjà signalé, 4 échec
+    in-out property <string> report-error;
+    in-out property <string> yt-url;
+    in-out property <int> yt-state;
+    in-out property <string> yt-label;
+    in-out property <int> convert-state;
+    in-out property <string> convert-label;
+    callback toggle-learn();
+    callback toggle-chat();
+    callback refresh();
+    callback start(int /* type */);
+    callback cancel(int);
+    callback insert(int, bool /* malgré les modifications */);
+    callback copy(int);
+    callback open-cards();
+    callback quiz-start();
+    callback quiz-choose(int);
+    callback quiz-next();
+    callback quiz-prev();
+    callback quiz-skip();
+    callback quiz-explain();
+    callback quiz-restart();
+    callback quiz-close();
+    callback chat-scope(bool /* toute la bibliothèque */);
+    callback chat-new();
+    callback chat-threads();
+    callback chat-select(string);
+    callback chat-delete(string);
+    callback chat-attach();
+    callback chat-remove(int);
+    callback chat-send(string);
+    callback chat-tool(string, bool /* autoriser */);
+    callback chat-cancel();
+    callback chat-retry();
+    callback mcp-open(string /* lien */);
+    callback mcp-answer(bool);
+    callback mcp-close();
+    callback apps-refresh();
+    callback app-revoke(string);
+    callback yt-import(string);
+    callback report-open(string /* "chat" | "job" */, string /* fil ou tâche */, int /* tour */);
+    callback report-send();
+    callback convert-office();
+    callback open-settings();
+}
+
+// Réglages « Système » (dowze-note-sys) : ouverture de session, icône, mises à jour.
+export global Sys {
+    in-out property <bool> services;            // services système actifs (faux pendant les captures)
+    in-out property <bool> autostart;
+    in-out property <string> autostart-note;
+    in-out property <bool> needs-approval;
+    in-out property <bool> tray: true;
+    in-out property <bool> keep-awake: true;
+    in-out property <int> channel;              // 0 stable, 1 bêta
+    in-out property <string> update-label;
+    in-out property <bool> update-ready;
+    in-out property <bool> can-check: true;
+    callback set-autostart(bool);
+    callback open-login-settings();
+    callback set-tray(bool);
+    callback set-keep-awake(bool);
+    callback set-channel(int);
+    callback check-updates();
+    callback restart-update();
+}

@@ -2,7 +2,7 @@
 //! seule, commandes `Flush` / `OpenNote` / `CloseNote` / `Presence` / `Mutation`, et
 //! correspondance `SyncEvent` → note.
 //!
-//! **Désactivée par défaut** : tant que le réglage `encre.sync.url` est vide (le serveur
+//! **Désactivée par défaut** : tant que le réglage `dowzeNote.sync.url` est vide (le serveur
 //! n'existe pas encore), rien ne se connecte et le statut est « Désactivée ».
 //!
 //! Le client `nb_sync::SyncClient` est sans E/S ; le transport est fourni par la coquille
@@ -22,11 +22,11 @@ use nb_sync::{Output, SyncClient, SyncConfig, SyncEvent};
 use crate::store::{LibraryStore, NoteStore, StoreAccess};
 
 /// Réglage : URL du serveur (`wss://…/v1/sync`), vide = désactivée.
-pub const URL_KEY: &str = "encre.sync.url";
+pub const URL_KEY: &str = "dowzeNote.sync.url";
 /// Réglage : jeton d'accès.
-pub const TOKEN_KEY: &str = "encre.sync.token";
+pub const TOKEN_KEY: &str = "dowzeNote.sync.token";
 /// Identification du client.
-pub const CLIENT_NAME: &str = "encre/0.1";
+pub const CLIENT_NAME: &str = "dowze-note/0.1";
 
 /// Événement d'un transport.
 #[derive(Clone, Debug, PartialEq)]
@@ -1079,7 +1079,7 @@ pub mod ws {
             let (tx_in, rx_in) = mpsc::channel();
             let (tx_out, mut rx_out) = tokio::sync::mpsc::unbounded_channel::<Option<Vec<u8>>>();
             let url = url.to_owned();
-            let spawned = std::thread::Builder::new().name("encre-sync-ws".into()).spawn(move || {
+            let spawned = std::thread::Builder::new().name("dowze-note-sync-ws".into()).spawn(move || {
                 use futures_util::{SinkExt, StreamExt};
                 use tokio_tungstenite::tungstenite::Message;
                 let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_all().build() else {

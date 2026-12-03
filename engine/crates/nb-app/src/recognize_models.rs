@@ -6,15 +6,15 @@
 //!
 //! | Paquet | Usage | Taille | Licence | Origine |
 //! |---|---|---|---|---|
-//! | `ppocr` | OCR par défaut hors Apple, repli d'écriture (PP-OCRv5 mobile, latin + cyrillique, orientation) | 30 Mo | Apache-2.0 | artefacts Encre (`ENCRE_MODELS_BASE`) |
+//! | `ppocr` | OCR par défaut hors Apple, repli d'écriture (PP-OCRv5 mobile, latin + cyrillique, orientation) | 30 Mo | Apache-2.0 | artefacts Dowze Note (`DOWZE_NOTE_MODELS_BASE`) |
 //! | `mfr` | Convertir → LaTeX (Pix2Text MFR 1.5) — **sur demande** | 120 Mo | MIT | Hugging Face, révision figée |
 //! | `ocrs` | OCR de repli léger (ASCII) | 12 Mo | MIT / Apache-2.0 | auteur d'ocrs |
 //!
 //! TrOCR (recherche seulement, poids IAM) n'est **jamais** proposé ici.
 //!
-//! Sources : `ENCRE_MODELS_SRC=<dossier>` copie depuis un dossier local (le `engine/models` de
-//! `fetch-models.sh`) ; sinon téléchargement HTTPS (`ENCRE_MODELS_BASE` pour les artefacts
-//! Encre, dont l'hébergement est à fournir par le propriétaire).
+//! Sources : `DOWZE_NOTE_MODELS_SRC=<dossier>` copie depuis un dossier local (le `engine/models` de
+//! `fetch-models.sh`) ; sinon téléchargement HTTPS (`DOWZE_NOTE_MODELS_BASE` pour les artefacts
+//! Dowze Note, dont l'hébergement est à fournir par le propriétaire).
 
 /// Paquet de modèles.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,16 +28,16 @@ pub struct ModelPack {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Origin {
-    Encre,
+    DowzeNote,
     Mfr,
     Ocrs,
 }
 
 /// Révision figée de `breezedeus/pix2text-mfr-1.5`.
 pub const MFR_REVISION: &str = "1cef9f0bdcd6a4c63df7de1311fb0894593340cc";
-/// Hébergement provisoire des artefacts Encre (non résolu tant que le propriétaire n'en fournit
-/// pas un : `ENCRE_MODELS_BASE`, ou `ENCRE_MODELS_SRC` pour une copie locale).
-pub const DEFAULT_MODELS_BASE: &str = "https://models.encre.invalid/v1";
+/// Hébergement provisoire des artefacts Dowze Note (non résolu tant que le propriétaire n'en fournit
+/// pas un : `DOWZE_NOTE_MODELS_BASE`, ou `DOWZE_NOTE_MODELS_SRC` pour une copie locale).
+pub const DEFAULT_MODELS_BASE: &str = "https://models.dowze-note.invalid/v1";
 
 /// Dossier du paquet MFR (relatif au dossier des modèles).
 pub const MFR_DIR: &str = "pix2text-mfr-1.5";
@@ -54,7 +54,7 @@ pub const PACKS: [ModelPack; 3] = [
             ("ppocrv5/languages/eslav/dict.txt", 1_663),
             ("ppocrv5/preprocessing/doc-orientation/doc_ori.onnx", 6_787_887),
         ],
-        origin: Origin::Encre,
+        origin: Origin::DowzeNote,
     },
     ModelPack {
         id: "mfr",
@@ -93,10 +93,10 @@ impl ModelPack {
         ((self.total() + 500_000) / 1_000_000) as u32
     }
 
-    /// Adresse d'un fichier (`base` : hébergement des artefacts Encre).
+    /// Adresse d'un fichier (`base` : hébergement des artefacts Dowze Note).
     pub fn url(&self, rel: &str, base: &str) -> String {
         match self.origin {
-            Origin::Encre => format!("{}/{rel}", base.trim_end_matches('/')),
+            Origin::DowzeNote => format!("{}/{rel}", base.trim_end_matches('/')),
             Origin::Mfr => format!("https://huggingface.co/breezedeus/pix2text-mfr-1.5/resolve/{MFR_REVISION}/{}", rel.trim_start_matches("pix2text-mfr-1.5/")),
             Origin::Ocrs => format!("https://ocrs-models.s3-accelerate.amazonaws.com/{}", rel.trim_start_matches("ocrs/")),
         }
@@ -192,7 +192,7 @@ mod native {
             }
         }
 
-        /// Copie un fichier depuis un dossier local (`ENCRE_MODELS_SRC`) et le vérifie.
+        /// Copie un fichier depuis un dossier local (`DOWZE_NOTE_MODELS_SRC`) et le vérifie.
         pub fn adopt(&self, rel: &str, src: &Path) -> Result<(), String> {
             let bytes = std::fs::read(src.join(rel)).map_err(|e| format!("{rel} : {e}"))?;
             self.store_verified(rel, &bytes)
@@ -263,7 +263,7 @@ mod native {
 
         impl ModelDownloads {
             /// Lance le téléchargement d'un paquet (sans effet s'il est déjà en cours). `src` :
-            /// dossier local à copier (`ENCRE_MODELS_SRC`), `base` : hébergement des artefacts Encre.
+            /// dossier local à copier (`DOWZE_NOTE_MODELS_SRC`), `base` : hébergement des artefacts Dowze Note.
             pub fn start(&mut self, store: &ModelStore, id: &str, src: Option<PathBuf>, base: String) -> bool {
                 let Some(p) = pack(id) else { return false };
                 if self.jobs.contains_key(id) {
@@ -274,7 +274,7 @@ mod native {
                 let cancel = Arc::new(AtomicBool::new(false));
                 let (sh, ca, st) = (shared.clone(), cancel.clone(), store.clone());
                 std::thread::Builder::new()
-                    .name(format!("encre-modele-{id}"))
+                    .name(format!("dowze-note-modele-{id}"))
                     .spawn(move || {
                         let r = fetch_pack(&st, p, src.as_deref(), &base, &sh, &ca);
                         lock(&sh).done = Some(r);
@@ -379,7 +379,7 @@ mod native {
             }
             if have < size {
                 let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).build().into();
-                let mut req = agent.get(url).header("User-Agent", "encre");
+                let mut req = agent.get(url).header("User-Agent", "dowze-note");
                 if have > 0 {
                     req = req.header("Range", format!("bytes={have}-"));
                 }
@@ -507,7 +507,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn store_status_adopt_and_remove() {
-        let tmp = std::env::temp_dir().join(format!("encre-models-{}-{}", std::process::id(), crate::now_ms()));
+        let tmp = std::env::temp_dir().join(format!("dowze-note-models-{}-{}", std::process::id(), crate::now_ms()));
         let src = tmp.join("src");
         let store = ModelStore::new(tmp.join("cache"));
         let p = pack("ocrs").unwrap();

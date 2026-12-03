@@ -1026,7 +1026,7 @@ pub fn export_pdf(state: &NoteState, ctx: &ExportContext<'_>, opts: &ExportOptio
 
     // Métadonnées et plan.
     let title = opts.title.clone().unwrap_or_else(|| state.metadata.title.value.clone());
-    let mut md = krilla::metadata::Metadata::new().creator("Encre".into()).producer("nb-pdf (krilla)".into());
+    let mut md = krilla::metadata::Metadata::new().creator("Dowze Note".into()).producer("nb-pdf (krilla)".into());
     if !title.is_empty() {
         md = md.title(title);
     }

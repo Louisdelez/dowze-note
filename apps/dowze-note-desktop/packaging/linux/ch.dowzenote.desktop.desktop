@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Dowze Note
+GenericName=Notes manuscrites
+Comment=Notes manuscrites, PDF et enregistrements audio
+Exec=dowze-note %U
+Icon=ch.dowzenote.desktop
+Terminal=false
+Categories=Office;Education;
+Keywords=notes;écriture;stylet;PDF;audio;
+MimeType=application/x-dowze-note-note;application/pdf;x-scheme-handler/dowze-note;
+StartupWMClass=dowze-note
+SingleMainWindow=false

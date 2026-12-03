@@ -9,7 +9,7 @@ create table mcp_clients (
 );
 
 -- Demandes d'autorisation en attente de consentement (page d'autorisation → application
--- Encre ou lien par e-mail).
+-- Dowze Note ou lien par e-mail).
 create table mcp_auth_requests (
     request_id      uuid primary key,
     client_id       text not null references mcp_clients(client_id) on delete cascade,

@@ -6,12 +6,12 @@
 //!
 //! | Variable | Rôle |
 //! |---|---|
-//! | `ENCRE_APPLE_BUNDLE_ID` | identifiant de l'app (obligatoire pour activer le module) |
-//! | `ENCRE_APPLE_ROOT_CERTS` | racine(s) Apple en PEM, ou chemin d'un fichier PEM (« Apple Root CA - G3 ») |
-//! | `ENCRE_APPLE_ENVIRONMENTS` | environnements acceptés, défaut `Production` (ajouter `Sandbox` pour TestFlight) |
-//! | `ENCRE_APPLE_PRODUCTS` | `produit=plan:période,…` (période `once` : achat unique) |
-//! | `ENCRE_APPLE_IAP_KEY_ID`, `_ISSUER_ID`, `_PRIVATE_KEY` | clé d'achat intégré (App Store Server API) ; sans elle, seul le JWS du client fait foi |
-//! | `ENCRE_APPLE_API_BASE`, `ENCRE_APPLE_SANDBOX_API_BASE` | points d'accès (essais) |
+//! | `DOWZE_NOTE_APPLE_BUNDLE_ID` | identifiant de l'app (obligatoire pour activer le module) |
+//! | `DOWZE_NOTE_APPLE_ROOT_CERTS` | racine(s) Apple en PEM, ou chemin d'un fichier PEM (« Apple Root CA - G3 ») |
+//! | `DOWZE_NOTE_APPLE_ENVIRONMENTS` | environnements acceptés, défaut `Production` (ajouter `Sandbox` pour TestFlight) |
+//! | `DOWZE_NOTE_APPLE_PRODUCTS` | `produit=plan:période,…` (période `once` : achat unique) |
+//! | `DOWZE_NOTE_APPLE_IAP_KEY_ID`, `_ISSUER_ID`, `_PRIVATE_KEY` | clé d'achat intégré (App Store Server API) ; sans elle, seul le JWS du client fait foi |
+//! | `DOWZE_NOTE_APPLE_API_BASE`, `DOWZE_NOTE_APPLE_SANDBOX_API_BASE` | points d'accès (essais) |
 
 use std::collections::BTreeMap;
 
@@ -60,27 +60,27 @@ pub struct AppleSettings {
 }
 
 impl AppleSettings {
-    /// Depuis l'environnement ; `None` sans `ENCRE_APPLE_BUNDLE_ID`.
+    /// Depuis l'environnement ; `None` sans `DOWZE_NOTE_APPLE_BUNDLE_ID`.
     pub fn from_env() -> Option<AppleSettings> {
         let env = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
-        let bundle_id = env("ENCRE_APPLE_BUNDLE_ID")?;
-        let roots_raw = env("ENCRE_APPLE_ROOT_CERTS").unwrap_or_default();
+        let bundle_id = env("DOWZE_NOTE_APPLE_BUNDLE_ID")?;
+        let roots_raw = env("DOWZE_NOTE_APPLE_ROOT_CERTS").unwrap_or_default();
         let pem = if roots_raw.contains("BEGIN CERTIFICATE") { roots_raw } else { std::fs::read_to_string(&roots_raw).unwrap_or_default() };
         let roots = super::x509::pem_to_der(&pem);
         if roots.is_empty() {
-            tracing::warn!("ENCRE_APPLE_ROOT_CERTS absent ou illisible : aucune transaction Apple ne sera acceptée");
+            tracing::warn!("DOWZE_NOTE_APPLE_ROOT_CERTS absent ou illisible : aucune transaction Apple ne sera acceptée");
         }
         Some(AppleSettings {
             bundle_id,
-            environments: env("ENCRE_APPLE_ENVIRONMENTS").unwrap_or_else(|| "Production".into()).split(',').map(|s| s.trim().to_string()).collect(),
+            environments: env("DOWZE_NOTE_APPLE_ENVIRONMENTS").unwrap_or_else(|| "Production".into()).split(',').map(|s| s.trim().to_string()).collect(),
             trust: Trust { roots, require_apple_oids: true },
-            products: product_map(&env("ENCRE_APPLE_PRODUCTS").unwrap_or_default()),
-            api_key: match (env("ENCRE_APPLE_IAP_KEY_ID"), env("ENCRE_APPLE_IAP_ISSUER_ID"), env("ENCRE_APPLE_IAP_PRIVATE_KEY")) {
+            products: product_map(&env("DOWZE_NOTE_APPLE_PRODUCTS").unwrap_or_default()),
+            api_key: match (env("DOWZE_NOTE_APPLE_IAP_KEY_ID"), env("DOWZE_NOTE_APPLE_IAP_ISSUER_ID"), env("DOWZE_NOTE_APPLE_IAP_PRIVATE_KEY")) {
                 (Some(key_id), Some(issuer_id), Some(key)) => Some(AppleApiKey { key_id, issuer_id, private_key_pem: read_pem(&key) }),
                 _ => None,
             },
-            api_base: env("ENCRE_APPLE_API_BASE").unwrap_or_else(|| "https://api.storekit.itunes.apple.com".into()),
-            sandbox_api_base: env("ENCRE_APPLE_SANDBOX_API_BASE").unwrap_or_else(|| "https://api.storekit-sandbox.itunes.apple.com".into()),
+            api_base: env("DOWZE_NOTE_APPLE_API_BASE").unwrap_or_else(|| "https://api.storekit.itunes.apple.com".into()),
+            sandbox_api_base: env("DOWZE_NOTE_APPLE_SANDBOX_API_BASE").unwrap_or_else(|| "https://api.storekit-sandbox.itunes.apple.com".into()),
         })
     }
 }
@@ -93,7 +93,7 @@ fn read_pem(v: &str) -> String {
         v.replace("\\n", "\n")
     } else {
         std::fs::read_to_string(v).unwrap_or_else(|e| {
-            tracing::warn!(error = %e, "ENCRE_APPLE_IAP_PRIVATE_KEY : fichier illisible");
+            tracing::warn!(error = %e, "DOWZE_NOTE_APPLE_IAP_PRIVATE_KEY : fichier illisible");
             String::new()
         })
     }
@@ -280,7 +280,7 @@ pub async fn process_client_transaction(st: &AppState, user: Uuid, jws: Option<&
     let (mine, _) = super::account_ids(st, user).await?;
     if let Some(t) = tx["appAccountToken"].as_str().filter(|t| !t.is_empty()) {
         if t.parse::<Uuid>().ok() != Some(mine) {
-            return Err(ApiError::conflict("purchase_linked_to_other_account", "achat fait avec un autre compte Encre"));
+            return Err(ApiError::conflict("purchase_linked_to_other_account", "achat fait avec un autre compte Dowze Note"));
         }
     }
     let mut renewal = None;
@@ -303,7 +303,7 @@ pub async fn process_client_transaction(st: &AppState, user: Uuid, jws: Option<&
 pub async fn restore_transaction_ids(st: &AppState, user: Uuid, ids: &[String]) -> ApiResult<Vec<Value>> {
     let c = cfg(st)?;
     if c.api_key.is_none() {
-        return Err(ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "unavailable", "clé App Store Server API absente (ENCRE_APPLE_IAP_KEY_ID…)"));
+        return Err(ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "unavailable", "clé App Store Server API absente (DOWZE_NOTE_APPLE_IAP_KEY_ID…)"));
     }
     let mut uniq: Vec<&String> = ids.iter().collect();
     uniq.sort();

@@ -45,7 +45,7 @@ Exigences du spike S3 :
 |---|---|---|
 | **Automerge 2/3** (Rust, wasm) | Modèle JSON général, texte riche (marques type Peritext), stockage colonnaire très compact, protocole de sync éprouvé, historique complet intégré | Identifiants d'acteur de 16 octets et changements groupés : pas de correspondance 1:1 avec les ops `.ntb` (`site u16`, 36 types). Pas de gestionnaire d'annulation. Pas de champ « temps audio » par op (seulement des métadonnées par changement). Mémoire et latence plus élevées sur de très gros documents. Le modèle d'encre (chemins f16 diffusés en direct) serait un détournement de listes ou d'octets opaques. |
 | **Yrs** (portage Rust de Yjs) | Très rapide, encodage compact, `UndoManager` avec origines suivies, protocole de présence (« awareness »), large écosystème | Conflits de `Y.Map` départagés par identifiant client, pas par LWW Lamport par champ. Pas de déplacement natif dans les tableaux (expérimental). Le ramasse-miettes des suppressions est incompatible avec l'historique, sauf à le désactiver. Client id `u64` aléatoire. Sémantique et ids éloignés du `.ntb` : la couche de conversion deviendrait une réécriture. |
-| **Loro** (Rust) | Texte Fugue (minimise l'entrelacement), texte riche type Peritext, listes et arbres avec déplacement, voyage dans le temps (`checkout`), instantanés « superficiels », gestionnaire d'annulation, excellentes performances | Projet jeune (1.0 fin 2024), API et format encore mouvants. Ids de pair `u64`. Même problème de correspondance avec les 36 ops observées et `audio_time` par op. Dépendance lourde pour wasm. Nous lierions le format de stockage d'Encre à celui d'un tiers. |
+| **Loro** (Rust) | Texte Fugue (minimise l'entrelacement), texte riche type Peritext, listes et arbres avec déplacement, voyage dans le temps (`checkout`), instantanés « superficiels », gestionnaire d'annulation, excellentes performances | Projet jeune (1.0 fin 2024), API et format encore mouvants. Ids de pair `u64`. Même problème de correspondance avec les 36 ops observées et `audio_time` par op. Dépendance lourde pour wasm. Nous lierions le format de stockage de Dowze Note à celui d'un tiers. |
 | **diamond-types** | Texte très rapide | Texte seul : il manquerait tout le canevas. |
 | **CRDT maison, aligné sur le modèle observé** | Correspondance 1:1 avec les ops `.ntb` (`OpId` ↔ `Id`). Sémantique choisie champ par champ : LWW Lamport, RGA, marques, déplacements. `audio_time`, `server_time`, `OpAck` et ops transitoires natifs. Format et coût mémoire maîtrisés, peu de dépendances (serde, postcard, half). | La justesse est à notre charge : il faut une batterie de tests de propriétés et du fuzzing. Moins d'optimisations : pas de stockage colonnaire, mémoire par champ plus élevée. Les cas fins (entrelacement à reculons, déplacements de blocs de texte) sont à traiter nous-mêmes. |
 
@@ -67,7 +67,7 @@ Le modèle suit la spécification `format-ntb` partout où elle tranche :
 - les chemins d'encre utilisent le même codec, octet pour octet ;
 - la file `AddPathElements` ignore les moveto de tête des lots ajoutés.
 
-Chaque op Encre a un type `.ntb` (`Payload::ntb_kind`), à trois extensions près : `MoveText`, la
+Chaque op Dowze Note a un type `.ntb` (`Payload::ntb_kind`), à trois extensions près : `MoveText`, la
 suppression de marque et `Neutralized`.
 
 Ajouts par rapport au modèle observé :

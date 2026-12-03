@@ -1,5 +1,5 @@
 //! Index tantivy (natif) : un document tantivy par note, champs `title` et `body`, mêmes mots
-//! que l'index mémoire grâce au découpeur d'Encre enregistré comme tokenizer tantivy.
+//! que l'index mémoire grâce au découpeur de Dowze Note enregistré comme tokenizer tantivy.
 
 use std::collections::HashMap;
 
@@ -15,29 +15,29 @@ use crate::fold::tokenize;
 use crate::index::SearchIndex;
 use crate::query::Query;
 
-/// Découpeur d'Encre pour tantivy.
+/// Découpeur de Dowze Note pour tantivy.
 #[derive(Clone, Default)]
-pub struct EncreTokenizer;
+pub struct DowzeNoteTokenizer;
 
 /// Flux de mots.
-pub struct EncreTokenStream {
+pub struct DowzeNoteTokenStream {
     tokens: Vec<Token>,
     idx: usize,
 }
 
-impl Tokenizer for EncreTokenizer {
-    type TokenStream<'a> = EncreTokenStream;
-    fn token_stream<'a>(&'a mut self, text: &'a str) -> EncreTokenStream {
+impl Tokenizer for DowzeNoteTokenizer {
+    type TokenStream<'a> = DowzeNoteTokenStream;
+    fn token_stream<'a>(&'a mut self, text: &'a str) -> DowzeNoteTokenStream {
         let tokens = tokenize(text)
             .into_iter()
             .enumerate()
             .map(|(i, t)| Token { offset_from: t.span.start, offset_to: t.span.end, position: i, text: t.term, position_length: 1 })
             .collect();
-        EncreTokenStream { tokens, idx: 0 }
+        DowzeNoteTokenStream { tokens, idx: 0 }
     }
 }
 
-impl TokenStream for EncreTokenStream {
+impl TokenStream for DowzeNoteTokenStream {
     fn advance(&mut self) -> bool {
         if self.idx < self.tokens.len() {
             self.idx += 1;
@@ -76,12 +76,12 @@ impl TantivyIndex {
     pub fn new() -> tantivy::Result<Self> {
         let mut sb = Schema::builder();
         let text = TextOptions::default()
-            .set_indexing_options(TextFieldIndexing::default().set_tokenizer("encre").set_index_option(IndexRecordOption::WithFreqs));
+            .set_indexing_options(TextFieldIndexing::default().set_tokenizer("dowze-note").set_index_option(IndexRecordOption::WithFreqs));
         let note = sb.add_text_field("note", STRING | STORED);
         let title = sb.add_text_field("title", text.clone());
         let body = sb.add_text_field("body", text);
         let index = Index::create_in_ram(sb.build());
-        index.tokenizers().register("encre", EncreTokenizer);
+        index.tokenizers().register("dowze-note", DowzeNoteTokenizer);
         let writer = index.writer_with_num_threads(1, 30_000_000)?;
         let reader = index.reader_builder().reload_policy(ReloadPolicy::Manual).try_into()?;
         Ok(TantivyIndex { writer, reader, note, title, body, dirty: false, count: HashMap::new() })

@@ -1,4 +1,4 @@
-# nb-ink — moteur d'encre d'Encre
+# nb-ink — moteur d'encre de Dowze Note
 
 Crate **sans GPU, compilable en wasm** (`wasm32-unknown-unknown`), qui transforme des échantillons
 de stylet en traits vectoriels stockables (`EncodedCenterPath`) et dessinables (contours).

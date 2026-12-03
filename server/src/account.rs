@@ -114,7 +114,7 @@ async fn put_recovery(State(st): State<AppState>, user: AuthUser, JsonBody(b): J
     let t = crate::auth::routes::create_auth_token(&st, "recovery_email", &email, Some(user.user_id), json!({ "recovery": true }), 86_400_000).await?;
     let _ = st
         .mailer
-        .send(crate::mailer::render(&email, &crate::mailer::user_locale(&st, user.user_id).await.unwrap_or_else(|| "fr".into()), None, &crate::mailer::Template::RecoveryEmail { link: format!("encre://auth/verify?token={t}") }))
+        .send(crate::mailer::render(&email, &crate::mailer::user_locale(&st, user.user_id).await.unwrap_or_else(|| "fr".into()), None, &crate::mailer::Template::RecoveryEmail { link: format!("dowze-note://auth/verify?token={t}") }))
         .await;
     Ok(StatusCode::ACCEPTED)
 }
@@ -230,12 +230,12 @@ async fn export_status(State(st): State<AppState>, user: AuthUser, Path(id): Pat
     Ok(Json(json!({ "job_id": id, "state": state, "url": url, "size_bytes": result.as_ref().map(|r| r["size_bytes"].clone()), "error": error })))
 }
 
-const EXPORT_README: &str = "Export Encre (RGPD, art. 15 et 20)\n\
+const EXPORT_README: &str = "Export Dowze Note (RGPD, art. 15 et 20)\n\
 \n\
 profil.json, appareils.json, abonnements.json : compte.\n\
 compte/ : sessions, comptes liés, applications connectées, journal de confidentialité.\n\
 bibliotheque/ : espaces, dossiers, état par note, partages reçus, commentaires dans les notes d'autrui.\n\
-notes/<id>/ : note.json (métadonnées), journal.encre (LogChunk postcard, nb-proto), assets.json, commentaires.json.\n\
+notes/<id>/ : note.json (métadonnées), journal.dowzenote (LogChunk postcard, nb-proto), assets.json, commentaires.json.\n\
 assets/ : contenus binaires (images, PDF, audio) ; manifeste.json liste chaque contenu, intégré ou par lien signé.\n\
 ia/ : discussions, révisions, transcriptions en direct, syllabus, compteurs d'usage.\n\
 calendrier/ : connexions (sans jetons), abonnements ICS (sans URL chiffrée), événements, liens.\n\
@@ -276,7 +276,7 @@ pub async fn run_export(st: &AppState, job: &Job) -> Result<Value, (String, bool
             // Début du journal supprimé (rétention) : l'export porte l'instantané qui le remplace.
             let snapshot = if from > 1 { Some(crate::notes::snapshot_at(st, *id, from - 1).await.map_err(|e| err(&e))?) } else { None };
             let chunk = nb_proto::LogChunk { note_id: crate::util::to_nb(*id), from_seq: from, to_seq: head, head_seq: head, ops, snapshot };
-            put(&format!("notes/{id}/journal.encre"), &nb_proto::encode_value(&chunk))?;
+            put(&format!("notes/{id}/journal.dowzenote"), &nb_proto::encode_value(&chunk))?;
             let assets: Vec<String> = sqlx::query_scalar("select sha512 from asset_refs where note_id = $1").bind(id).fetch_all(&st.db).await.map_err(|e| err(&e))?;
             put(&format!("notes/{id}/assets.json"), serde_json::to_vec(&assets).unwrap_or_default().as_slice())?;
             let comments: Value = sqlx::query_scalar("select coalesce(jsonb_agg(to_jsonb(c)), '[]') from comments c where note_id = $1").bind(id).fetch_one(&st.db).await.map_err(|e| err(&e))?;

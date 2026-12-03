@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>Dowze Note</displayName>
+  <description>Stratégies de Dowze Note</description>
+  <resources>
+    <stringTable>
+      <string id="SUPPORTED_DowzeNote_1_0">Dowze Note 1.0 ou ultérieur</string>
+      <string id="Cat_DowzeNote">Dowze Note</string>
+      <string id="Cat_Account">Compte</string>
+      <string id="Cat_Features">Fonctions</string>
+      <string id="Cat_Sharing">Partage</string>
+      <string id="Cat_Data">Données et exports</string>
+      <string id="Cat_App">Application</string>
+      <string id="AiFeaturesAllowed">Autoriser les fonctions d'IA</string>
+      <string id="AiFeaturesAllowed_Help">Learn, chat, résumés, Finish my notes, transcription par IA et import de syllabus. Désactivé : ces fonctions sont masquées. Non configuré : autorisé.</string>
+      <string id="LinkSharingAllowed">Autoriser le partage par lien</string>
+      <string id="LinkSharingAllowed_Help">Partager des notes par lien. Non configuré : autorisé.</string>
+      <string id="LiveCollaborationAllowed">Autoriser la collaboration en direct</string>
+      <string id="LiveCollaborationAllowed_Help">Modifier des notes à plusieurs en temps réel. Non configuré : autorisé.</string>
+      <string id="NoteGalleryAllowed">Autoriser la galerie de notes</string>
+      <string id="NoteGalleryAllowed_Help">Parcourir la galerie de notes publique et y publier. Non configuré : autorisé.</string>
+      <string id="GifLibraryAllowed">Autoriser la bibliothèque de GIF</string>
+      <string id="GifLibraryAllowed_Help">Insérer des images animées depuis la bibliothèque de GIF. Non configuré : autorisé.</string>
+      <string id="PhotoLibraryAllowed">Autoriser la photothèque</string>
+      <string id="PhotoLibraryAllowed_Help">Insérer des images depuis la photothèque. Non configuré : autorisé.</string>
+      <string id="CameraAllowed">Autoriser l'appareil photo</string>
+      <string id="CameraAllowed_Help">Prendre des photos et numériser des documents. Non configuré : autorisé.</string>
+      <string id="WebClipAllowed">Autoriser les extraits web et l'import YouTube</string>
+      <string id="WebClipAllowed_Help">Importer des pages web et des vidéos YouTube. Non configuré : autorisé.</string>
+      <string id="CalendarAllowed">Autoriser l'intégration du calendrier</string>
+      <string id="CalendarAllowed_Help">Connecter un calendrier et importer des syllabus. Non configuré : autorisé.</string>
+      <string id="LockedFoldersAllowed">Autoriser les dossiers verrouillés</string>
+      <string id="LockedFoldersAllowed_Help">Protéger des dossiers par un mot de passe. Non configuré : autorisé.</string>
+      <string id="CloudSyncAllowed">Autoriser la synchronisation</string>
+      <string id="CloudSyncAllowed_Help">Synchroniser les notes avec le serveur Dowze Note. Désactivé : les notes restent sur l'appareil. Non configuré : autorisé.</string>
+      <string id="ThirdPartyBackupAllowed">Autoriser la sauvegarde tierce</string>
+      <string id="ThirdPartyBackupAllowed_Help">Sauvegarde automatique vers un service de stockage tiers. Non configuré : autorisé.</string>
+      <string id="ExportsAllowed">Autoriser les exports</string>
+      <string id="ExportsAllowed_Help">Désactivé : aucun export ni partage de fichier. Non configuré : autorisé.</string>
+      <string id="RequireSso">Exiger la connexion unique</string>
+      <string id="RequireSso_Help">Connexion uniquement par la connexion unique de l'organisation.</string>
+      <string id="PurchasesAllowed">Autoriser les achats intégrés</string>
+      <string id="PurchasesAllowed_Help">Désactivé : aucun bouton d'achat ni lien de paiement (appareils d'élèves). Non configuré : autorisé.</string>
+      <string id="AutoUpdateEnabled">Activer les mises à jour automatiques</string>
+      <string id="AutoUpdateEnabled_Help">L'application de bureau télécharge et installe les mises à jour automatiquement. Non configuré : autorisé.</string>
+      <string id="TelemetryAllowed">Autoriser la télémétrie</string>
+      <string id="TelemetryAllowed_Help">Envoyer des diagnostics anonymes et des rapports de plantage. Non configuré : autorisé.</string>
+      <string id="LicenseKey">Clé de licence</string>
+      <string id="LicenseKey_Help">Clé de déploiement d'une licence d'organisation, activée après la connexion.</string>
+      <string id="ServerUrl">URL du serveur</string>
+      <string id="ServerUrl_Help">URL de base (https) d'un serveur Dowze Note auto-hébergé.</string>
+      <string id="AllowedAccountDomains">Domaines de compte autorisés</string>
+      <string id="AllowedAccountDomains_Help">La connexion est limitée aux adresses de ces domaines (un par ligne).</string>
+      <string id="AllowedExportDestinations">Destinations d'export autorisées</string>
+      <string id="AllowedExportDestinations_Help">Une par ligne : google_drive, dropbox, onedrive, box, webdav, email, airdrop, open_in, files, print.</string>
+      <string id="GoogleDriveAllowedDomains">Google Drive : domaines autorisés</string>
+      <string id="GoogleDriveAllowedDomains_Help">Comptes Google autorisés pour les exports Drive (domaine de l'adresse).</string>
+      <string id="OneDriveAllowedDomains">OneDrive : domaines autorisés</string>
+      <string id="OneDriveAllowedDomains_Help">Comptes Microsoft autorisés pour les exports OneDrive.</string>
+      <string id="BoxAllowedDomains">Box : domaines autorisés</string>
+      <string id="BoxAllowedDomains_Help">Comptes Box autorisés pour les exports.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="LicenseKey">
+        <textBox refId="LicenseKey_Text">
+          <label>Clé de licence</label>
+        </textBox>
+      </presentation>
+      <presentation id="ServerUrl">
+        <textBox refId="ServerUrl_Text">
+          <label>URL du serveur</label>
+        </textBox>
+      </presentation>
+      <presentation id="AllowedAccountDomains">
+        <listBox refId="AllowedAccountDomains_List">Domaines de compte autorisés</listBox>
+      </presentation>
+      <presentation id="AllowedExportDestinations">
+        <listBox refId="AllowedExportDestinations_List">Destinations d'export autorisées</listBox>
+      </presentation>
+      <presentation id="GoogleDriveAllowedDomains">
+        <listBox refId="GoogleDriveAllowedDomains_List">Google Drive : domaines autorisés</listBox>
+      </presentation>
+      <presentation id="OneDriveAllowedDomains">
+        <listBox refId="OneDriveAllowedDomains_List">OneDrive : domaines autorisés</listBox>
+      </presentation>
+      <presentation id="BoxAllowedDomains">
+        <listBox refId="BoxAllowedDomains_List">Box : domaines autorisés</listBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

@@ -66,7 +66,7 @@ post-lien.
   **`desynchronized: true`** avant wgpu.
 * **iOS** : `src/ios_input.rs` (`cfg(target_os = "ios")`) — conversion `UITouch` →
   `InputSample` (pression / `maximumPossibleForce`, altitude, azimut, roulis, propriétés
-  estimées) et vue `EncreInkView` (sous-classe `UIView` en objc2 `define_class!`) qui transmet
+  estimées) et vue `DowzeNoteInkView` (sous-classe `UIView` en objc2 `define_class!`) qui transmet
   fusionnés + prédits. Vérifié par `cargo check/clippy --target aarch64-apple-ios` ; jamais lié ni
   exécuté (pas de Xcode).
 * **Rejeu** : enregistrements texte (`d|m|u|p t x y pression altitude azimut`) ; l'enregistrement
@@ -156,7 +156,7 @@ plus de 24 niveaux d'écart). 28 images, toutes inspectées.
 
 ## Reste à faire
 
-* Mesurer sur iPad (Xcode, Apple Pencil) : brancher `EncreInkView` dans la coquille iOS,
+* Mesurer sur iPad (Xcode, Apple Pencil) : brancher `DowzeNoteInkView` dans la coquille iOS,
   `CAMetalLayer` avec `presentsWithTransaction = false` et `maximumDrawableCount = 2`, mesure à la
   caméra 240 i/s (objectif ≤ 20 ms pointe → pixel).
 * Android : `MotionEvent` historique (`getHistoricalX/Y/Pressure/AxisValue(AXIS_TILT,

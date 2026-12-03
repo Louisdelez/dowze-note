@@ -4,7 +4,7 @@
 //!   avance par morceaux et ne garde jamais tout le fichier décodé en mémoire : 1 h = 230 Mo en
 //!   `f32` à 16 kHz) ;
 //! * [`MemoryAudio`] : PCM déjà en mémoire (tests, direct) ;
-//! * [`EncodedAudio`] : fichier encodé (Ogg/Opus d'Encre, WebM, M4A, MP3, WAV, FLAC) décodé par
+//! * [`EncodedAudio`] : fichier encodé (Ogg/Opus de Dowze Note, WebM, M4A, MP3, WAV, FLAC) décodé par
 //!   `nb-audio` (symphonia) puis rééchantillonné ;
 //! * [`OggTail`] : lecture **incrémentale** d'un flux Ogg/Opus en cours d'écriture (le fichier
 //!   `<id>.ogg` de `nb-audio`, une page par seconde) : décode les nouvelles pages complètes à

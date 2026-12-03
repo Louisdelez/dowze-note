@@ -1,0 +1,18 @@
+[package]
+name = "dowze-note-ios-core"
+description = "Dowze Note iOS : logique sans UIKit (mises en page, machines à états des gestes et du Pencil, conversion des entrées, saisie de texte UTF-16, raccourcis, cadence d'affichage, segments audio). Testée sur l'hôte."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+nb-ink = { workspace = true }
+nb-app = { workspace = true, default-features = false, features = ["audio", "learn", "billing"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+fluent-bundle = "0.16"
+unic-langid = "0.9"
+unicode-segmentation = "1.13"

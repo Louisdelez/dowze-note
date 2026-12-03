@@ -105,7 +105,7 @@ erreur) : nouvelle tentative après 5 s.
 ## Intégration
 
 ```rust
-let mut client = SyncClient::new(SyncConfig::new(device_id, "encre-desktop/1.0", token));
+let mut client = SyncClient::new(SyncConfig::new(device_id, "dowze-note-desktop/1.0", token));
 // natif
 nb_sync::native::run("wss://api.example/v1/sync", &mut client, &mut store, rx, |ev| ui.push(ev), now_ms).await?;
 // à chaque modification locale : store.append_ops(note, &ops, Pending) puis tx.send(Command::Flush)

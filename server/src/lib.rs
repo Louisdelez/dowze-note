@@ -1,4 +1,4 @@
-//! # Serveur Encre (phase 3)
+//! # Serveur Dowze Note (phase 3)
 //!
 //! Implémentation de `docs/specs/api-serveur.md` : axum + tokio, PostgreSQL (sqlx), stockage
 //! objet (disque ou S3), bus en mémoire ou Redis. Architecture : `docs/adr/ADR-010-serveur.md`.
@@ -185,8 +185,8 @@ impl Providers {
                 Arc::new(ai::MockProvider::default())
             }
         };
-        let transcriber: Arc<dyn Transcriber> = match std::env::var("ENCRE_TRANSCRIBE_URL").ok().filter(|s| !s.is_empty()) {
-            Some(url) => Arc::new(transcription::HttpTranscriber { http: http.clone(), url, token: std::env::var("ENCRE_TRANSCRIBE_TOKEN").ok() }),
+        let transcriber: Arc<dyn Transcriber> = match std::env::var("DOWZE_NOTE_TRANSCRIBE_URL").ok().filter(|s| !s.is_empty()) {
+            Some(url) => Arc::new(transcription::HttpTranscriber { http: http.clone(), url, token: std::env::var("DOWZE_NOTE_TRANSCRIBE_TOKEN").ok() }),
             None => Arc::new(transcription::FakeTranscriber),
         };
         let mut calendar = CalendarProviders::default();
@@ -240,7 +240,7 @@ fn metrics_handle() -> Option<PrometheusHandle> {
 /// Client HTTP sortant commun.
 pub fn http_client() -> reqwest::Client {
     reqwest::Client::builder()
-        .user_agent(concat!("encre-server/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("dowze-note-server/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(300))
         .build()

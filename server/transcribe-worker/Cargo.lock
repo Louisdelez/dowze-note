@@ -348,7 +348,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "encre-transcribe-worker"
+name = "dowze-note-transcribe-worker"
 version = "0.1.0"
 dependencies = [
  "axum",

@@ -1,7 +1,7 @@
 //! macOS 14.2+ : prise de processus Core Audio (« process tap »).
 //!
-//! 1. description de prise stéréo **globale sauf Encre** (`CATapDescription
-//!    initStereoGlobalTapButExcludeProcesses:` avec l'objet processus d'Encre), privée ;
+//! 1. description de prise stéréo **globale sauf Dowze Note** (`CATapDescription
+//!    initStereoGlobalTapButExcludeProcesses:` avec l'objet processus de Dowze Note), privée ;
 //! 2. `AudioHardwareCreateProcessTap` ;
 //! 3. appareil agrégé **privé** dont la sortie par défaut est l'horloge maîtresse et la prise
 //!    l'unique entrée (`kAudioAggregateDeviceTapListKey`, compensation de dérive) ;
@@ -175,7 +175,7 @@ impl TapStream {
             let exclude: Retained<NSArray<NSNumber>> = if own != 0 { NSArray::from_retained_slice(&[NSNumber::new_u32(own)]) } else { NSArray::new() };
             let desc = CATapDescription::initStereoGlobalTapButExcludeProcesses(CATapDescription::alloc(), &exclude);
             desc.setPrivate(true);
-            desc.setName(&NSString::from_str("Encre — audio de réunion"));
+            desc.setName(&NSString::from_str("Dowze Note — audio de réunion"));
             let mut tap: AudioObjectID = 0;
             check(AudioHardwareCreateProcessTap(Some(&desc), &mut tap), "AudioHardwareCreateProcessTap")?;
             let fmt: AudioStreamBasicDescription = match get_prop(tap, kAudioTapPropertyFormat, None) {
@@ -195,7 +195,7 @@ impl TapStream {
             let agg_uid = NSUUID::new().UUIDString();
             let yes = NSNumber::new_bool(true);
             let no = NSNumber::new_bool(false);
-            let name = NSString::from_str("Encre — prise audio");
+            let name = NSString::from_str("Dowze Note — prise audio");
             let tap_entry = dict(&[(kAudioSubTapUIDKey, &tap_uid), (kAudioSubTapDriftCompensationKey, &yes)]);
             let taps = NSArray::from_retained_slice(&[tap_entry]);
             let mut pairs: Vec<(&CStr, &AnyObject)> = vec![

@@ -1,4 +1,4 @@
-# Encre — Arabic catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
+# Dowze Note — Arabic catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
 
 ## التنسيقات
 
@@ -147,7 +147,7 @@ library-dated-note = ملاحظة بتاريخ { $date }
 library-untitled = بلا عنوان
 library-folders = المجلدات
 library-copy-title = { $title } (نسخة)
-library-export-archive-name = مكتبة Encre.zip
+library-export-archive-name = مكتبة Dowze Note.zip
 library-folder-not-found = لم يتم العثور على المجلد.
 library-folder-too-deep = يمكن تداخل المجلدات حتى ستة مستويات كحد أقصى.
 library-move-impossible = لا يمكن النقل: سينتج عن ذلك حلقة أو عدد كبير جدًا من المستويات.
@@ -185,7 +185,7 @@ editor-no-open-note = لا توجد ملاحظة مفتوحة.
 
 audio-recording-elsewhere = هناك تسجيل قيد التشغيل بالفعل في ملاحظة أخرى.
 audio-recording-other-tab = هناك تسجيل قيد التشغيل في علامة تبويب أخرى.
-audio-mic-permission-denied = لا يستطيع Encre استخدام الميكروفون. اسمح بذلك في إعدادات النظام.
+audio-mic-permission-denied = لا يستطيع Dowze Note استخدام الميكروفون. اسمح بذلك في إعدادات النظام.
 audio-no-microphone = لا يتوفر ميكروفون. وصّل ميكروفونًا أو شغّله.
 audio-mic-in-use = يستخدم تطبيق آخر الميكروفون.
 audio-format-unsupported = تنسيق الصوت هذا غير مدعوم.
@@ -208,7 +208,7 @@ audio-cannot-delete-recording-note = لا يمكنك حذف ملاحظة أثن�
 audio-still-saving = لحظة من فضلك: لا يزال التسجيل قيد الحفظ.
 audio-recording-in-progress = هناك تسجيل قيد التقدم.
 audio-stop-before-update = أوقف التسجيل قبل تثبيت التحديث.
-audio-system-audio-unavailable = صوت الكمبيوتر غير متاح. اسمح لـ Encre في إعدادات النظام.
+audio-system-audio-unavailable = صوت الكمبيوتر غير متاح. اسمح لـ Dowze Note في إعدادات النظام.
 audio-unavailable = الصوت غير متاح.
 audio-unknown-recording = لم يتم العثور على التسجيل.
 
@@ -347,7 +347,7 @@ ai-error-uploading-body = انتظر حتى يكتمل رفع الصور.
 ai-error-nothing-to-insert-title = لا يوجد ما يُدرج
 ai-error-nothing-to-insert-body = أنشئ المحتوى أولًا.
 ai-error-outdated-title = يلزم التحديث
-ai-error-outdated-body = هذا الإصدار من Encre قديم جدًا بالنسبة إلى الخادم.
+ai-error-outdated-body = هذا الإصدار من Dowze Note قديم جدًا بالنسبة إلى الخادم.
 ai-error-generic-title = حدث خطأ ما
 ai-error-generic-body = الرمز: { $code }
 ai-progress-summary = جارٍ كتابة الملخص…
@@ -487,7 +487,7 @@ calendar-state-not-connected = اربط تقويمك للحصول على ملا�
 calendar-state-no-calendar = ليس لديك تقويم؟ أضف أحداثك بنفسك.
 calendar-state-loading = جارٍ تحميل الأحداث…
 calendar-state-no-events = لا توجد أحداث في هذا التقويم.
-calendar-state-no-access = لا يستطيع Encre رؤية تقويمك. أعد ربطه واسمح بالوصول إلى التقويم.
+calendar-state-no-access = لا يستطيع Dowze Note رؤية تقويمك. أعد ربطه واسمح بالوصول إلى التقويم.
 calendar-state-reconnect = أعد ربط تقويمك لرؤية أحداثك.
 calendar-state-load-failed = تعذر تحميل التقويم. حاول مرة أخرى.
 calendar-form-missing-name = أدخل اسمًا للحدث.
@@ -606,7 +606,7 @@ paywall-flashcard-limit = { $remaining ->
 purchase-error-cancelled = تم إلغاء الشراء.
 purchase-error-not-allowed = عمليات الشراء متوقفة على هذا الجهاز.
 purchase-error-unavailable = هذا المنتج غير متاح.
-purchase-error-other-account = تنتمي عملية الشراء هذه إلى حساب Encre آخر.
+purchase-error-other-account = تنتمي عملية الشراء هذه إلى حساب Dowze Note آخر.
 purchase-error-invalid = تعذر التحقق من عملية الشراء.
 purchase-error-store = متجر التطبيقات لا يستجيب.
 purchase-error-network = تحتاج إلى اتصال لإتمام الشراء.

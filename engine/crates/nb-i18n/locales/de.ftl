@@ -1,4 +1,4 @@
-# Encre — German catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
+# Dowze Note — German catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
 
 ## Formate
 
@@ -115,7 +115,7 @@ library-dated-note = Notiz vom { $date }
 library-untitled = Ohne Titel
 library-folders = Ordner
 library-copy-title = { $title } (Kopie)
-library-export-archive-name = Encre-Bibliothek.zip
+library-export-archive-name = Dowze Note-Bibliothek.zip
 library-folder-not-found = Ordner nicht gefunden.
 library-folder-too-deep = Ordner können höchstens sechs Ebenen tief verschachtelt werden.
 library-move-impossible = Verschieben nicht möglich: Es entstünde eine Schleife oder zu viele Ebenen.
@@ -153,7 +153,7 @@ editor-no-open-note = Keine Notiz geöffnet.
 
 audio-recording-elsewhere = In einer anderen Notiz läuft bereits eine Aufnahme.
 audio-recording-other-tab = In einem anderen Tab läuft eine Aufnahme.
-audio-mic-permission-denied = Encre kann das Mikrofon nicht verwenden. Erlaube den Zugriff in den Systemeinstellungen.
+audio-mic-permission-denied = Dowze Note kann das Mikrofon nicht verwenden. Erlaube den Zugriff in den Systemeinstellungen.
 audio-no-microphone = Kein Mikrofon verfügbar. Schließe ein Mikrofon an oder schalte es ein.
 audio-mic-in-use = Eine andere App verwendet das Mikrofon.
 audio-format-unsupported = Dieses Audioformat wird nicht unterstützt.
@@ -176,7 +176,7 @@ audio-cannot-delete-recording-note = Eine Notiz kann während einer Aufnahme nic
 audio-still-saving = Einen Moment: Die Aufnahme wird noch gespeichert.
 audio-recording-in-progress = Eine Aufnahme läuft.
 audio-stop-before-update = Beende die Aufnahme, bevor du das Update installierst.
-audio-system-audio-unavailable = Computer-Audio ist nicht verfügbar. Erlaube Encre den Zugriff in den Systemeinstellungen.
+audio-system-audio-unavailable = Computer-Audio ist nicht verfügbar. Erlaube Dowze Note den Zugriff in den Systemeinstellungen.
 audio-unavailable = Audio ist nicht verfügbar.
 audio-unknown-recording = Aufnahme nicht gefunden.
 
@@ -315,7 +315,7 @@ ai-error-uploading-body = Warte, bis die Bilder hochgeladen sind.
 ai-error-nothing-to-insert-title = Nichts zum Einfügen
 ai-error-nothing-to-insert-body = Erzeuge zuerst den Inhalt.
 ai-error-outdated-title = Update erforderlich
-ai-error-outdated-body = Diese Version von Encre ist zu alt für den Server.
+ai-error-outdated-body = Diese Version von Dowze Note ist zu alt für den Server.
 ai-error-generic-title = Etwas ist schiefgelaufen
 ai-error-generic-body = Code: { $code }
 ai-progress-summary = Zusammenfassung wird geschrieben…
@@ -451,7 +451,7 @@ calendar-state-not-connected = Verbinde deinen Kalender, um für jeden Kurs und 
 calendar-state-no-calendar = Kein Kalender? Füge deine Termine selbst hinzu.
 calendar-state-loading = Termine werden geladen…
 calendar-state-no-events = Dieser Kalender enthält keine Termine.
-calendar-state-no-access = Encre kann deinen Kalender nicht sehen. Verbinde ihn erneut und erlaube den Kalenderzugriff.
+calendar-state-no-access = Dowze Note kann deinen Kalender nicht sehen. Verbinde ihn erneut und erlaube den Kalenderzugriff.
 calendar-state-reconnect = Verbinde deinen Kalender erneut, um deine Termine zu sehen.
 calendar-state-load-failed = Der Kalender konnte nicht geladen werden. Versuche es erneut.
 calendar-form-missing-name = Gib dem Termin einen Namen.
@@ -554,7 +554,7 @@ paywall-flashcard-limit = { $remaining ->
 purchase-error-cancelled = Kauf abgebrochen.
 purchase-error-not-allowed = Käufe sind auf diesem Gerät deaktiviert.
 purchase-error-unavailable = Dieses Produkt ist nicht verfügbar.
-purchase-error-other-account = Dieser Kauf gehört zu einem anderen Encre-Konto.
+purchase-error-other-account = Dieser Kauf gehört zu einem anderen Dowze Note-Konto.
 purchase-error-invalid = Der Kauf konnte nicht überprüft werden.
 purchase-error-store = Der Store antwortet nicht.
 purchase-error-network = Für einen Kauf ist eine Verbindung erforderlich.

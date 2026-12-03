@@ -1,6 +1,6 @@
 # nb-store — stockage local
 
-`nb-store` est la persistance locale d'Encre. Il suit `docs/specs/persistance.md`, sans copier
+`nb-store` est la persistance locale de Dowze Note. Il suit `docs/specs/persistance.md`, sans copier
 le code d'origine : bibliothèque, journal d'ops par note, instantanés, assets, vignettes, audio,
 file de mutations, réglages et recherches récentes. La décision d'architecture est dans
 `docs/adr/ADR-004-stockage.md`.

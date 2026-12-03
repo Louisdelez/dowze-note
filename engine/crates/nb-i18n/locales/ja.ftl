@@ -1,4 +1,4 @@
-# Encre — Japanese catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
+# Dowze Note — Japanese catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
 
 ## 書式
 
@@ -107,7 +107,7 @@ library-dated-note = { $date }のノート
 library-untitled = 名称未設定
 library-folders = フォルダ
 library-copy-title = { $title }（コピー）
-library-export-archive-name = Encre ライブラリ.zip
+library-export-archive-name = Dowze Note ライブラリ.zip
 library-folder-not-found = フォルダが見つかりません。
 library-folder-too-deep = フォルダは6階層までしか作成できません。
 library-move-impossible = 移動できません。ループになるか、階層が深くなりすぎます。
@@ -145,7 +145,7 @@ editor-no-open-note = 開いているノートはありません。
 
 audio-recording-elsewhere = 別のノートで録音中です。
 audio-recording-other-tab = 別のタブで録音中です。
-audio-mic-permission-denied = Encre がマイクを使用できません。システム設定で許可してください。
+audio-mic-permission-denied = Dowze Note がマイクを使用できません。システム設定で許可してください。
 audio-no-microphone = 使用できるマイクがありません。マイクを接続するかオンにしてください。
 audio-mic-in-use = 別のアプリがマイクを使用しています。
 audio-format-unsupported = このオーディオ形式には対応していません。
@@ -168,7 +168,7 @@ audio-cannot-delete-recording-note = 録音中のノートは削除できませ�
 audio-still-saving = しばらくお待ちください。録音を保存しています。
 audio-recording-in-progress = 録音中です。
 audio-stop-before-update = アップデートをインストールする前に録音を停止してください。
-audio-system-audio-unavailable = コンピュータの音声を使用できません。システム設定で Encre を許可してください。
+audio-system-audio-unavailable = コンピュータの音声を使用できません。システム設定で Dowze Note を許可してください。
 audio-unavailable = オーディオは使用できません。
 audio-unknown-recording = 録音が見つかりません。
 
@@ -307,7 +307,7 @@ ai-error-uploading-body = 画像のアップロードが完了するまでお待
 ai-error-nothing-to-insert-title = 挿入する内容がありません
 ai-error-nothing-to-insert-body = 先にコンテンツを生成してください。
 ai-error-outdated-title = アップデートが必要です
-ai-error-outdated-body = この Encre のバージョンはサーバーに対して古すぎます。
+ai-error-outdated-body = この Dowze Note のバージョンはサーバーに対して古すぎます。
 ai-error-generic-title = 問題が発生しました
 ai-error-generic-body = コード：{ $code }
 ai-progress-summary = 要約を作成中…
@@ -439,7 +439,7 @@ calendar-state-not-connected = カレンダーを接続すると、授業や会�
 calendar-state-no-calendar = カレンダーがない場合は、イベントを自分で追加してください。
 calendar-state-loading = イベントを読み込み中…
 calendar-state-no-events = このカレンダーにはイベントがありません。
-calendar-state-no-access = Encre はカレンダーを参照できません。再接続して、カレンダーへのアクセスを許可してください。
+calendar-state-no-access = Dowze Note はカレンダーを参照できません。再接続して、カレンダーへのアクセスを許可してください。
 calendar-state-reconnect = イベントを表示するには、カレンダーを再接続してください。
 calendar-state-load-failed = カレンダーを読み込めませんでした。もう一度お試しください。
 calendar-form-missing-name = イベントの名前を入力してください。
@@ -538,7 +538,7 @@ paywall-flashcard-limit = { $remaining ->
 purchase-error-cancelled = 購入をキャンセルしました。
 purchase-error-not-allowed = このデバイスでは購入がオフになっています。
 purchase-error-unavailable = この商品は利用できません。
-purchase-error-other-account = この購入は別の Encre アカウントに属しています。
+purchase-error-other-account = この購入は別の Dowze Note アカウントに属しています。
 purchase-error-invalid = 購入を確認できませんでした。
 purchase-error-store = アプリストアが応答していません。
 purchase-error-network = 購入するにはインターネット接続が必要です。

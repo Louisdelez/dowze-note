@@ -1,4 +1,4 @@
-# Encre — Thai catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
+# Dowze Note — Thai catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
 
 ## รูปแบบ
 
@@ -107,7 +107,7 @@ library-dated-note = โน้ตวันที่ { $date }
 library-untitled = ไม่มีชื่อ
 library-folders = โฟลเดอร์
 library-copy-title = { $title } (สำเนา)
-library-export-archive-name = คลัง Encre.zip
+library-export-archive-name = คลัง Dowze Note.zip
 library-folder-not-found = ไม่พบโฟลเดอร์
 library-folder-too-deep = ซ้อนโฟลเดอร์ได้สูงสุดหกระดับ
 library-move-impossible = ย้ายไม่ได้: จะทำให้เกิดการวนซ้ำหรือมีระดับมากเกินไป
@@ -145,7 +145,7 @@ editor-no-open-note = ไม่มีโน้ตที่เปิดอยู�
 
 audio-recording-elsewhere = กำลังบันทึกเสียงอยู่ในโน้ตอื่น
 audio-recording-other-tab = กำลังบันทึกเสียงอยู่ในแท็บอื่น
-audio-mic-permission-denied = Encre ใช้ไมโครโฟนไม่ได้ โปรดอนุญาตในการตั้งค่าระบบ
+audio-mic-permission-denied = Dowze Note ใช้ไมโครโฟนไม่ได้ โปรดอนุญาตในการตั้งค่าระบบ
 audio-no-microphone = ไม่มีไมโครโฟนที่ใช้ได้ โปรดเชื่อมต่อหรือเปิดไมโครโฟน
 audio-mic-in-use = แอปอื่นกำลังใช้ไมโครโฟน
 audio-format-unsupported = ไม่รองรับรูปแบบเสียงนี้
@@ -168,7 +168,7 @@ audio-cannot-delete-recording-note = ลบโน้ตไม่ได้ขณ�
 audio-still-saving = โปรดรอสักครู่: กำลังบันทึกไฟล์เสียงอยู่
 audio-recording-in-progress = กำลังบันทึกเสียง
 audio-stop-before-update = หยุดบันทึกก่อนติดตั้งอัปเดต
-audio-system-audio-unavailable = ใช้เสียงของคอมพิวเตอร์ไม่ได้ โปรดอนุญาต Encre ในการตั้งค่าระบบ
+audio-system-audio-unavailable = ใช้เสียงของคอมพิวเตอร์ไม่ได้ โปรดอนุญาต Dowze Note ในการตั้งค่าระบบ
 audio-unavailable = ใช้เสียงไม่ได้
 audio-unknown-recording = ไม่พบการบันทึก
 
@@ -307,7 +307,7 @@ ai-error-uploading-body = รอจนกว่ารูปภาพจะอั
 ai-error-nothing-to-insert-title = ไม่มีสิ่งที่จะแทรก
 ai-error-nothing-to-insert-body = สร้างเนื้อหาก่อน
 ai-error-outdated-title = ต้องอัปเดต
-ai-error-outdated-body = Encre เวอร์ชันนี้เก่าเกินไปสำหรับเซิร์ฟเวอร์
+ai-error-outdated-body = Dowze Note เวอร์ชันนี้เก่าเกินไปสำหรับเซิร์ฟเวอร์
 ai-error-generic-title = เกิดข้อผิดพลาด
 ai-error-generic-body = รหัส: { $code }
 ai-progress-summary = กำลังเขียนสรุป…
@@ -439,7 +439,7 @@ calendar-state-not-connected = เชื่อมต่อปฏิทินเ�
 calendar-state-no-calendar = ไม่มีปฏิทินใช่ไหม เพิ่มกิจกรรมด้วยตัวเองได้เลย
 calendar-state-loading = กำลังโหลดกิจกรรม…
 calendar-state-no-events = ปฏิทินนี้ไม่มีกิจกรรม
-calendar-state-no-access = Encre มองไม่เห็นปฏิทินของคุณ โปรดเชื่อมต่อใหม่และอนุญาตการเข้าถึงปฏิทิน
+calendar-state-no-access = Dowze Note มองไม่เห็นปฏิทินของคุณ โปรดเชื่อมต่อใหม่และอนุญาตการเข้าถึงปฏิทิน
 calendar-state-reconnect = เชื่อมต่อปฏิทินใหม่เพื่อดูกิจกรรมของคุณ
 calendar-state-load-failed = โหลดปฏิทินไม่ได้ โปรดลองอีกครั้ง
 calendar-form-missing-name = ตั้งชื่อกิจกรรม
@@ -538,7 +538,7 @@ paywall-flashcard-limit = { $remaining ->
 purchase-error-cancelled = ยกเลิกการซื้อแล้ว
 purchase-error-not-allowed = การซื้อถูกปิดบนอุปกรณ์นี้
 purchase-error-unavailable = ผลิตภัณฑ์นี้ไม่พร้อมใช้งาน
-purchase-error-other-account = การซื้อนี้เป็นของบัญชี Encre อื่น
+purchase-error-other-account = การซื้อนี้เป็นของบัญชี Dowze Note อื่น
 purchase-error-invalid = ยืนยันการซื้อไม่ได้
 purchase-error-store = ร้านค้าแอปไม่ตอบสนอง
 purchase-error-network = ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อซื้อ

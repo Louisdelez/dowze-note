@@ -1,0 +1,28 @@
+# Dowze Note pour Android : coquille 100 % Rust (Slint + canevas nb-render, pont d'accessibilité
+# AccessKit, Android piloté par JNI). Espace de travail autonome, comme dowze-note-desktop et dowze-note-ios.
+[workspace]
+resolver = "2"
+members = ["crates/dexgen", "crates/dowze-note-android-core", "crates/dowze-note-android", "crates/stylus-inject", "crates/live-check", "xtask"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+version = "0.1.0"
+rust-version = "1.92"
+publish = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+debug = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+
+# Backend Android de Slint 1.18.1 avec trois correctifs (voir vendor/README.md) : crochet sur les
+# MotionEvent bruts (pression, inclinaison, historique, type d'outil), molette de souris
+# (`todo!()` en amont) et survol transmis à l'appelant (exploration tactile de TalkBack).
+[patch.crates-io]
+i-slint-backend-android-activity = { path = "vendor/i-slint-backend-android-activity" }
+# whisper.cpp : lien d'une bibliothèque BLAS d'Apple décidé sur l'hôte (macOS) au lieu de la cible.
+whisper-rs-sys = { path = "vendor/whisper-rs-sys" }

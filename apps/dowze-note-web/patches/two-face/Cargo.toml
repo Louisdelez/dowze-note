@@ -1,0 +1,26 @@
+# Copie réduite de two-face 0.5.2 (MIT OR Apache-2.0, https://codeberg.org/CosmicHarper/two-face)
+# pour Dowze Note Web : les grammaires de coloration (≈ 0,9 Mo, déjà compressées) ne sont plus incluses
+# dans le wasm principal ; la coquille les charge après le démarrage (`syntaxes.bin`, copie de
+# `syntaxes-fancy-newlines.bin` ci-contre, générée par two-face à partir de bat ; précachée par
+# le service worker) et les confie à `syntax::provide`. Remplace le crate par `[patch.crates-io]`
+# dans le Cargo.toml de l'app uniquement (le moteur garde le crate d'origine).
+[package]
+name = "two-face"
+version = "0.5.2+bat-0.26.1"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "two_face"
+path = "src/lib.rs"
+
+[dependencies]
+syntect = { version = "5.3.0", default-features = false, features = ["dump-load", "parsing"] }
+
+[features]
+default = []
+syntect-fancy = ["syntect/regex-fancy"]
+syntect-onig = ["syntect/regex-onig"]
+syntect-default-fancy = ["syntect-fancy", "syntect/default-fancy"]
+syntect-default-onig = ["syntect-onig", "syntect/default-onig"]

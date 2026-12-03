@@ -3,7 +3,7 @@
 //! estimées par `nb_ink::touch` (indépendant de la plateforme).
 //!
 //! État : vérifié par `cargo check/clippy --target aarch64-apple-ios` (sans SDK ni Xcode, donc
-//! jamais lié ni exécuté). La vue `EncreInkView` (sous-classe de `UIView`) est posée au-dessus
+//! jamais lié ni exécuté). La vue `DowzeNoteInkView` (sous-classe de `UIView`) est posée au-dessus
 //! de la vue Metal ; ses `touchesBegan/Moved/Ended/Cancelled` appellent `on_touches`, et
 //! `touchesEstimatedPropertiesUpdated:` appelle `on_update` (corrections à appliquer avec
 //! `EstimationTracker::resolve` puis `StrokeBuilder::update_sample`). winit ne transmet pas
@@ -69,12 +69,12 @@ pub struct InkViewIvars {
 define_class!(
     /// Vue transparente qui capte le stylet et le doigt avec tous les échantillons.
     #[unsafe(super(UIView, UIResponder, NSObject))]
-    #[name = "EncreInkView"]
+    #[name = "DowzeNoteInkView"]
     #[thread_kind = MainThreadOnly]
     #[ivars = InkViewIvars]
-    pub struct EncreInkView;
+    pub struct DowzeNoteInkView;
 
-    impl EncreInkView {
+    impl DowzeNoteInkView {
         #[unsafe(method(touchesBegan:withEvent:))]
         fn touches_began(&self, touches: &NSSet<UITouch>, event: Option<&UIEvent>) {
             self.forward(Phase::Down, touches, event);
@@ -104,7 +104,7 @@ define_class!(
     }
 );
 
-impl EncreInkView {
+impl DowzeNoteInkView {
     pub fn new(mtm: MainThreadMarker, on_touches: TouchCallback, on_update: UpdateCallback) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(InkViewIvars { on_touches, on_update });
         unsafe { msg_send![super(this), init] }

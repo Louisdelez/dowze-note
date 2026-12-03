@@ -1,4 +1,4 @@
-# Encre — Turkish catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
+# Dowze Note — Turkish catalog. MACHINE-TRANSLATED DRAFT: to be reviewed by a native speaker before release.
 
 ## Biçimler
 
@@ -115,7 +115,7 @@ library-dated-note = { $date } tarihli not
 library-untitled = Adsız
 library-folders = Klasörler
 library-copy-title = { $title } (kopya)
-library-export-archive-name = Encre Kitaplığı.zip
+library-export-archive-name = Dowze Note Kitaplığı.zip
 library-folder-not-found = Klasör bulunamadı.
 library-folder-too-deep = Klasörler en fazla altı düzey iç içe olabilir.
 library-move-impossible = Taşınamıyor: döngü ya da çok fazla düzey oluşur.
@@ -153,7 +153,7 @@ editor-no-open-note = Açık not yok.
 
 audio-recording-elsewhere = Başka bir notta zaten kayıt yapılıyor.
 audio-recording-other-tab = Başka bir sekmede kayıt yapılıyor.
-audio-mic-permission-denied = Encre mikrofonu kullanamıyor. Sistem ayarlarından izin verin.
+audio-mic-permission-denied = Dowze Note mikrofonu kullanamıyor. Sistem ayarlarından izin verin.
 audio-no-microphone = Kullanılabilir mikrofon yok. Bir mikrofon bağlayın veya açın.
 audio-mic-in-use = Mikrofonu başka bir uygulama kullanıyor.
 audio-format-unsupported = Bu ses biçimi desteklenmiyor.
@@ -176,7 +176,7 @@ audio-cannot-delete-recording-note = Kayıt yapılırken not silinemez.
 audio-still-saving = Bir saniye: kayıt hâlâ kaydediliyor.
 audio-recording-in-progress = Kayıt devam ediyor.
 audio-stop-before-update = Güncellemeyi yüklemeden önce kaydı durdurun.
-audio-system-audio-unavailable = Bilgisayar sesi kullanılamıyor. Sistem ayarlarından Encre'ye izin verin.
+audio-system-audio-unavailable = Bilgisayar sesi kullanılamıyor. Sistem ayarlarından Dowze Note'ye izin verin.
 audio-unavailable = Ses kullanılamıyor.
 audio-unknown-recording = Kayıt bulunamadı.
 
@@ -315,7 +315,7 @@ ai-error-uploading-body = Görsellerin yüklenmesi bitene kadar bekleyin.
 ai-error-nothing-to-insert-title = Eklenecek bir şey yok
 ai-error-nothing-to-insert-body = Önce içeriği oluşturun.
 ai-error-outdated-title = Güncelleme gerekli
-ai-error-outdated-body = Encre'nin bu sürümü sunucu için çok eski.
+ai-error-outdated-body = Dowze Note'nin bu sürümü sunucu için çok eski.
 ai-error-generic-title = Bir sorun oluştu
 ai-error-generic-body = Kod: { $code }
 ai-progress-summary = Özet yazılıyor…
@@ -448,7 +448,7 @@ calendar-state-not-connected = Her ders veya toplantı için bir not almak üzer
 calendar-state-no-calendar = Takviminiz yok mu? Etkinliklerinizi kendiniz ekleyin.
 calendar-state-loading = Etkinlikler yükleniyor…
 calendar-state-no-events = Bu takvimde etkinlik yok.
-calendar-state-no-access = Encre takviminizi göremiyor. Yeniden bağlayıp takvim erişimine izin verin.
+calendar-state-no-access = Dowze Note takviminizi göremiyor. Yeniden bağlayıp takvim erişimine izin verin.
 calendar-state-reconnect = Etkinliklerinizi görmek için takviminizi yeniden bağlayın.
 calendar-state-load-failed = Takvim yüklenemedi. Tekrar deneyin.
 calendar-form-missing-name = Etkinliğe bir ad verin.
@@ -551,7 +551,7 @@ paywall-flashcard-limit = { $remaining ->
 purchase-error-cancelled = Satın alma iptal edildi.
 purchase-error-not-allowed = Bu cihazda satın alma kapalı.
 purchase-error-unavailable = Bu ürün kullanılamıyor.
-purchase-error-other-account = Bu satın alma başka bir Encre hesabına ait.
+purchase-error-other-account = Bu satın alma başka bir Dowze Note hesabına ait.
 purchase-error-invalid = Satın alma doğrulanamadı.
 purchase-error-store = Uygulama mağazası yanıt vermiyor.
 purchase-error-network = Satın almak için bağlantı gerekir.

@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use common::*;
-use encre_server::youtube::MockYouTube;
+use dowze_note_server::youtube::MockYouTube;
 use p4::*;
 use reqwest::Method;
 use serde_json::{json, Value};
@@ -89,7 +89,7 @@ async fn convert(u: &TestUser, sha: &str, note: uuid::Uuid) -> Value {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn office_conversion_success_timeout_missing_and_limits() {
-    let dir = std::env::temp_dir().join(format!("encre-fake-soffice-{}", uuid::Uuid::new_v4().simple()));
+    let dir = std::env::temp_dir().join(format!("dowze-note-fake-soffice-{}", uuid::Uuid::new_v4().simple()));
     std::fs::create_dir_all(&dir).unwrap();
     // Succès : écrit `<outdir>/input.pdf`.
     let ok = fake_soffice(
@@ -128,10 +128,10 @@ echo 'pas un pdf' > "$out/input.pdf""#);
     assert!(g.bytes().await.unwrap().starts_with(b"%PDF"));
 
     // Délai dépassé : le processus est tué.
-    let cfg = encre_server::convert::ConvertConfig { soffice: slow, timeout: Duration::from_secs(3), max_input_bytes: 1 << 20, max_output_bytes: 1 << 20, sandbox: vec![] };
+    let cfg = dowze_note_server::convert::ConvertConfig { soffice: slow, timeout: Duration::from_secs(3), max_input_bytes: 1 << 20, max_output_bytes: 1 << 20, sandbox: vec![] };
     let t0 = std::time::Instant::now();
-    let e = encre_server::convert::convert(&cfg, b"x", "docx").await.unwrap_err();
-    assert_eq!(e, encre_server::convert::ConvertError::Timeout);
+    let e = dowze_note_server::convert::convert(&cfg, b"x", "docx").await.unwrap_err();
+    assert_eq!(e, dowze_note_server::convert::ConvertError::Timeout);
     assert!(t0.elapsed() < Duration::from_secs(10));
     // Sous forte charge, le script peut être tué avant d'avoir écrit son pid.
     if let Ok(pid) = std::fs::read_to_string(&pidfile) {
@@ -140,14 +140,14 @@ echo 'pas un pdf' > "$out/input.pdf""#);
         assert_ne!(unsafe { libc::kill(pid, 0) }, 0, "processus de conversion encore vivant");
     }
     // Sortie qui n'est pas un PDF.
-    let cfg2 = encre_server::convert::ConvertConfig { soffice: garbage, ..cfg.clone() };
-    assert!(matches!(encre_server::convert::convert(&cfg2, b"x", "docx").await, Err(encre_server::convert::ConvertError::Failed(_))));
+    let cfg2 = dowze_note_server::convert::ConvertConfig { soffice: garbage, ..cfg.clone() };
+    assert!(matches!(dowze_note_server::convert::convert(&cfg2, b"x", "docx").await, Err(dowze_note_server::convert::ConvertError::Failed(_))));
     // Binaire absent (cas de cette machine sans LibreOffice).
-    let cfg3 = encre_server::convert::ConvertConfig { soffice: "/nonexistent/soffice".into(), ..cfg.clone() };
-    assert_eq!(encre_server::convert::convert(&cfg3, b"x", "docx").await.unwrap_err(), encre_server::convert::ConvertError::Unavailable);
+    let cfg3 = dowze_note_server::convert::ConvertConfig { soffice: "/nonexistent/soffice".into(), ..cfg.clone() };
+    assert_eq!(dowze_note_server::convert::convert(&cfg3, b"x", "docx").await.unwrap_err(), dowze_note_server::convert::ConvertError::Unavailable);
     // Entrée trop grosse.
-    let cfg4 = encre_server::convert::ConvertConfig { max_input_bytes: 1, ..cfg };
-    assert_eq!(encre_server::convert::convert(&cfg4, b"xx", "docx").await.unwrap_err(), encre_server::convert::ConvertError::InputTooLarge);
+    let cfg4 = dowze_note_server::convert::ConvertConfig { max_input_bytes: 1, ..cfg };
+    assert_eq!(dowze_note_server::convert::convert(&cfg4, b"xx", "docx").await.unwrap_err(), dowze_note_server::convert::ConvertError::InputTooLarge);
 
     // Côté API : format refusé, taille refusée.
     let exe = upload(&srv, &u, note, b"MZ binaire", "application/octet-stream").await;

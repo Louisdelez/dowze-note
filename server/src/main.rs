@@ -1,17 +1,17 @@
-//! Binaire du serveur Encre.
+//! Binaire du serveur Dowze Note.
 
-use encre_server::config::Config;
+use dowze_note_server::config::Config;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let cfg = Config::from_env()?;
-    encre_server::telemetry::init(cfg.otlp_endpoint.as_deref());
-    let http = encre_server::http_client();
-    let providers = encre_server::Providers::from_config(&cfg, &http);
+    dowze_note_server::telemetry::init(cfg.otlp_endpoint.as_deref());
+    let http = dowze_note_server::http_client();
+    let providers = dowze_note_server::Providers::from_config(&cfg, &http);
     let bind = cfg.bind;
-    let st = encre_server::build(cfg, providers).await?;
+    let st = dowze_note_server::build(cfg, providers).await?;
     let listener = tokio::net::TcpListener::bind(bind).await?;
-    tracing::info!(addr = %listener.local_addr()?, "serveur Encre à l'écoute");
+    tracing::info!(addr = %listener.local_addr()?, "serveur Dowze Note à l'écoute");
     let shutdown = async {
         let ctrl_c = async {
             let _ = tokio::signal::ctrl_c().await;
@@ -26,5 +26,5 @@ async fn main() -> anyhow::Result<()> {
         let term = std::future::pending::<()>();
         tokio::select! { _ = ctrl_c => {}, _ = term => {} }
     };
-    encre_server::serve(st, listener, shutdown).await
+    dowze_note_server::serve(st, listener, shutdown).await
 }

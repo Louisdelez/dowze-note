@@ -1,9 +1,9 @@
-# Google Play Console — fiche d'Encre (Android)
+# Google Play Console — fiche de Dowze Note (Android)
 
 > **Brouillon préparé avant la coquille Android.** Le dépôt n'a **pas** d'application Android
-> native : `apps/` contient `encre` (ancien prototype Dioxus, qui sait produire un APK de
-> démonstration, cf. `dist/Encre-Android-debug.apk` et `docs/BUILD.md` § Android),
-> `encre-desktop`, `encre-ios` et `encre-web`. Seuls existent côté Android le schéma de configuration
+> native : `apps/` contient `dowze-note` (ancien prototype Dioxus, qui sait produire un APK de
+> démonstration, cf. `dist/DowzeNote-Android-debug.apk` et `docs/BUILD.md` § Android),
+> `dowze-note-desktop`, `dowze-note-ios` et `dowze-note-web`. Seuls existent côté Android le schéma de configuration
 > gérée (`docs/mdm/android/app_restrictions.xml`) et la vérification Google Play Billing du serveur
 > (`server/src/rights/google.rs`). Cette fiche est donc prête **en avance** : à relire quand la
 > coquille Android existera (autorisations, captures, niveau d'API).
@@ -17,29 +17,29 @@
 
 | Champ | Valeur |
 |---|---|
-| Nom du paquet (`applicationId`) | `<À DÉCIDER>` — **définitif après la 1re publication**. Proposition : `ch.encre.app` (identifiant déjà utilisé par le prototype Dioxus, `apps/encre/Dioxus.toml`). À reporter dans `ENCRE_GOOGLE_PLAY_PACKAGE` |
+| Nom du paquet (`applicationId`) | `<À DÉCIDER>` — **définitif après la 1re publication**. Proposition : `ch.dowzenote.app` (identifiant déjà utilisé par le prototype Dioxus, `apps/dowze-note/Dioxus.toml`). À reporter dans `DOWZE_NOTE_GOOGLE_PLAY_PACKAGE` |
 | Langue par défaut | Français (fr-FR) ; traduction : anglais (en-US) |
 | Type | Application, gratuite avec achats intégrés |
 | Coordonnées | e-mail `<EMAIL_ASSISTANCE>`, site `<URL_MARKETING>`, politique de confidentialité `<URL_CONFIDENTIALITE>` |
 | URL de suppression du compte (exigée par Play pour toute app avec création de compte) | `<URL_SUPPRESSION_COMPTE>` : page web qui permet de demander la suppression **sans réinstaller l'app** |
-| minSdk | 28 dans le prototype (`apps/encre/Dioxus.toml`) ; à confirmer pour la coquille |
+| minSdk | 28 dans le prototype (`apps/dowze-note/Dioxus.toml`) ; à confirmer pour la coquille |
 | targetSdk | niveau exigé par Google à la date de soumission (`<À DÉCIDER>` ; vérifier l'exigence en vigueur dans la Play Console) |
 
 ## 1. Nom de l'app (30 caractères max)
 
 <!-- count:gp_name max=30 -->
 ```text
-Encre : notes manuscrites
+Dowze Note : notes manuscrites
 ```
 fr-FR : 25 / 30.
 
 <!-- count:gp_name_en max=30 -->
 ```text
-Encre: Handwritten Notes
+Dowze Note: Handwritten Notes
 ```
 en-US : 24 / 30.
 
-(Repli : « Encre » seul, 5 caractères, si l'équipe préfère un nom court identique partout.)
+(Repli : « Dowze Note » seul, 5 caractères, si l'équipe préfère un nom court identique partout.)
 
 ## 2. Description courte (80 caractères max)
 
@@ -62,7 +62,7 @@ l'affiche pas. Pas d'émoji, pas de classement ni de superlatif (règles de mét
 
 <!-- count:gp_desc_fr max=4000 -->
 ```text
-Encre est un carnet numérique pour écrire à la main, annoter vos documents et garder le fil de ce qui s'est dit en cours ou en réunion.
+Dowze Note est un carnet numérique pour écrire à la main, annoter vos documents et garder le fil de ce qui s'est dit en cours ou en réunion.
 
 ÉCRIRE COMME SUR LE PAPIER
 • Stylos sensibles à la pression des stylets compatibles, crayon, surligneur, gomme au trait ou partielle, lasso.
@@ -90,7 +90,7 @@ ORGANISER ET RETROUVER
 • Recherche dans le contenu de vos notes.
 
 SYNCHRONISER ET PARTAGER
-• Un compte Encre : lien envoyé par e-mail, mot de passe, Google, Microsoft, Apple, ou l'authentification unique de votre établissement.
+• Un compte Dowze Note : lien envoyé par e-mail, mot de passe, Google, Microsoft, Apple, ou l'authentification unique de votre établissement.
 • Vos notes vous suivent sur Android, iPad, iPhone, Mac, Windows, Linux et le web.
 • Partage par lien, écriture à plusieurs en direct et commentaires.
 • Galerie communautaire de notes et de modèles, avec signalement et modération (publication réservée aux 16 ans et plus).
@@ -105,13 +105,13 @@ VOTRE VIE PRIVÉE
 Licences en volume, authentification unique et configurations gérées (Android Enterprise) : l'établissement choisit les fonctions disponibles, y compris l'IA, le partage et les achats.
 
 ABONNEMENTS
-Encre se télécharge gratuitement, avec un nombre limité de notes. Les abonnements mensuels ou annuels, gérés par Google Play, débloquent les notes illimitées et des quotas plus larges pour la transcription et les outils d'étude. Résiliez à tout moment dans Google Play > Paiements et abonnements.
+Dowze Note se télécharge gratuitement, avec un nombre limité de notes. Les abonnements mensuels ou annuels, gérés par Google Play, débloquent les notes illimitées et des quotas plus larges pour la transcription et les outils d'étude. Résiliez à tout moment dans Google Play > Paiements et abonnements.
 ```
 fr-FR : 2961 / 4 000.
 
 <!-- count:gp_desc_en max=4000 -->
 ```text
-Encre is a digital notebook for writing by hand, marking up your documents and keeping track of what was said in class or in a meeting.
+Dowze Note is a digital notebook for writing by hand, marking up your documents and keeping track of what was said in class or in a meeting.
 
 WRITE THE WAY YOU DO ON PAPER
 • Pens that respond to pressure on supported styluses, pencil, highlighter, stroke or partial eraser, lasso.
@@ -139,7 +139,7 @@ ORGANIZE AND FIND
 • Search across the content of your notes.
 
 SYNC AND SHARE
-• One Encre account: email link, password, Google, Microsoft, Apple, or your organization's single sign-on.
+• One Dowze Note account: email link, password, Google, Microsoft, Apple, or your organization's single sign-on.
 • Your notes follow you on Android, iPad, iPhone, Mac, Windows, Linux and the web.
 • Share by link, write together in real time and leave comments.
 • Community gallery of notes and templates, with reporting and moderation (publishing requires age 16+).
@@ -154,7 +154,7 @@ SCHOOLS AND ORGANIZATIONS
 Volume licenses, single sign-on and managed configurations (Android Enterprise): the organization decides which features are available, including AI, sharing and purchases.
 
 SUBSCRIPTIONS
-Encre is free to download with a limited number of notes. Monthly or yearly subscriptions, managed by Google Play, unlock unlimited notes and higher limits for transcription and study tools. Cancel anytime in Google Play > Payments & subscriptions.
+Dowze Note is free to download with a limited number of notes. Monthly or yearly subscriptions, managed by Google Play, unlock unlimited notes and higher limits for transcription and study tools. Cancel anytime in Google Play > Payments & subscriptions.
 ```
 en-US : 2627 / 4 000.
 
@@ -222,21 +222,21 @@ dans le dépôt ; création : [`checklist-release.md`](checklist-release.md) §6
 
 ## 9. Abonnements Google Play (placeholders)
 
-Le serveur attend `ENCRE_GOOGLE_PRODUCTS` au format `produit[:offre_de_base]=plan:période`. Proposition
+Le serveur attend `DOWZE_NOTE_GOOGLE_PRODUCTS` au format `produit[:offre_de_base]=plan:période`. Proposition
 (un produit par niveau, deux offres de base) :
 
 | ID produit | Offre de base | Plan serveur | Période | Prix |
 |---|---|---|---|---|
-| `ch.encre.notes` | `monthly` | `notes` | mensuelle | `<À DÉCIDER>` |
-| `ch.encre.notes` | `yearly` | `notes` | annuelle | `<À DÉCIDER>` |
-| `ch.encre.study` | `monthly` | `study` | mensuelle | `<À DÉCIDER>` |
-| `ch.encre.study` | `yearly` | `study` | annuelle | `<À DÉCIDER>` |
-| `ch.encre.study_max` | `monthly` | `study_max` | mensuelle | `<À DÉCIDER>` |
-| `ch.encre.study_max` | `yearly` | `study_max` | annuelle | `<À DÉCIDER>` |
-| `ch.encre.perpetual` *(option, produit ponctuel)* | — | `perpetual` | `once` | `<À DÉCIDER>` |
+| `ch.dowzenote.notes` | `monthly` | `notes` | mensuelle | `<À DÉCIDER>` |
+| `ch.dowzenote.notes` | `yearly` | `notes` | annuelle | `<À DÉCIDER>` |
+| `ch.dowzenote.study` | `monthly` | `study` | mensuelle | `<À DÉCIDER>` |
+| `ch.dowzenote.study` | `yearly` | `study` | annuelle | `<À DÉCIDER>` |
+| `ch.dowzenote.study_max` | `monthly` | `study_max` | mensuelle | `<À DÉCIDER>` |
+| `ch.dowzenote.study_max` | `yearly` | `study_max` | annuelle | `<À DÉCIDER>` |
+| `ch.dowzenote.perpetual` *(option, produit ponctuel)* | — | `perpetual` | `once` | `<À DÉCIDER>` |
 
 Exemple de configuration **sans secret** :
-`ENCRE_GOOGLE_PRODUCTS=ch.encre.notes:monthly=notes:monthly,ch.encre.notes:yearly=notes:yearly,ch.encre.study:monthly=study:monthly,ch.encre.study:yearly=study:yearly,ch.encre.study_max:monthly=study_max:monthly,ch.encre.study_max:yearly=study_max:yearly`
+`DOWZE_NOTE_GOOGLE_PRODUCTS=ch.dowzenote.notes:monthly=notes:monthly,ch.dowzenote.notes:yearly=notes:yearly,ch.dowzenote.study:monthly=study:monthly,ch.dowzenote.study:yearly=study:yearly,ch.dowzenote.study_max:monthly=study_max:monthly,ch.dowzenote.study_max:yearly=study_max:yearly`
 
 * Le serveur accuse réception des achats (sinon Google rembourse après 3 jours) et reçoit les
   notifications en temps réel (RTDN) par Pub/Sub push authentifié.

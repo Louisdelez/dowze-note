@@ -1,4 +1,4 @@
-# Serveur Encre (phase 3) — workspace cargo autonome.
+# Serveur Dowze Note (phase 3) — workspace cargo autonome.
 # Voir README.md et docs/adr/ADR-010-serveur.md.
 [workspace]
 resolver = "2"
@@ -8,13 +8,13 @@ members = ["."]
 exclude = ["nb-sync-it"]
 
 [package]
-name = "encre-server"
+name = "dowze-note-server"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.88"
 license = "MIT"
-description = "Serveur Encre : comptes, synchronisation d'ops par WebSocket, assets SHA-512, partage, historique, IA."
-default-run = "encre-server"
+description = "Serveur Dowze Note : comptes, synchronisation d'ops par WebSocket, assets SHA-512, partage, historique, IA."
+default-run = "dowze-note-server"
 
 [features]
 default = ["redis-bus", "s3"]

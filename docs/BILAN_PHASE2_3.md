@@ -12,7 +12,7 @@ Référence : `docs/PLAN_PRODUCTION.md` §4, phases 2 (« audio, recherche, rév
 | Formats | `engine/crates/nb-ntb` | ✔ export Markdown, RTF, texte, images de pages ; archive de bibliothèque | aller-retour |
 | Client de synchro | `engine/crates/nb-sync`, `nb-proto` | ✔ état, ops en attente, pairs, lecture seule ; désactivé par défaut | test de convergence contre le vrai serveur |
 | Commandes communes | `engine/crates/nb-app` | ✔ couche `EditCommand` : sélection, pages, papier, mise en page, outils, images (rognage 8 poignées, rotation, miroir) | 76 tests, clippy propre, wasm |
-| **Bureau** | `apps/encre-desktop` | ✔ onglets et sélecteur ⌘K, présentation sur 2e écran, mode concentration, impression, export PNG/JPEG, pipette et roue chromatique, liens, rechercher/remplacer, tableaux, formules, corps sans pages, 12 modèles de page dessinés par nous, autocollants, image → encre, pincement trackpad, enregistreur et panneau audio | 46 captures dans `apps/encre-desktop/captures/` |
+| **Bureau** | `apps/dowze-note-desktop` | ✔ onglets et sélecteur ⌘K, présentation sur 2e écran, mode concentration, impression, export PNG/JPEG, pipette et roue chromatique, liens, rechercher/remplacer, tableaux, formules, corps sans pages, 12 modèles de page dessinés par nous, autocollants, image → encre, pincement trackpad, enregistreur et panneau audio | 46 captures dans `apps/dowze-note-desktop/captures/` |
 
 ## Phase 3 — serveur de synchronisation
 

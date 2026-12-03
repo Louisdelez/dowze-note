@@ -1,4 +1,4 @@
-// Shaders d'Encre : encre (contours tessellés), papier analytique, composition des tuiles.
+// Shaders de Dowze Note : encre (contours tessellés), papier analytique, composition des tuiles.
 // Toutes les couleurs sortent en alpha prémultiplié.
 
 struct Globals {
