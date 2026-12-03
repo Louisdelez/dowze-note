@@ -2689,3 +2689,12 @@ desktop-text-formule-erreur = الصيغة: { $a }
 desktop-app-conversion-erreur = التحويل: { $a }
 desktop-calendar-kind-course = مقرر
 desktop-calendar-kind-deadline = موعد نهائي
+
+# Compte : e-mail et mot de passe (comptes Supabase)
+web-account-intro = حساب واحد للموقع ولكل تطبيقات Dowze Note.
+web-account-name = الاسم (اختياري)
+web-account-password = كلمة المرور
+web-account-sign-in = تسجيل الدخول
+web-account-create = إنشاء حساب
+web-account-switch-login = لديك حساب؟ سجّل الدخول
+web-account-switch-register = ليس لديك حساب؟ أنشئ واحدًا

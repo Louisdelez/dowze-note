@@ -2529,3 +2529,12 @@ desktop-text-formule-erreur = Formül: { $a }
 desktop-app-conversion-erreur = Dönüştürme: { $a }
 desktop-calendar-kind-course = Ders
 desktop-calendar-kind-deadline = Teslim tarihi
+
+# Compte : e-mail et mot de passe (comptes Supabase)
+web-account-intro = Site ve tüm Dowze Note uygulamaları için tek hesap.
+web-account-name = Ad (isteğe bağlı)
+web-account-password = Parola
+web-account-sign-in = Giriş yap
+web-account-create = Hesap oluştur
+web-account-switch-login = Hesabınız var mı? Giriş yapın
+web-account-switch-register = Hesabınız yok mu? Oluşturun

@@ -2532,3 +2532,12 @@ desktop-text-formule-erreur = Formula: { $a }
 desktop-app-conversion-erreur = Conversion: { $a }
 desktop-calendar-kind-course = Course
 desktop-calendar-kind-deadline = Deadline
+
+# Compte : e-mail et mot de passe (comptes Supabase)
+web-account-intro = One account for the website and every Dowze Note app.
+web-account-name = Name (optional)
+web-account-password = Password
+web-account-sign-in = Sign in
+web-account-create = Create account
+web-account-switch-login = Have an account? Sign in
+web-account-switch-register = No account? Create one

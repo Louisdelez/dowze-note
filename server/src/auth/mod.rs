@@ -4,6 +4,7 @@
 pub mod apple;
 pub mod oidc;
 pub mod routes;
+pub mod supabase;
 
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;

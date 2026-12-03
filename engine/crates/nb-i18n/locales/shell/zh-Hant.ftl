@@ -2393,3 +2393,12 @@ desktop-text-formule-erreur = 公式：{ $a }
 desktop-app-conversion-erreur = 轉換：{ $a }
 desktop-calendar-kind-course = 課程
 desktop-calendar-kind-deadline = 截止日期
+
+# Compte : e-mail et mot de passe (comptes Supabase)
+web-account-intro = 一個帳戶即可使用網站和所有 Dowze Note 應用程式。
+web-account-name = 名稱（選填）
+web-account-password = 密碼
+web-account-sign-in = 登入
+web-account-create = 建立帳戶
+web-account-switch-login = 已有帳戶？登入
+web-account-switch-register = 沒有帳戶？建立一個

@@ -2536,3 +2536,12 @@ desktop-text-formule-erreur = Formel: { $a }
 desktop-app-conversion-erreur = Konvertering: { $a }
 desktop-calendar-kind-course = Emne
 desktop-calendar-kind-deadline = Frist
+
+# Compte : e-mail et mot de passe (comptes Supabase)
+web-account-intro = Én konto for nettstedet og alle Dowze Note-apper.
+web-account-name = Navn (valgfritt)
+web-account-password = Passord
+web-account-sign-in = Logg inn
+web-account-create = Opprett konto
+web-account-switch-login = Har du konto? Logg inn
+web-account-switch-register = Ingen konto? Opprett en

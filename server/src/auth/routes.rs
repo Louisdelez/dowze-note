@@ -85,7 +85,7 @@ pub async fn consume_auth_token(state: &AppState, kind: &str, token: &str) -> Ap
 }
 
 async fn providers(State(st): State<AppState>) -> Json<Value> {
-    Json(json!({ "providers": st.oidc.names(), "magic_link": true, "password": true }))
+    Json(json!({ "providers": st.oidc.names(), "magic_link": !super::supabase::enabled(&st), "password": true, "accounts": if super::supabase::enabled(&st) { "supabase" } else { "local" } }))
 }
 
 #[derive(Deserialize)]
@@ -101,6 +101,11 @@ async fn register(State(st): State<AppState>, JsonBody(b): JsonBody<RegisterBody
     let email = normalize_email(&b.email).ok_or_else(|| ApiError::invalid("invalid_email"))?;
     if b.password.chars().count() < 8 {
         return Err(ApiError::invalid("mot de passe trop court (8 caractères au moins)"));
+    }
+    if super::supabase::enabled(&st) {
+        let su = super::supabase::create(&st, &email, &b.password, b.display_name.trim()).await?;
+        let user_id = super::supabase::link_user(&st, &su).await?;
+        return Ok((StatusCode::CREATED, Json(login_response(&st, user_id, b.device_id).await?)).into_response());
     }
     let h = hash_password(b.password).await?;
     let user_id = create_user(&st, &email, &b.display_name, Some(h), false).await?;
@@ -119,6 +124,11 @@ struct LoginBody {
 
 async fn login(State(st): State<AppState>, JsonBody(b): JsonBody<LoginBody>) -> ApiResult<Json<Value>> {
     let email = normalize_email(&b.email).ok_or_else(ApiError::invalid_credentials)?;
+    if super::supabase::enabled(&st) {
+        let su = super::supabase::password_login(&st, &email, &b.password).await?;
+        let user_id = super::supabase::link_user(&st, &su).await?;
+        return Ok(Json(login_response(&st, user_id, b.device_id).await?));
+    }
     let row: Option<(Uuid, Option<String>)> = sqlx::query_as("select user_id, password_hash from users where email = $1 and deleted_at_ms is null")
         .bind(&email)
         .fetch_optional(&st.db)
@@ -197,6 +207,12 @@ async fn password_reset(State(st): State<AppState>, JsonBody(b): JsonBody<ResetB
             return Err(ApiError::invalid("mot de passe trop court"));
         }
         let (_, user_id, _) = consume_auth_token(&st, "password_reset", &token).await?;
+        if super::supabase::enabled(&st) {
+            let u = user_id.ok_or_else(|| ApiError::invalid("jeton invalide"))?;
+            super::supabase::set_password(&st, u, &pw).await?;
+            revoke_sessions(&st, RevokeFilter::User(u), "password_reset").await?;
+            return Ok(StatusCode::NO_CONTENT);
+        }
         let h = hash_password(pw).await?;
         sqlx::query("update users set password_hash = $2 where user_id = $1").bind(user_id).bind(h).execute(&st.db).await?;
         if let Some(u) = user_id {
@@ -268,6 +284,10 @@ struct MagicBody {
 
 async fn magic_link(State(st): State<AppState>, JsonBody(b): JsonBody<MagicBody>) -> ApiResult<StatusCode> {
     let email = normalize_email(&b.email).ok_or_else(|| ApiError::invalid("invalid_email"))?;
+    if super::supabase::enabled(&st) {
+        // Comptes Supabase : connexion par mot de passe uniquement (sinon fiche non reliée).
+        return Err(ApiError::invalid("connexion par lien désactivée : utilisez e-mail et mot de passe"));
+    }
     if let Some(r) = &b.app.redirect_uri {
         check_redirect(&st, r)?;
     }

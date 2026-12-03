@@ -2393,3 +2393,12 @@ desktop-text-formule-erreur = Công thức: { $a }
 desktop-app-conversion-erreur = Chuyển đổi: { $a }
 desktop-calendar-kind-course = Khóa học
 desktop-calendar-kind-deadline = Hạn chót
+
+# Compte : e-mail et mot de passe (comptes Supabase)
+web-account-intro = Một tài khoản cho trang web và mọi ứng dụng Dowze Note.
+web-account-name = Tên (không bắt buộc)
+web-account-password = Mật khẩu
+web-account-sign-in = Đăng nhập
+web-account-create = Tạo tài khoản
+web-account-switch-login = Đã có tài khoản? Đăng nhập
+web-account-switch-register = Chưa có tài khoản? Tạo mới

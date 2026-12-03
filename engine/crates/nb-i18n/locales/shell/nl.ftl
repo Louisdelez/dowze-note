@@ -2529,3 +2529,12 @@ desktop-text-formule-erreur = Formule: { $a }
 desktop-app-conversion-erreur = Conversie: { $a }
 desktop-calendar-kind-course = Vak
 desktop-calendar-kind-deadline = Deadline
+
+# Compte : e-mail et mot de passe (comptes Supabase)
+web-account-intro = Eén account voor de website en alle Dowze Note-apps.
+web-account-name = Naam (optioneel)
+web-account-password = Wachtwoord
+web-account-sign-in = Inloggen
+web-account-create = Account aanmaken
+web-account-switch-login = Al een account? Inloggen
+web-account-switch-register = Geen account? Maak er een

@@ -94,6 +94,7 @@ fn ws_url(server: &str) -> String {
 }
 
 /// Étape 1 : demande du lien (l'e-mail part du serveur).
+#[allow(dead_code)]
 pub async fn request_link(server: &str, email: &str) -> Result<(), String> {
     let v = pkce().await.map_err(js_err)?;
     let a = js_sys::Array::from(&v);
@@ -106,7 +107,10 @@ pub async fn request_link(server: &str, email: &str) -> Result<(), String> {
 
 /// Démarrage : retour du lien (`?code&state`) → jetons, appareil, synchronisation, bibliothèque.
 pub fn handle_callback() {
-    let (Some(code), Some(state)) = (query("code"), query("state")) else { return };
+    let (Some(code), Some(state)) = (query("code"), query("state")) else {
+        handle_handoff();
+        return;
+    };
     clean_url();
     let Some(p) = ls_get("dowzeNote.login.pending").and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok()) else { return };
     if p["state"].as_str() != Some(state.as_str()) {
@@ -150,6 +154,68 @@ async fn finish_login(server: &str, email: &str, code: &str, verifier: &str) -> 
     let t = call(server, "POST", "/v1/oauth/token", None, None, Some(form)).await?;
     let access = t["access_token"].as_str().ok_or(crate::util::t("web-account-jeton-absent"))?.to_string();
     let refresh = t["refresh_token"].as_str().unwrap_or_default().to_string();
+    complete_login(server, email, &access, &refresh).await
+}
+
+/// Serveur par défaut : l'origine de la page quand l'app est servie en HTTPS par le serveur
+/// Dowze Note lui-même (ex. https://notes.dowze.ch/app/), sinon le serveur local de développement.
+pub fn default_server() -> String {
+    let origin = crate::util::window().location().origin().unwrap_or_default();
+    if origin.starts_with("https://") { origin } else { "http://127.0.0.1:8094".into() }
+}
+
+/// Message d'erreur lisible à partir d'une réponse du serveur (« 401 {…"message":"…"} »).
+fn friendly(e: String) -> String {
+    let json = e.find('{').and_then(|i| serde_json::from_str::<serde_json::Value>(&e[i..]).ok());
+    json.and_then(|v| v["error"]["message"].as_str().or_else(|| v["message"].as_str()).map(str::to_owned)).unwrap_or(e)
+}
+
+/// Connexion (ou inscription) par e-mail et mot de passe : comptes Supabase du serveur.
+pub async fn password_login(server: &str, email: &str, password: &str, register: Option<&str>) -> Result<(), String> {
+    let server = server.trim().trim_end_matches('/');
+    let (path, body) = match register {
+        Some(name) => ("/v1/auth/register", serde_json::json!({ "email": email.trim(), "password": password, "display_name": name.trim() })),
+        None => ("/v1/auth/login", serde_json::json!({ "email": email.trim(), "password": password })),
+    };
+    let r = call(server, "POST", path, None, Some(body), None).await.map_err(friendly)?;
+    let access = r["tokens"]["access_token"].as_str().ok_or(crate::util::t("web-account-jeton-absent"))?.to_string();
+    let refresh = r["tokens"]["refresh_token"].as_str().unwrap_or_default().to_string();
+    let mail = r["user"]["email"].as_str().unwrap_or(email.trim()).to_string();
+    complete_login(server, &mail, &access, &refresh).await.map(|_| ())
+}
+
+/// Session ouverte sur le site (même origine) : `dowzeNote.handoff` = `{email, refresh_token}`.
+/// L'app la reprend au démarrage si elle n'a pas encore de compte.
+fn handle_handoff() {
+    let Some(raw) = ls_get("dowzeNote.handoff") else { return };
+    ls_set("dowzeNote.handoff", None);
+    if signed_in().is_some() {
+        return;
+    }
+    let Ok(h) = serde_json::from_str::<serde_json::Value>(&raw) else { return };
+    let (Some(email), Some(refresh)) = (h["email"].as_str().map(str::to_owned), h["refresh_token"].as_str().map(str::to_owned)) else { return };
+    let server = crate::util::window().location().origin().unwrap_or_default();
+    wasm_bindgen_futures::spawn_local(async move {
+        let form = serde_json::json!({ "grant_type": "refresh_token", "refresh_token": refresh });
+        let res = async {
+            let t = call(&server, "POST", "/v1/oauth/token", None, None, Some(form)).await?;
+            let access = t["access_token"].as_str().ok_or(crate::util::t("web-account-jeton-absent"))?.to_string();
+            let refresh = t["refresh_token"].as_str().unwrap_or_default().to_string();
+            complete_login(&server, &email, &access, &refresh).await
+        }
+        .await;
+        match res {
+            Ok(_) => core::toast(crate::util::tf("web-account-connecte-bibliotheque-compte-arrive", &[("server", server.to_string()), ("email", email.to_string())])),
+            Err(e) => log::warn!("reprise de la session du site : {e}"),
+        }
+        core::refresh();
+    });
+}
+
+/// Fin commune des connexions : appareil, réglages, synchronisation.
+async fn complete_login(server: &str, email: &str, access: &str, refresh: &str) -> Result<usize, String> {
+    let access = access.to_string();
+    let refresh = refresh.to_string();
     // Cet appareil, rattaché au compte : c'est l'identité de la synchronisation.
     let ua = crate::util::window().navigator().user_agent().unwrap_or_default();
     let name = if ua.contains("Firefox") { "Firefox" } else if ua.contains("Safari") && !ua.contains("Chrome") { "Safari" } else { "Navigateur" };

@@ -1,0 +1,9 @@
+**/target
+**/target-*
+**/dist
+**/.git
+apps/dowze-note-web/captures
+apps/dowze-note-web/bench
+docs
+spikes
+server

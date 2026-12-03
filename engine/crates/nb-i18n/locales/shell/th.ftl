@@ -2393,3 +2393,12 @@ desktop-text-formule-erreur = สูตร: { $a }
 desktop-app-conversion-erreur = การแปลง: { $a }
 desktop-calendar-kind-course = วิชาเรียน
 desktop-calendar-kind-deadline = กำหนดส่ง
+
+# Compte : e-mail et mot de passe (comptes Supabase)
+web-account-intro = บัญชีเดียวสำหรับเว็บไซต์และทุกแอป Dowze Note
+web-account-name = ชื่อ (ไม่บังคับ)
+web-account-password = รหัสผ่าน
+web-account-sign-in = เข้าสู่ระบบ
+web-account-create = สร้างบัญชี
+web-account-switch-login = มีบัญชีแล้ว? เข้าสู่ระบบ
+web-account-switch-register = ยังไม่มีบัญชี? สร้างบัญชี
