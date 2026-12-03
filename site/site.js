@@ -3,8 +3,8 @@ const RELEASE = "https://github.com/Louisdelez/dowze-note/releases/latest/downlo
 // Noms stables des fichiers de la release GitHub (workflow .github/workflows/release.yml).
 const FILES = {
   macos: "dowze-note-macos.dmg",
-  windows: "dowze-note-windows-x86_64.zip",
-  linux: "dowze-note-linux-x86_64.tar.gz",
+  windows: "dowze-note-windows-x86_64-setup.exe",
+  linux: "dowze-note-linux-x86_64.AppImage",
   android: "dowze-note-android.apk",
 };
 const CLIENT = "dowze-note-site/0.1.0 (1)";
