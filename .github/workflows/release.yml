@@ -1,0 +1,279 @@
+# Publication de Dowze Note : construit les applications (Linux, Windows, macOS, Android) et les
+# attache à la release GitHub du tag. Noms des fichiers stables (liens …/releases/latest/download/<nom>) :
+#   dowze-note-linux-x86_64.tar.gz      dowze-note-linux-x86_64.AppImage    dowze-note-linux-amd64.deb
+#   dowze-note-windows-x86_64.zip       dowze-note-windows-x86_64-setup.exe
+#   dowze-note-macos.dmg                (universelle arm64 + x86_64, signature ad hoc)
+#   dowze-note-android.apk              (arm64-v8a + x86_64, clé générée en CI)
+# iOS n'est pas publié (pas de compte Apple Developer).
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+    branches: [ci/release]  # TEMPORAIRE : essai sans publication
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag à (re)publier, par ex. v0.1.0 (vide : construire sans publier)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  # Tag publié : celui poussé, ou celui donné au lancement manuel (vide : artefacts seulement).
+  RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.tag }}
+
+jobs:
+  linux:
+    name: Linux x86_64
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.RELEASE_TAG || github.ref }}
+      - name: Place disque
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/dowze-note-desktop
+          key: release
+      - name: Dépendances système
+        run: >
+          sudo apt-get update && sudo apt-get install -y
+          libasound2-dev libpulse-dev libfontconfig1-dev libfreetype-dev libxkbcommon-dev
+          libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libdbus-1-dev
+          libgtk-3-dev libxdo-dev libayatana-appindicator3-dev pkg-config cmake file desktop-file-utils
+      - name: pdfium
+        run: engine/crates/nb-pdf/scripts/fetch-pdfium.sh linux-x64
+      - name: Construction
+        working-directory: apps/dowze-note-desktop
+        run: cargo build --release
+      - name: Archive .tar.gz
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          S=stage/dowze-note
+          P=engine/crates/nb-pdf/vendor/pdfium/linux-x64
+          install -Dm755 apps/dowze-note-desktop/target/release/dowze-note "$S/dowze-note"
+          strip "$S/dowze-note" || true
+          install -Dm644 "$P/lib/libpdfium.so" "$S/lib/libpdfium.so"
+          [ -f "$P/LICENSE" ] && install -Dm644 "$P/LICENSE" "$S/licenses/pdfium-LICENSE"
+          install -Dm644 LICENSE "$S/licenses/LICENSE"
+          install -Dm644 apps/dowze-note-desktop/packaging/linux/ch.dowzenote.desktop.desktop "$S/ch.dowzenote.desktop.desktop"
+          install -Dm644 apps/dowze-note/icons/icon-256.png "$S/ch.dowzenote.desktop.png"
+          printf '%s\n' "Dowze Note ${RELEASE_TAG:-dev} pour Linux x86_64" "" \
+            "Lancer : ./dowze-note (pdfium est dans lib/, trouvé automatiquement)." \
+            "Dépendances : ALSA/PulseAudio, libxkbcommon, Wayland ou X11, GTK 3, Vulkan ou OpenGL." > "$S/LISEZMOI.txt"
+          tar -C stage -czf out/dowze-note-linux-x86_64.tar.gz dowze-note
+      - name: AppImage et .deb
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+          export APPIMAGE_EXTRACT_AND_RUN=1 APPIMAGETOOL=/tmp/appimagetool
+          BIN="$PWD/apps/dowze-note-desktop/target/release/dowze-note"
+          bash apps/dowze-note-desktop/packaging/linux/package.sh --bin "$BIN" --out "$PWD/dist/linux" deb || echo "::warning::.deb non produit"
+          bash apps/dowze-note-desktop/packaging/linux/package.sh --bin "$BIN" --out "$PWD/dist/linux" appimage || echo "::warning::AppImage non produite"
+          cp dist/linux/dowze_note_*_amd64.deb out/dowze-note-linux-amd64.deb 2>/dev/null || true
+          cp dist/linux/DowzeNote-*-x86_64.AppImage out/dowze-note-linux-x86_64.AppImage 2>/dev/null || true
+      - run: ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: out/*
+          if-no-files-found: error
+
+  windows:
+    name: Windows x86_64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.RELEASE_TAG || github.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/dowze-note-desktop
+          key: release
+      - name: pdfium
+        shell: bash
+        run: engine/crates/nb-pdf/scripts/fetch-pdfium.sh win-x64
+      - name: Construction
+        working-directory: apps/dowze-note-desktop
+        run: cargo build --release --target x86_64-pc-windows-msvc --target-dir target
+      - name: Archive .zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $S = 'stage\DowzeNote'
+          New-Item -ItemType Directory -Force -Path $S, out | Out-Null
+          Copy-Item apps\dowze-note-desktop\target\x86_64-pc-windows-msvc\release\dowze-note.exe $S
+          Copy-Item engine\crates\nb-pdf\vendor\pdfium\win-x64\bin\pdfium.dll $S
+          Copy-Item LICENSE "$S\LICENSE.txt"
+          if (Test-Path engine\crates\nb-pdf\vendor\pdfium\win-x64\LICENSE) { Copy-Item engine\crates\nb-pdf\vendor\pdfium\win-x64\LICENSE "$S\pdfium-LICENSE.txt" }
+          Compress-Archive -Path $S -DestinationPath out\dowze-note-windows-x86_64.zip
+      - name: Installeur (Velopack)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet tool install -g vpk --version 1.2.161
+          pwsh apps/dowze-note-desktop/packaging/windows/package.ps1 -Arch x64 -SkipMsix -Out "$PWD\dist\windows"
+          Copy-Item dist\windows\releases\DowzeNote-win-Setup.exe out\dowze-note-windows-x86_64-setup.exe
+      - run: Get-ChildItem out
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: out/*
+          if-no-files-found: error
+
+  macos:
+    name: macOS (universelle)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.RELEASE_TAG || github.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/dowze-note-desktop
+          key: release
+      - run: brew install cmake || true
+      - name: pdfium
+        run: |
+          engine/crates/nb-pdf/scripts/fetch-pdfium.sh mac-arm64
+          engine/crates/nb-pdf/scripts/fetch-pdfium.sh mac-x64
+      - name: Construction et DMG
+        env:
+          DOWZE_NOTE_UNIVERSAL: "1"
+          DOWZE_NOTE_SKIP_VPK: "1"
+        run: |
+          set -euo pipefail
+          bash apps/dowze-note-desktop/packaging/macos/package.sh --out "$PWD/dist/macos"
+          lipo -info "$PWD/dist/macos/work/DowzeNote.app/Contents/MacOS/dowze-note"
+          mkdir -p out
+          cp dist/macos/DowzeNote-*.dmg out/dowze-note-macos.dmg
+      - run: ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: out/*
+          if-no-files-found: error
+
+  android:
+    name: Android
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.RELEASE_TAG || github.ref }}
+      - name: Place disque
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/dowze-note-android
+          key: release
+      - name: SDK Android (plate-forme 35, build-tools 35, NDK 27.2)
+        run: |
+          set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" > /dev/null
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          sudo apt-get update && sudo apt-get install -y cmake
+      - name: pdfium
+        run: |
+          engine/crates/nb-pdf/scripts/fetch-pdfium.sh android-arm64
+          engine/crates/nb-pdf/scripts/fetch-pdfium.sh android-x64
+      - name: Clé de signature (générée pour ce build, aucun secret)
+        run: |
+          mkdir -p ~/.android
+          "$JAVA_HOME/bin/keytool" -genkeypair -keystore ~/.android/debug.keystore -storepass android \
+            -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Dowze Note CI,O=Dowze Note,C=CH"
+      - name: APK (arm64-v8a + x86_64)
+        working-directory: apps/dowze-note-android
+        run: cargo xtask apk --release --abi arm64-v8a,x86_64
+      - name: Vérification de la signature
+        run: |
+          mkdir -p out
+          cp apps/dowze-note-android/target/android/dowze-note-release-universal.apk out/dowze-note-android.apk
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$BT/apksigner" verify --print-certs out/dowze-note-android.apk
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    name: Release GitHub
+    needs: [linux, windows, macos, android]
+    # Publie ce qui a été construit, même si une plate-forme a échoué (relance manuelle avec le tag
+    # pour compléter : les fichiers existants sont remplacés).
+    if: ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/') || inputs.tag != '') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Notes de version
+        run: |
+          V="${RELEASE_TAG#v}"
+          B="https://github.com/${{ github.repository }}/releases/latest/download"
+          cat > notes.md <<EOF
+          Première version publique de Dowze Note : notes manuscrites, texte, PDF annotés et audio, 100 % Rust.
+
+          ## Téléchargements
+
+          | Plate-forme | Fichier |
+          |---|---|
+          | macOS 11+ (Apple Silicon et Intel) | [dowze-note-macos.dmg]($B/dowze-note-macos.dmg) |
+          | Windows 10/11 x64 — installeur | [dowze-note-windows-x86_64-setup.exe]($B/dowze-note-windows-x86_64-setup.exe) |
+          | Windows 10/11 x64 — portable | [dowze-note-windows-x86_64.zip]($B/dowze-note-windows-x86_64.zip) |
+          | Linux x86_64 — AppImage | [dowze-note-linux-x86_64.AppImage]($B/dowze-note-linux-x86_64.AppImage) |
+          | Linux x86_64 — Debian / Ubuntu | [dowze-note-linux-amd64.deb]($B/dowze-note-linux-amd64.deb) |
+          | Linux x86_64 — archive | [dowze-note-linux-x86_64.tar.gz]($B/dowze-note-linux-x86_64.tar.gz) |
+          | Android 8+ (arm64, x86_64) | [dowze-note-android.apk]($B/dowze-note-android.apk) |
+
+          ## À savoir
+
+          - **macOS et Windows : applications non signées.** Au premier lancement, macOS bloque l'app
+            (clic droit sur Dowze Note › Ouvrir, ou Réglages Système › Confidentialité et sécurité › Ouvrir quand même) ;
+            Windows SmartScreen affiche « Windows a protégé votre ordinateur » (Informations complémentaires › Exécuter quand même).
+          - **Android :** APK installé hors Play Store (autoriser les sources inconnues). Il est signé avec une clé
+            propre à cette version : désinstaller avant d'installer une version suivante.
+          - **Linux :** construit sur Ubuntu 24.04 (glibc 2.39 ou plus récente requise).
+          - iOS / iPadOS : pas encore disponible.
+
+          Version $V.
+          EOF
+          ls -la assets
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" --title "Dowze Note ${RELEASE_TAG#v}" --notes-file notes.md
+          else
+            gh release create "$RELEASE_TAG" --title "Dowze Note ${RELEASE_TAG#v}" --notes-file notes.md --verify-tag
+          fi
+          gh release upload "$RELEASE_TAG" assets/* --clobber
+          gh release view "$RELEASE_TAG" --json assets -q '.assets[] | "\(.name)\t\(.size)"'
