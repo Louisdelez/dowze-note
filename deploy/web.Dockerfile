@@ -7,6 +7,9 @@ RUN rustup target add wasm32-unknown-unknown \
  && cargo install wasm-bindgen-cli --version 0.2.130 --locked \
  && apt-get update && apt-get install -y --no-install-recommends binaryen && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY crates crates
+COPY apps/dowze-note apps/dowze-note
 COPY engine engine
 COPY apps/dowze-note-web apps/dowze-note-web
 RUN cd apps/dowze-note-web && OUT=/dist ./build.sh
