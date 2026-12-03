@@ -152,10 +152,19 @@ pub struct Config {
     pub convert_max_output_bytes: u64,
     /// Préfixe d'isolation des conversions (`bwrap …`, `firejail …`).
     pub convert_sandbox: Vec<String>,
+    /// Supabase Auth (GoTrue) : URL interne (ex. `http://auth:9999`). Présente = les comptes
+    /// (inscription, mot de passe) sont ceux de Supabase.
+    pub supabase_auth_url: Option<String>,
+    /// Clé `service_role` de Supabase (API d'administration de GoTrue).
+    pub supabase_service_key: Option<String>,
 }
 
 fn var(k: &str) -> Option<String> {
-    env::var(k).ok().filter(|v| !v.is_empty())
+    env::var(k).ok().filter(|v| !v.is_empty()).or_else(|| {
+        // `<VAR>_FILE` : valeur lue dans un fichier (secrets Docker), espaces de fin retirés.
+        let path = env::var(format!("{k}_FILE")).ok().filter(|v| !v.is_empty())?;
+        std::fs::read_to_string(path).ok().map(|v| v.trim_end().to_string()).filter(|v| !v.is_empty())
+    })
 }
 
 fn parse<T: std::str::FromStr>(k: &str, default: T) -> T {
@@ -234,6 +243,8 @@ impl Config {
             convert_max_input_bytes: 100 << 20,
             convert_max_output_bytes: 200 << 20,
             convert_sandbox: Vec::new(),
+            supabase_auth_url: None,
+            supabase_service_key: None,
         }
     }
 
@@ -349,6 +360,8 @@ impl Config {
             convert_timeout_secs: parse("DOWZE_NOTE_CONVERT_TIMEOUT_SECS", 120),
             convert_max_input_bytes: parse("DOWZE_NOTE_CONVERT_MAX_INPUT_BYTES", 100 << 20),
             convert_max_output_bytes: parse("DOWZE_NOTE_CONVERT_MAX_OUTPUT_BYTES", 200 << 20),
+            supabase_auth_url: var("DOWZE_NOTE_SUPABASE_AUTH_URL").map(|u| u.trim_end_matches('/').to_string()),
+            supabase_service_key: var("DOWZE_NOTE_SUPABASE_SERVICE_KEY"),
             convert_sandbox: var("DOWZE_NOTE_CONVERT_SANDBOX").map(|v| v.split_whitespace().map(String::from).collect()).unwrap_or_default(),
         })
     }

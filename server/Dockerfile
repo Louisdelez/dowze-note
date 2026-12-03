@@ -2,6 +2,9 @@
 # Contexte = racine du dépôt (le serveur dépend de engine/crates/nb-model et nb-proto) :
 #   docker build -f server/Dockerfile -t dowze-note-server .
 FROM rust:1-bookworm AS build
+# Parallélisme borné (le serveur de construction héberge aussi la production).
+ARG CARGO_BUILD_JOBS=6
+ENV CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS}
 WORKDIR /src
 COPY engine/Cargo.toml engine/Cargo.lock engine/
 COPY engine/crates engine/crates

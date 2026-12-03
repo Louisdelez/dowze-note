@@ -251,14 +251,17 @@ fn SyncSettings() -> Element {
     }
 }
 
-/// Connexion au compte par lien envoyé par e-mail (`account.rs`).
+/// Compte Dowze Note : e-mail et mot de passe (comptes Supabase du serveur, `account.rs`).
 #[component]
 fn AccountCard() -> Element {
     let _ = use_rev();
-    let mut server = use_signal(|| "http://127.0.0.1:8094".to_string());
+    let mut server = use_signal(crate::account::default_server);
     let mut email = use_signal(String::new);
-    let mut sent = use_signal(|| None::<String>);
+    let mut password = use_signal(String::new);
+    let mut name = use_signal(String::new);
+    let mut register = use_signal(|| false);
     let mut busy = use_signal(|| false);
+    let mut error = use_signal(|| None::<String>);
     if let Some((srv, mail)) = crate::account::signed_in() {
         return rsx! {
             div { class: "card",
@@ -269,31 +272,48 @@ fn AccountCard() -> Element {
             }
         };
     }
+    let hosted = crate::account::default_server().starts_with("https://");
+    let ready = email().contains('@') && password().chars().count() >= 8 && !server().trim().is_empty();
     rsx! {
         div { class: "card",
             h3 { {crate::util::t("web-settings-mode-local")} }
             p { {crate::util::t("web-settings-encre-fonctionne-sans-compte")} }
-            h3 { {nb_app::i18n::t("auth-title")} }
-            p { class: "dim small", {crate::util::t("web-settings-lien-connexion-envoye-adresse")} }
-            label { class: "field", span { {nb_app::i18n::t("auth-server")} }
-                input { r#type: "url", value: "{server}", oninput: move |e: FormEvent| server.set(e.value()) } }
+            h3 { if register() { {crate::util::t("web-account-create")} } else { {nb_app::i18n::t("auth-title")} } }
+            p { class: "dim small", {crate::util::t("web-account-intro")} }
+            if !hosted {
+                label { class: "field", span { {nb_app::i18n::t("auth-server")} }
+                    input { r#type: "url", value: "{server}", oninput: move |e: FormEvent| server.set(e.value()) } }
+            }
+            if register() {
+                label { class: "field", span { {crate::util::t("web-account-name")} }
+                    input { id: "login-name", r#type: "text", autocomplete: "name", value: "{name}", oninput: move |e: FormEvent| name.set(e.value()) } }
+            }
             label { class: "field", span { {nb_app::i18n::t("auth-email")} }
                 input { id: "login-email", r#type: "email", autocomplete: "email", value: "{email}", oninput: move |e: FormEvent| email.set(e.value()) } }
+            label { class: "field", span { {crate::util::t("web-account-password")} }
+                input { id: "login-password", r#type: "password", minlength: "8", autocomplete: if register() { "new-password" } else { "current-password" }, value: "{password}", oninput: move |e: FormEvent| password.set(e.value()) } }
+            if let Some(e) = error() {
+                p { class: "small", role: "alert", style: "color: var(--danger, #c0392b)", "{e}" }
+            }
             div { class: "row",
-                button { id: "login-send", class: "btn primary", disabled: busy() || !email().contains('@') || server().trim().is_empty(), onclick: move |_| {
+                button { id: "login-send", class: "btn primary", disabled: busy() || !ready, onclick: move |_| {
                     busy.set(true);
-                    let (srv, mail) = (server(), email());
+                    error.set(None);
+                    let (srv, mail, pw, nm, reg) = (server(), email(), password(), name(), register());
                     wasm_bindgen_futures::spawn_local(async move {
-                        match crate::account::request_link(&srv, &mail).await {
-                            Ok(()) => sent.set(Some(mail)),
-                            Err(e) => core::error(&{crate::util::t("web-settings-envoi-lien-impossible")}, e),
+                        match crate::account::password_login(&srv, &mail, &pw, reg.then_some(nm.as_str())).await {
+                            Ok(()) => {
+                                password.set(String::new());
+                                core::toast(nb_app::i18n::t_args("account-signed-in-as", &[("email", mail.clone().into())]));
+                                core::refresh();
+                            }
+                            Err(e) => error.set(Some(e)),
                         }
                         busy.set(false);
                     });
-                }, if busy() { {nb_app::i18n::t("auth-signing-in")} } else { {nb_app::i18n::t("auth-send-link")} } }
-            }
-            if let Some(m) = sent() {
-                p { id: "login-sent", role: "status", {nb_app::i18n::t_args("auth-link-sent", &[("email", m.clone().into())])} }
+                }, if busy() { {nb_app::i18n::t("auth-signing-in")} } else if register() { {crate::util::t("web-account-create")} } else { {crate::util::t("web-account-sign-in")} } }
+                button { class: "btn", onclick: move |_| { register.set(!register()); error.set(None); },
+                    if register() { {crate::util::t("web-account-switch-login")} } else { {crate::util::t("web-account-switch-register")} } }
             }
         }
     }

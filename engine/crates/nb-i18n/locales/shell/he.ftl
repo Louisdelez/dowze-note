@@ -2599,3 +2599,12 @@ desktop-text-formule-erreur = נוסחה: { $a }
 desktop-app-conversion-erreur = המרה: { $a }
 desktop-calendar-kind-course = קורס
 desktop-calendar-kind-deadline = מועד הגשה
+
+# Compte : e-mail et mot de passe (comptes Supabase)
+web-account-intro = חשבון אחד לאתר ולכל אפליקציות Dowze Note.
+web-account-name = שם (לא חובה)
+web-account-password = סיסמה
+web-account-sign-in = התחברות
+web-account-create = יצירת חשבון
+web-account-switch-login = כבר יש לך חשבון? התחברות
+web-account-switch-register = אין לך חשבון? צור חשבון

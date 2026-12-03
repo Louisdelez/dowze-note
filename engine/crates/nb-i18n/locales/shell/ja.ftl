@@ -2393,3 +2393,12 @@ desktop-text-formule-erreur = 数式: { $a }
 desktop-app-conversion-erreur = 変換: { $a }
 desktop-calendar-kind-course = 授業
 desktop-calendar-kind-deadline = 締め切り
+
+# Compte : e-mail et mot de passe (comptes Supabase)
+web-account-intro = サイトとすべての Dowze Note アプリで使える 1 つのアカウント。
+web-account-name = 名前（任意）
+web-account-password = パスワード
+web-account-sign-in = サインイン
+web-account-create = アカウントを作成
+web-account-switch-login = アカウントをお持ちですか？サインイン
+web-account-switch-register = アカウントがない場合は作成

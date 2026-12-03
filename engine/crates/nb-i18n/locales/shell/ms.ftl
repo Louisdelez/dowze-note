@@ -2393,3 +2393,12 @@ desktop-text-formule-erreur = Formula: { $a }
 desktop-app-conversion-erreur = Penukaran: { $a }
 desktop-calendar-kind-course = Kursus
 desktop-calendar-kind-deadline = Tarikh akhir
+
+# Compte : e-mail et mot de passe (comptes Supabase)
+web-account-intro = Satu akaun untuk laman web dan semua aplikasi Dowze Note.
+web-account-name = Nama (pilihan)
+web-account-password = Kata laluan
+web-account-sign-in = Log masuk
+web-account-create = Cipta akaun
+web-account-switch-login = Sudah ada akaun? Log masuk
+web-account-switch-register = Tiada akaun? Cipta satu

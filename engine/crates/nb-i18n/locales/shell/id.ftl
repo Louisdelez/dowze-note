@@ -2402,3 +2402,12 @@ desktop-text-formule-erreur = Rumus: { $a }
 desktop-app-conversion-erreur = Konversi: { $a }
 desktop-calendar-kind-course = Mata kuliah
 desktop-calendar-kind-deadline = Tenggat
+
+# Compte : e-mail et mot de passe (comptes Supabase)
+web-account-intro = Satu akun untuk situs dan semua aplikasi Dowze Note.
+web-account-name = Nama (opsional)
+web-account-password = Kata sandi
+web-account-sign-in = Masuk
+web-account-create = Buat akun
+web-account-switch-login = Sudah punya akun? Masuk
+web-account-switch-register = Belum punya akun? Buat
