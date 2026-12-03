@@ -4,8 +4,9 @@ FROM rust:1-bookworm AS build
 ARG CARGO_BUILD_JOBS=6
 ENV CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS}
 RUN rustup target add wasm32-unknown-unknown \
- && cargo install wasm-bindgen-cli --version 0.2.130 --locked \
- && apt-get update && apt-get install -y --no-install-recommends binaryen && rm -rf /var/lib/apt/lists/*
+ && cargo install wasm-bindgen-cli --version 0.2.130 --locked
+# Pas de wasm-opt : le binaryen de Debian bookworm est trop ancien pour le wasm du Rust actuel
+# (table externref corrompue au démarrage). Les fichiers sont compressés par nginx (gzip).
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY crates crates
