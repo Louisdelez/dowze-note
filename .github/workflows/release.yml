@@ -10,7 +10,6 @@ name: release
 on:
   push:
     tags: ["v*"]
-    branches: [ci/release]  # TEMPORAIRE : essai sans publication
   workflow_dispatch:
     inputs:
       tag:
@@ -77,7 +76,7 @@ jobs:
           curl -fL --retry 3 -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x /tmp/appimagetool
           export APPIMAGE_EXTRACT_AND_RUN=1 APPIMAGETOOL=/tmp/appimagetool
-          BIN="$PWD/apps/dowze-note-desktop/target/release/dowze-note"
+          BIN="$PWD/stage/dowze-note/dowze-note"  # binaire déjà strippé
           bash apps/dowze-note-desktop/packaging/linux/package.sh --bin "$BIN" --out "$PWD/dist/linux" deb || echo "::warning::.deb non produit"
           bash apps/dowze-note-desktop/packaging/linux/package.sh --bin "$BIN" --out "$PWD/dist/linux" appimage || echo "::warning::AppImage non produite"
           cp dist/linux/dowze_note_*_amd64.deb out/dowze-note-linux-amd64.deb 2>/dev/null || true
