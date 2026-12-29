@@ -539,6 +539,7 @@ component Modals inherits Rectangle {
                         // Noms des langues dans leur propre langue (jamais traduits).
                         Choice { text: Tr.t("desktop-app-francais"); on: Ui.locale == "fr"; clicked => { Ui.set-locale("fr"); } }
                         Choice { text: Tr.t("desktop-app-english"); on: Ui.locale == "en"; clicked => { Ui.set-locale("en"); } }
+                        Choice { text: "简体中文"; on: Ui.locale == "zh-Hans"; clicked => { Ui.set-locale("zh-Hans"); } }
                     }
                     Text { text: Tr.t("desktop-settings-language-hint"); color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; }
                 }

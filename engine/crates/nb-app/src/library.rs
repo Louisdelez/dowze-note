@@ -192,6 +192,9 @@ pub struct LibraryController<S: LibraryStore> {
     pub renaming: Option<Id>,
     organizers: Vec<Organizer>,
     cache: Option<LibraryView>,
+    /// Langue dans laquelle `cache` a été construit : une vue contient des libellés déjà
+    /// traduits (collections, dossiers, dates, notes sans titre), à refaire si la langue change.
+    cache_locale: Option<&'static str>,
     pub revision: u64,
     /// Recherche plein texte de la bibliothèque.
     pub search: crate::search::SearchService,
@@ -226,6 +229,7 @@ impl<S: LibraryStore> LibraryController<S> {
             renaming: None,
             organizers: Vec::new(),
             cache: None,
+            cache_locale: None,
             revision: 0,
             search: crate::search::SearchService::default(),
         };
@@ -237,6 +241,7 @@ impl<S: LibraryStore> LibraryController<S> {
 
     fn changed(&mut self) {
         self.cache = None;
+        self.cache_locale = None;
         self.revision += 1;
     }
 
@@ -758,6 +763,11 @@ impl<S: LibraryStore> LibraryController<S> {
 
     /// Vue courante (mise en cache jusqu'au prochain changement).
     pub fn view(&mut self) -> LibraryView {
+        let locale = crate::i18n::locale();
+        if self.cache_locale != Some(locale) {
+            self.cache = None;
+            self.cache_locale = None;
+        }
         if let Some(v) = &self.cache {
             return v.clone();
         }
@@ -770,6 +780,7 @@ impl<S: LibraryStore> LibraryController<S> {
             None => None,
         };
         let v = self.build_view(hits);
+        self.cache_locale = Some(locale);
         self.cache = Some(v.clone());
         v
     }
