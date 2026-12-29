@@ -1,5 +1,7 @@
 # Bilan de la phase 0 — 13 novembre 2026
 
+**Français** | [English](en/BILAN_PHASE0.md) | [简体中文](zh-CN/BILAN_PHASE0.md)
+
 Référence : `docs/PLAN_PRODUCTION.md` §4, phase 0.
 
 ## Livrables

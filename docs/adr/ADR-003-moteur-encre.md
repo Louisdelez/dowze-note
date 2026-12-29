@@ -1,5 +1,7 @@
 # ADR-003 — Moteur d'encre : lyon + wgpu, union par profondeur, tuiles et couche en direct
 
+**Français** | [English](../en/adr/ADR-003-moteur-encre.md) | [简体中文](../zh-CN/adr/ADR-003-moteur-encre.md)
+
 - **Statut** : proposé (spike S2 de la phase 0, réalisé dans `engine/crates/nb-ink`,
   `engine/crates/nb-render` et `spikes/s2-canvas`) ; à confirmer sur iPad avant la phase 1
 - **Date** : 13 novembre 2026

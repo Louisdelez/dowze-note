@@ -1,5 +1,7 @@
 # Construire Dowze Note pour chaque plateforme
 
+**Français** | [English](en/BUILD.md) | [简体中文](zh-CN/BUILD.md)
+
 Prérequis communs : Rust stable (1.85 ou plus récent) et la CLI Dioxus **0.7.10**.
 
 ```bash

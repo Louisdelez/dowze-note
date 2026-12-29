@@ -1,5 +1,7 @@
 # Bilan de la phase 1 — 13 novembre 2026
 
+**Français** | [English](en/BILAN_PHASE1.md) | [简体中文](zh-CN/BILAN_PHASE1.md)
+
 Référence : `docs/PLAN_PRODUCTION.md` §4, phase 1 (« le carnet »). Décision d'interface : 100 % Rust (ADR-001).
 
 ## Ce qui existe

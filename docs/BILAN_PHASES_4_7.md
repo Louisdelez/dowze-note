@@ -1,5 +1,7 @@
 # Bilan des phases 4 à 7 — 14 novembre 2026
 
+**Français** | [English](en/BILAN_PHASES_4_7.md) | [简体中文](zh-CN/BILAN_PHASES_4_7.md)
+
 Référence : `docs/PLAN_PRODUCTION.md` §4. Phases 0 à 3 : voir `BILAN_PHASE0.md`, `BILAN_PHASE1.md`, `BILAN_PHASE2_3.md`.
 Règle du propriétaire : **100 % Rust** sur toutes les plateformes (ADR-001).
 

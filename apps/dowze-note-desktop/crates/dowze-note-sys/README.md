@@ -1,5 +1,7 @@
 # dowze-note-sys — services système du bureau (phase 5)
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 Crate indépendante de Slint : la coquille `apps/dowze-note-desktop` la branche sur sa boucle
 d'événements. Tout ce qui vient de l'OS arrive par **un seul canal** : `EventSink` → `SysEvent`.
 

@@ -1,5 +1,7 @@
 # ADR-009 — Client de synchronisation et protocole partagé
 
+**Français** | [English](../en/adr/ADR-009-sync-client.md) | [简体中文](../zh-CN/adr/ADR-009-sync-client.md)
+
 - **Statut** : accepté (phase 2, crates `engine/crates/nb-proto` et `engine/crates/nb-sync`)
 - **Date** : 13 novembre 2026
 - **Documents liés** : `docs/specs/api-serveur.md` §4.3, §5, §11 ; ADR-002 (modèle de

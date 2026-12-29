@@ -1,5 +1,7 @@
 # Spike S2 — canevas wgpu + entrées stylet (macOS et web)
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 Petite application winit + wgpu qui écrit sur une page Letter avec `nb-ink` et `nb-render`.
 Objectif (PLAN §4, phase 0) : vérifier la chaîne lissage → prédiction → contour → tessellation →
 GPU, la latence entrée → image et la tenue à 10 000 traits par page.

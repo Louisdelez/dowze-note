@@ -1,5 +1,7 @@
 # nb-recognize — écriture, OCR et maths
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 Plan de production §3.6 et phase 4, fonctions difficiles n° 5 et 6 (§7) ; inventaire §11 ;
 écrans 14 (Convertir) et 37 (graphe). Les formes restent dans `nb_ink::shapes`.
 

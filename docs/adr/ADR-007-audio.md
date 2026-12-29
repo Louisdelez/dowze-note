@@ -1,5 +1,7 @@
 # ADR-007 — Audio : Opus pur Rust, Ogg écrit seconde par seconde, horloge audio de la note, WSOLA
 
+**Français** | [English](../en/adr/ADR-007-audio.md) | [简体中文](../zh-CN/adr/ADR-007-audio.md)
+
 - **Statut** : proposé (phase 2, réalisé dans `engine/crates/nb-audio`)
 - **Date** : 13 novembre 2026
 - **Portée** : capture, encodage, stockage durable et récupération, lecture, vitesse, réglage du son,

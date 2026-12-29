@@ -1,5 +1,7 @@
 # nb-search — recherche plein texte
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 Recherche de la bibliothèque et recherche dans une note (⌘F) pour Dowze Note. Décisions : ADR-008.
 
 ## Ce qui est indexé

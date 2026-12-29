@@ -1,5 +1,7 @@
 # Configuration gérée (MDM) de Dowze Note
 
+**Français** | [English](../en/mdm/README.md) | [简体中文](../zh-CN/mdm/README.md)
+
 Ce dossier décrit le schéma des clés de configuration gérée de Dowze Note et la façon dont chaque plateforme les
 transmet à l'application. Il contient aussi les fichiers prêts à l'emploi :
 

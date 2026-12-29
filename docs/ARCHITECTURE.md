@@ -1,5 +1,7 @@
 # Architecture de Dowze Note
 
+**Français** | [English](en/ARCHITECTURE.md) | [简体中文](zh-CN/ARCHITECTURE.md)
+
 Dowze Note suit une règle simple : **toute la logique est dans un moteur Rust commun, chaque application ne fait
 que l'affichage et l'accès au système.** Aucune ligne de Swift, Kotlin ou Java n'est écrite à la main.
 

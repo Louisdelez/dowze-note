@@ -1,5 +1,7 @@
 # nb-store — stockage local
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 `nb-store` est la persistance locale de Dowze Note. Il suit `docs/specs/persistance.md`, sans copier
 le code d'origine : bibliothèque, journal d'ops par note, instantanés, assets, vignettes, audio,
 file de mutations, réglages et recherches récentes. La décision d'architecture est dans

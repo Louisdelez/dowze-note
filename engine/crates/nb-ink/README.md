@@ -1,5 +1,7 @@
 # nb-ink — moteur d'encre de Dowze Note
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 Crate **sans GPU, compilable en wasm** (`wasm32-unknown-unknown`), qui transforme des échantillons
 de stylet en traits vectoriels stockables (`EncodedCenterPath`) et dessinables (contours).
 Spécification : `docs/PLAN_PRODUCTION.md` §3.3, `docs/specs/constantes-rendu.md` (R5),

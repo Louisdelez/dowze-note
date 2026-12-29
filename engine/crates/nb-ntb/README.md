@@ -1,5 +1,7 @@
 # nb-ntb — format `.ntb`
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 `nb-ntb` lit et écrit le format d'échange de Notability Web/Desktop (`.ntb`). Il passe sans
 perte entre le journal `.ntb` et le journal d'ops de Dowze Note (`nb-model`). Il importe aussi les
 anciennes notes iOS (`.note`) en ops, derrière la fonction `legacy-note`.

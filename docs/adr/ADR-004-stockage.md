@@ -1,5 +1,7 @@
 # ADR-004 — Stockage local et format d'échange `.ntb`
 
+**Français** | [English](../en/adr/ADR-004-stockage.md) | [简体中文](../zh-CN/adr/ADR-004-stockage.md)
+
 - **Statut** : accepté (phase 1, crates `engine/crates/nb-store` et `engine/crates/nb-ntb`)
 - **Date** : 13 novembre 2026
 - **Documents liés** : `docs/specs/persistance.md` ; `docs/specs/format-ntb.md` et `.fbs` ;

@@ -1,5 +1,7 @@
 # ADR-006 — PDF : pdfium + hayro derrière un trait, krilla pour l'export, lopdf pour les formulaires
 
+**Français** | [English](../en/adr/ADR-006-pdf.md) | [简体中文](../zh-CN/adr/ADR-006-pdf.md)
+
 - **Statut** : proposé (phase 1, réalisé dans `engine/crates/nb-pdf`)
 - **Date** : 13 novembre 2026
 - **Portée** : rendu, texte, structure, formulaires, import dans une note, export PDF et images,

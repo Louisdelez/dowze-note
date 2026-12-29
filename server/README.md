@@ -1,5 +1,7 @@
 # Serveur Dowze Note (phase 3)
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 Ce répertoire contient le serveur de Dowze Note, écrit en Rust : axum et tokio, PostgreSQL via sqlx, un
 stockage objet sur disque ou compatible S3, et Redis en option. Il implémente
 `docs/specs/api-serveur.md`.

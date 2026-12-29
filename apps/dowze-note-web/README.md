@@ -1,5 +1,7 @@
 # Dowze Note Web — coquille DOM en Rust autour du canevas wasm
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 Application Web et PWA de Dowze Note, conforme à `docs/adr/ADR-001-interface.md` (option « B-Web ») :
 l'interface (bibliothèque, éditeur, menus, réglages) est du **DOM accessible écrit en Rust avec
 Dioxus web** ; la page est un `<canvas>` dessiné par **nb-render** (WebGPU, repli WebGL2) ; toute la

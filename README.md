@@ -1,5 +1,7 @@
 # Dowze Note
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 **Prise de notes manuscrites, audio et PDF — 100 % Rust, sur toutes les plateformes.**
 
 Dowze Note est une application de prise de notes pour le stylet, le clavier et le micro : écrire et dessiner à
@@ -7,10 +9,6 @@ main levée, taper du texte riche, annoter des PDF, enregistrer un cours et le r
 les notes, rechercher dans l'écriture et la transcription, réviser avec des fiches. Un seul moteur écrit en
 Rust alimente des applications natives pour **macOS, Windows, Linux, Android, iPad/iPhone, le Web et la PWA**,
 ainsi qu'un serveur de synchronisation optionnel.
-
-> *English summary — Dowze Note is a handwriting, audio and PDF note-taking app written entirely in Rust
-> (no Swift, Kotlin or Java of our own). One engine powers native apps for macOS, Windows, Linux,
-> Android, iPadOS/iOS, the Web and a PWA, plus an optional self-hostable sync server. MIT licensed.*
 
 ## État du projet
 

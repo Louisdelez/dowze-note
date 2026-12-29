@@ -1,5 +1,7 @@
 # ADR-010 — Serveur : architecture, ordre des ops, montée en charge
 
+**Français** | [English](../en/adr/ADR-010-serveur.md) | [简体中文](../zh-CN/adr/ADR-010-serveur.md)
+
 - **Statut** : accepté (phase 3, `server/`)
 - **Date** : 13 novembre 2026
 - **Portée** : `server/` ; contraint `nb-proto`, `nb-sync`, l'exploitation

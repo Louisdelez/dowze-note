@@ -1,5 +1,7 @@
 # ADR-008 — Recherche plein texte
 
+**Français** | [English](../en/adr/ADR-008-recherche.md) | [简体中文](../zh-CN/adr/ADR-008-recherche.md)
+
 - **Statut** : accepté (phase 2, crate `engine/crates/nb-search`)
 - **Date** : 13 novembre 2026
 - **Documents liés** : `docs/INVENTAIRE_FONCTIONS.md` §15 ; `docs/specs/persistance.md` ;

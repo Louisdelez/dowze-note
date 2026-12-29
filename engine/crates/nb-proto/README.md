@@ -1,5 +1,7 @@
 # nb-proto — protocole de synchronisation
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 Ce crate définit les types de fil partagés par le client (`nb-sync`) et le serveur. Ils
 suivent `docs/specs/api-serveur.md` §4.3, §5 et §11. Le serveur doit dépendre de ce crate
 plutôt que de recopier les types.
