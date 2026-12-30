@@ -2608,3 +2608,11 @@ web-account-sign-in = התחברות
 web-account-create = יצירת חשבון
 web-account-switch-login = כבר יש לך חשבון? התחברות
 web-account-switch-register = אין לך חשבון? צור חשבון
+
+# Étiquettes et barre latérale de la bibliothèque
+desktop-library-tags = Tags
+desktop-library-edit-tags = Edit tags…
+desktop-library-tags-hint = Separate tags with commas.
+desktop-library-collapse-sidebar = Collapse sidebar
+desktop-library-expand-sidebar = Expand sidebar
+desktop-library-resize-sidebar = Resize sidebar

@@ -1,5 +1,7 @@
 # Dowze Note pour iPad et iPhone — UIKit piloté depuis Rust
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 Application iPadOS / iOS de Dowze Note **écrite à 100 % en Rust** : aucune ligne de Swift, d'Objective-C
 ni de SwiftUI (décision du propriétaire, `docs/adr/ADR-001-interface.md`, dernière section). Les
 contrôles sont de vrais objets UIKit créés et pilotés depuis Rust avec `objc2` / `objc2-ui-kit`

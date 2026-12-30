@@ -35,6 +35,7 @@ export struct NoteCard {
     thumb: image,
     has-thumb: bool,
     days-left: int,
+    tags-label: string,
     // Recherche : extrait (morceaux surlignés ou non) et origine (« Texte », « PDF »…).
     snippet: [SnipPart],
     snippet-source: string,
@@ -79,6 +80,7 @@ export struct PageItem {
     current: bool,
     thumb: image,       // rendu réel de la page (gestionnaire de pages)
     has-thumb: bool,
+    loading: bool,      // fond de page PDF en cours de rendu : afficher l'indicateur
 }
 
 // Asset pas encore téléchargé (synchronisation) : repère dessiné sur la page.
@@ -134,6 +136,8 @@ export struct CustomRow {
 }
 
 export global Lib {
+    // Sur écran tactile, ouvrir le menu par son bouton sans intercepter l'appui sur la ligne.
+    in-out property <bool> touch-menus;
     in-out property <[SideRow]> rows;
     in-out property <[NoteCard]> cards;
     in-out property <string> title: Tr.t("library-all-notes");
@@ -154,6 +158,7 @@ export global Lib {
     callback new-folder(string /* parent ("" = racine) */, int /* 2 dossier, 3 sujet, 4 séparateur */);
     callback rename-folder(string, string);
     callback begin-rename(string);
+    callback cancel-rename();
     callback edit-folder(string);
     callback delete-folder(string);
     callback open-note(string);
@@ -175,6 +180,7 @@ export global Lib {
     callback deselect-all();
     callback duplicate(string);       // "" = sélection
     callback favorite(string);
+    callback edit-tags(string);
     callback delete(string);
     callback move(string);
     callback export(string);
@@ -195,6 +201,7 @@ export global Ui {
     in-out property <string> d-id;
     in-out property <string> d-title;
     in-out property <string> d-text;
+    in-out property <string> d-tags;
     in-out property <color> d-color: #000000;
     in-out property <string> d-emoji;
     in-out property <int> d-count;
@@ -204,6 +211,9 @@ export global Ui {
     in-out property <string> settings-section: "appearance";
     in-out property <bool> dark;
     in-out property <bool> show-library-in-editor: true;
+    // Barre latérale de la bibliothèque : largeur réglable et repli.
+    in-out property <length> library-sidebar-width: 260px;
+    in-out property <bool> library-sidebar-collapsed;
     // Fonctions de cette construction (nb_app::features) : entrées grisées sinon.
     in-out property <bool> feat-transcribe;
     in-out property <bool> feat-recognize;
@@ -234,7 +244,7 @@ export global Ui {
     callback close-modal();
     callback confirm(string /* modale */);
     callback set-theme(bool);
-    // Langue de l'interface (« fr », « en ») : nb_app::i18n, réglage « dowzeNote.locale ».
+    // Langue de l'interface (« fr », « en », « zh-Hans ») : nb_app::i18n, réglage « dowzeNote.locale ».
     in-out property <string> locale: "fr";
     callback set-locale(string);
     callback settings-changed();
@@ -245,6 +255,7 @@ export global Ui {
 export global Ed {
     // Barre supérieure.
     in-out property <string> title;
+    in-out property <bool> favorite;
     in-out property <bool> can-undo;
     in-out property <bool> can-redo;
     in-out property <int> layout;               // 0 paginée, 1 sans pages, 2 tableau blanc

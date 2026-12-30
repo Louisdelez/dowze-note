@@ -1,5 +1,7 @@
 # Paquets de Dowze Note pour ordinateur
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 Scripts de distribution (phase 5). Ils ne contiennent **aucune identité ni aucun secret** :
 tout passe par des variables d'environnement ; sans elles, on obtient des paquets non signés
 (macOS : signature ad hoc), utilisables en local.

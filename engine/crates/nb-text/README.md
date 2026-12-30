@@ -1,5 +1,7 @@
 # nb-text — texte riche de Dowze Note : mise en page et édition
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 `nb-text` met en page et édite le texte tapé d'une note : corps de la note (paginé ou sans
 pages), zones de texte, cellules de tableau, formules LaTeX et vue « texte seul ». Il
 correspond à la ligne `nb-text` du plan (`docs/PLAN_PRODUCTION.md` §3.1) et à la « couche texte

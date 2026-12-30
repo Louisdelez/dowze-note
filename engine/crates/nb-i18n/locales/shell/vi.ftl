@@ -2402,3 +2402,11 @@ web-account-sign-in = Đăng nhập
 web-account-create = Tạo tài khoản
 web-account-switch-login = Đã có tài khoản? Đăng nhập
 web-account-switch-register = Chưa có tài khoản? Tạo mới
+
+# Étiquettes et barre latérale de la bibliothèque
+desktop-library-tags = Tags
+desktop-library-edit-tags = Edit tags…
+desktop-library-tags-hint = Separate tags with commas.
+desktop-library-collapse-sidebar = Collapse sidebar
+desktop-library-expand-sidebar = Expand sidebar
+desktop-library-resize-sidebar = Resize sidebar

@@ -1,5 +1,7 @@
 # Contribuer à Dowze Note
 
+**Français** | [English](CONTRIBUTING.en.md) | [简体中文](CONTRIBUTING.zh-CN.md)
+
 Merci de votre intérêt ! Dowze Note est publié sous licence MIT ; en proposant une contribution, vous acceptez
 qu'elle soit publiée sous cette même licence.
 
@@ -20,6 +22,12 @@ qu'elle soit publiée sous cette même licence.
 6. **Dépendances à licence permissive uniquement** (MIT, Apache-2.0, BSD, ISC, Zlib, OFL pour les polices).
 7. **Aucun secret dans le dépôt** : clés d'API, identifiants et certificats viennent des variables
    d'environnement.
+8. **Documentation trilingue.** Le français est la langue de référence. Les traductions anglaise et
+   chinoise sont rangées à côté des README et de CONTRIBUTING (`README.en.md`, `README.zh-CN.md`,
+   `CONTRIBUTING.en.md`, `CONTRIBUTING.zh-CN.md`) ou dans `docs/en/` et `docs/zh-CN/`. Toute
+   modification d'un document français doit être reportée dans ses traductions, ou clairement
+   signalée comme non encore traduite dans la demande de fusion. Les documents de
+   `docs/conformite/` et `docs/publication/` ne sont disponibles qu'en français.
 
 ## Avant d'ouvrir une demande de fusion
 

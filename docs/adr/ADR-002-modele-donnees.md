@@ -1,5 +1,7 @@
 # ADR-002 — Modèle de données : journal d'ops CRDT écrit par nous
 
+**Français** | [English](../en/adr/ADR-002-modele-donnees.md) | [简体中文](../zh-CN/adr/ADR-002-modele-donnees.md)
+
 - **Statut** : accepté (spike S3 de la phase 0, réalisé dans `engine/crates/nb-model`)
 - **Date** : 13 novembre 2026
 - **Portée** : `nb-model` ; contraint `nb-store`, `nb-sync`, `nb-ntb`, `nb-render` et le serveur

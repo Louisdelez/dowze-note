@@ -1,5 +1,7 @@
 # Dowze Note pour ordinateur (macOS, Windows, Linux)
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 Coquille **Slint 1.18** (moteur **Skia sur wgpu**) au-dessus de `engine/crates/nb-app`, selon
 `docs/adr/ADR-001-interface.md`. Le canevas est `nb-render` (tuiles, couche en direct,
 superpositions, dispositions, vignettes) dessiné dans une texture wgpu partagée avec Slint

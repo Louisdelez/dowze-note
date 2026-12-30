@@ -1,5 +1,7 @@
 # ADR-005 — Texte riche : parley + fontique, édition sur le CRDT de nb-model, Typst pour les maths
 
+**Français** | [English](../en/adr/ADR-005-texte.md) | [简体中文](../zh-CN/adr/ADR-005-texte.md)
+
 - **Statut** : proposé (phase 1, réalisé dans `engine/crates/nb-text`) ; valeurs iPad à mesurer
 - **Date** : 13 novembre 2026
 - **Portée** : mise en page et édition du texte tapé (corps de note, zones de texte, cellules de

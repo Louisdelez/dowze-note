@@ -1,5 +1,7 @@
 # nb-plot — traceur de fonctions
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 Écran 37 (`docs/specs/ecrans/37-editeur-graphe.md`) : jusqu'à deux fonctions de `x`, bornes
 automatiques ou imposées, points remarquables, garde d'asymptote, échantillonnage adaptatif,
 unités en π, mode « courbe seule ». Rust pur, seule dépendance `serde` : compile pour

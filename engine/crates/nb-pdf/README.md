@@ -1,5 +1,7 @@
 # nb-pdf — le PDF dans Dowze Note
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 Tout ce qui touche au PDF (`docs/PLAN_PRODUCTION.md` §3.1, phase 1 « PDF ») : rendu en tuiles à
 tout zoom, texte avec boîtes de caractères, plan, liens, formulaires, PDF protégés, import dans une
 note (`nb-model`), opérations du gestionnaire de pages, export fidèle (krilla), export en images,

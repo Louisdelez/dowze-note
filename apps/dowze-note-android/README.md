@@ -1,5 +1,7 @@
 # Dowze Note pour Android
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 Coquille Android de Dowze Note, **100 % Rust** : aucune ligne de Java ni de Kotlin écrite par nous, pas de
 Gradle. Décision d'interface : `docs/adr/ADR-001-interface.md`, section « Addendum Android ».
 

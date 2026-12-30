@@ -13,15 +13,7 @@ use super::{use_rev, Icon};
 use crate::core::{self, with};
 
 fn collection_of(id: &str) -> Collection {
-    match id {
-        "all" => Collection::All,
-        "recents" => Collection::Recents,
-        "favorites" => Collection::Favorites,
-        "unfiled" => Collection::Unfiled,
-        "trash" => Collection::Trash,
-        "shared" => Collection::Shared,
-        f => Collection::Folder(f.to_string()),
-    }
+    Collection::from_id(id)
 }
 
 fn collection_icon(id: &str) -> &'static str {
@@ -565,12 +557,14 @@ fn LibraryPopover(p: Popover) -> Element {
             let id6 = id.clone();
             let id7 = id.clone();
             let id8 = id.clone();
+            let id9 = id.clone();
             rsx! {
                 div { class: "menu-title", "{card.title}" }
                 button { class: "menu-item", role: "menuitem", "data-rove": "1", onclick: move |_| { close_pop(); core::open_note(&id1); }, Icon { name: "book-open" } span { {crate::util::t("web-library-ouvrir")} } }
                 button { class: "menu-item", role: "menuitem", "data-rove": "1", disabled: ro, onclick: move |_| { with(|c| { c.ui.close_popovers(); c.ui.open_modal(Modal::RenameNote { id: id2.clone() }); }); core::refresh(); }, Icon { name: "type" } span { {crate::util::t("web-dialogs-renommer")} } }
                 button { class: "menu-item", role: "menuitem", "data-rove": "1", disabled: ro, onclick: move |_| { let _ = with(|c| { c.ui.close_popovers(); crate::engines::duplicate(c, &[id3.clone()]) }); }, Icon { name: "copy" } span { {crate::util::t("web-editor-dupliquer")} } }
                 button { class: "menu-item", role: "menuitem", "data-rove": "1", disabled: ro, onclick: move |_| { let _ = with(|c| { c.ui.close_popovers(); c.lib.toggle_favorite(&[id4.clone()]) }); core::refresh(); }, Icon { name: if fav { "star-off" } else { "star" } } span { if fav { {crate::util::t("web-library-retirer-favoris")} } else { {crate::util::t("web-library-ajouter-favoris")} } } }
+                button { class: "menu-item", role: "menuitem", "data-rove": "1", disabled: ro, onclick: move |_| { with(|c| { c.ui.close_popovers(); c.ui.open_modal(Modal::EditTags { id: id9.clone() }); }); core::refresh(); }, Icon { name: "inbox" } span { {crate::util::t("desktop-library-edit-tags")} } }
                 button { class: "menu-item", role: "menuitem", "data-rove": "1", disabled: ro, onclick: move |_| { with(|c| { c.ui.close_popovers(); c.ui.open_modal(Modal::MoveNotes { ids: vec![id5.clone()] }); }); core::refresh(); }, Icon { name: "folder" } span { {crate::util::t("web-library-deplacer-2")} } }
                 div { class: "menu-sep", role: "separator" }
                 button { class: "menu-item", role: "menuitem", "data-rove": "1", onclick: move |_| { close_pop(); crate::io::export_notes(vec![id6.clone()], crate::io::ExportKind::Pdf); }, Icon { name: "file-down" } span { {crate::util::t("web-editor-exporter-pdf")} } }

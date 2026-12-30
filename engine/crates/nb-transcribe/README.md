@@ -1,5 +1,7 @@
 # nb-transcribe — transcription des enregistrements
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 `nb-transcribe` transcrit les enregistrements d'une note, **après coup** et **en direct**, avec
 whisper.cpp (`whisper-rs`) sur l'appareil. Il donne des segments et des mots horodatés, reconnaît
 les 100 langues de whisper et détecte la langue automatiquement. Il range les transcriptions dans

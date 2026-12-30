@@ -1,5 +1,7 @@
 # nb-render — rendu GPU de Dowze Note (wgpu 30)
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 Rendu des pages et de l'encre sur **wgpu 30** : Metal / Vulkan / D3D12 en natif, **WebGPU** et
 **WebGL2** (repli) sur le web. Décision et alternatives : `docs/adr/ADR-003-moteur-encre.md`.
 

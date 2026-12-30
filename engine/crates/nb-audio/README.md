@@ -1,5 +1,7 @@
 # nb-audio — l'audio de Dowze Note
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 `nb-audio` enregistre l'audio pendant la prise de notes, le relit, synchronise l'encre avec le son
 (« relecture synchronisée ») et monte les enregistrements. Tout est en Rust, codecs compris :
 

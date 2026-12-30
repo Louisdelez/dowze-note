@@ -2402,3 +2402,11 @@ web-account-sign-in = 登录
 web-account-create = 创建账户
 web-account-switch-login = 已有账户？登录
 web-account-switch-register = 没有账户？创建一个
+
+# Étiquettes et barre latérale de la bibliothèque
+desktop-library-tags = 标签
+desktop-library-edit-tags = 编辑标签…
+desktop-library-tags-hint = 用逗号分隔多个标签。
+desktop-library-collapse-sidebar = 折叠侧栏
+desktop-library-expand-sidebar = 展开侧栏
+desktop-library-resize-sidebar = 调整侧栏宽度

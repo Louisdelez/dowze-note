@@ -151,11 +151,39 @@ component SettingsRow inherits Rectangle {
 }
 
 component Modals inherits Rectangle {
+    if Ui.modal == "new-folder": Dialog {
+        title: Ui.d-title;
+        focus-dialog: false;
+        dismissed => { Ui.close-modal(); }
+        if Ui.d-target != "": HorizontalLayout {
+            spacing: 6px;
+            Image { source: Icons.folder; colorize: Theme.text-dim; width: 16px; }
+            Text { text: Ui.d-target; color: Theme.text-dim; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        }
+        LineEdit {
+            text <=> Ui.d-text;
+            placeholder-text: Tr.t("web-dialogs-nom");
+            accessible-label: Ui.d-title;
+            init => { self.focus(); }
+            accepted => { Ui.confirm("new-folder"); }
+            key-pressed(e) => {
+                if (e.text == Key.Escape) { Ui.close-modal(); return accept; }
+                return reject;
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Ui.close-modal(); } }
+            TextButton { text: Tr.t("web-library-creer"); enabled: Ui.d-text != ""; primary: true; clicked => { Ui.confirm("new-folder"); } }
+        }
+    }
     if Ui.modal == "edit-folder": Dialog {
         title: Tr.t("web-dialogs-modifier-dossier");
         card-width: 420px;
+        focus-dialog: false;
         dismissed => { Ui.close-modal(); }
-        LineEdit { text <=> Ui.d-title; accessible-label: Tr.t("desktop-app-titre-dossier"); init => { self.focus(); self.select-all(); } }
+        LineEdit { text <=> Ui.d-title; accessible-label: Tr.t("desktop-app-titre-dossier"); init => { self.focus(); self.select-all(); } accepted => { if (Ui.d-title != "") { Ui.confirm("edit-folder"); } } }
         Text { text: Tr.t("ios-tools-couleur"); font-size: Theme.font-s; color: Theme.text-dim; }
         Rectangle {
             height: 5 * 26px;
@@ -170,7 +198,7 @@ component Modals inherits Rectangle {
             alignment: end;
             spacing: 8px;
             TextButton { text: Tr.t("common-cancel"); clicked => { Ui.close-modal(); } }
-            TextButton { text: Tr.t("calendar-record"); primary: true; clicked => { if (Ui.d-title != "") { Ui.confirm("edit-folder"); } } }
+            TextButton { text: Tr.t("desktop-calendar-enregistrer-modifications"); enabled: Ui.d-title != ""; primary: true; clicked => { Ui.confirm("edit-folder"); } }
         }
     }
     if Ui.modal == "rename-note": Dialog {
@@ -182,6 +210,18 @@ component Modals inherits Rectangle {
             spacing: 8px;
             TextButton { text: Tr.t("common-cancel"); clicked => { Ui.close-modal(); } }
             TextButton { text: Tr.t("ios-common-renommer"); primary: true; clicked => { Ui.confirm("rename-note"); } }
+        }
+    }
+    if Ui.modal == "tags": Dialog {
+        title: Tr.t("desktop-library-edit-tags");
+        dismissed => { Ui.close-modal(); }
+        LineEdit { text <=> Ui.d-tags; accessible-label: Tr.t("desktop-library-tags"); init => { self.focus(); self.select-all(); } accepted => { Ui.confirm("tags"); } }
+        Text { text: Tr.t("desktop-library-tags-hint"); wrap: word-wrap; color: Theme.text-dim; font-size: Theme.font-s; }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Ui.close-modal(); } }
+            TextButton { text: Tr.t("common-ok"); primary: true; clicked => { Ui.confirm("tags"); } }
         }
     }
     if Ui.modal == "delete-notes" || Ui.modal == "delete-folder" || Ui.modal == "purge" || Ui.modal == "empty-trash": Dialog {
@@ -539,6 +579,7 @@ component Modals inherits Rectangle {
                         // Noms des langues dans leur propre langue (jamais traduits).
                         Choice { text: Tr.t("desktop-app-francais"); on: Ui.locale == "fr"; clicked => { Ui.set-locale("fr"); } }
                         Choice { text: Tr.t("desktop-app-english"); on: Ui.locale == "en"; clicked => { Ui.set-locale("en"); } }
+                        Choice { text: "简体中文"; on: Ui.locale == "zh-Hans"; clicked => { Ui.set-locale("zh-Hans"); } }
                     }
                     Text { text: Tr.t("desktop-settings-language-hint"); color: Theme.text-dim; font-size: Theme.font-s; wrap: word-wrap; }
                 }

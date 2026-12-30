@@ -135,11 +135,12 @@ export component Separator inherits Rectangle {
 export component Dialog inherits Rectangle {
     in property <string> title;
     in property <length> card-width: 380px;
+    in property <bool> focus-dialog: true;
     callback dismissed();
     background: Theme.scrim;
     TouchArea { clicked => { root.dismissed(); } }
     FocusScope {
-        init => { self.focus(); }
+        init => { if (root.focus-dialog) { self.focus(); } }
         key-pressed(e) => {
             if (e.text == Key.Escape) { root.dismissed(); return accept; }
             return reject;

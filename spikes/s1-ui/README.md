@@ -1,5 +1,7 @@
 # Spike S1 — interface Slint + canevas wgpu
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 Prototype jetable qui répond à la question de `docs/PLAN_PRODUCTION.md` §3.2 : peut-on écrire tout
 le « chrome » de Dowze Note en Slint, autour d'un canevas wgpu maison, sur toutes les cibles ? La
 décision est consignée dans [`docs/adr/ADR-001-interface.md`](../../docs/adr/ADR-001-interface.md).

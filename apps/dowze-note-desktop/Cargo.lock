@@ -1707,6 +1707,7 @@ dependencies = [
  "chrono",
  "dirs 6.0.0",
  "dowze-note-sys",
+ "i-slint-backend-testing",
  "libc",
  "nb-app",
  "nb-ink",

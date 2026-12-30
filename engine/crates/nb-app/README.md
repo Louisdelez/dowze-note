@@ -1,5 +1,7 @@
 # nb-app — cœur applicatif de Dowze Note
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 `nb-app` est la partie de l'application **commune à toutes les coquilles**, toutes en Rust
 (`docs/adr/ADR-001-interface.md`, décision « 100 % Rust ») : Slint sur ordinateur
 (`apps/dowze-note-desktop`), **UIKit piloté depuis Rust par `objc2`** sur iPad et iPhone

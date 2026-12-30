@@ -2545,3 +2545,11 @@ web-account-sign-in = Logg inn
 web-account-create = Opprett konto
 web-account-switch-login = Har du konto? Logg inn
 web-account-switch-register = Ingen konto? Opprett en
+
+# Étiquettes et barre latérale de la bibliothèque
+desktop-library-tags = Tags
+desktop-library-edit-tags = Edit tags…
+desktop-library-tags-hint = Separate tags with commas.
+desktop-library-collapse-sidebar = Collapse sidebar
+desktop-library-expand-sidebar = Expand sidebar
+desktop-library-resize-sidebar = Resize sidebar

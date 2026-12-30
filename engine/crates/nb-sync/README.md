@@ -1,5 +1,7 @@
 # nb-sync — client de synchronisation
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 C'est la partie client de `docs/specs/api-serveur.md` : §4.3 (bibliothèque), §5 (ops) et §11
 (présence). Les types de fil sont ceux de `nb-proto`. Décisions : ADR-009.
 

@@ -1,5 +1,7 @@
 # nb-model — modèle de données de Dowze Note
 
+**Français** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 `nb-model` est le noyau de données de Dowze Note. Une note y est un **journal d'opérations CRDT**,
 matérialisé en un état que le moteur de rendu interroge. Le crate n'a ni interface, ni E/S,
 ni threads, ni horloge système, ni aléa : il se compile pour `wasm32-unknown-unknown`.

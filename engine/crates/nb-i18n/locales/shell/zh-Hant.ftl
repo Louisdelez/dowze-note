@@ -2402,3 +2402,11 @@ web-account-sign-in = 登入
 web-account-create = 建立帳戶
 web-account-switch-login = 已有帳戶？登入
 web-account-switch-register = 沒有帳戶？建立一個
+
+# Étiquettes et barre latérale de la bibliothèque
+desktop-library-tags = 標籤
+desktop-library-edit-tags = 編輯標籤…
+desktop-library-tags-hint = 以逗號分隔標籤。
+desktop-library-collapse-sidebar = 收合側邊欄
+desktop-library-expand-sidebar = 展開側邊欄
+desktop-library-resize-sidebar = 調整側邊欄寬度

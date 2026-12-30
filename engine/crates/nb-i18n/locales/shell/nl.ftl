@@ -2538,3 +2538,11 @@ web-account-sign-in = Inloggen
 web-account-create = Account aanmaken
 web-account-switch-login = Al een account? Inloggen
 web-account-switch-register = Geen account? Maak er een
+
+# Étiquettes et barre latérale de la bibliothèque
+desktop-library-tags = Tags
+desktop-library-edit-tags = Edit tags…
+desktop-library-tags-hint = Separate tags with commas.
+desktop-library-collapse-sidebar = Collapse sidebar
+desktop-library-expand-sidebar = Expand sidebar
+desktop-library-resize-sidebar = Resize sidebar

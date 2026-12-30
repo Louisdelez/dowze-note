@@ -2652,3 +2652,11 @@ web-account-sign-in = Войти
 web-account-create = Создать аккаунт
 web-account-switch-login = Уже есть аккаунт? Войти
 web-account-switch-register = Нет аккаунта? Создать
+
+# Étiquettes et barre latérale de la bibliothèque
+desktop-library-tags = Tags
+desktop-library-edit-tags = Edit tags…
+desktop-library-tags-hint = Separate tags with commas.
+desktop-library-collapse-sidebar = Collapse sidebar
+desktop-library-expand-sidebar = Expand sidebar
+desktop-library-resize-sidebar = Resize sidebar

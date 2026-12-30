@@ -2402,3 +2402,11 @@ web-account-sign-in = Log masuk
 web-account-create = Cipta akaun
 web-account-switch-login = Sudah ada akaun? Log masuk
 web-account-switch-register = Tiada akaun? Cipta satu
+
+# Étiquettes et barre latérale de la bibliothèque
+desktop-library-tags = Tags
+desktop-library-edit-tags = Edit tags…
+desktop-library-tags-hint = Separate tags with commas.
+desktop-library-collapse-sidebar = Collapse sidebar
+desktop-library-expand-sidebar = Expand sidebar
+desktop-library-resize-sidebar = Resize sidebar

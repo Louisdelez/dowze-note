@@ -2402,3 +2402,11 @@ web-account-sign-in = เข้าสู่ระบบ
 web-account-create = สร้างบัญชี
 web-account-switch-login = มีบัญชีแล้ว? เข้าสู่ระบบ
 web-account-switch-register = ยังไม่มีบัญชี? สร้างบัญชี
+
+# Étiquettes et barre latérale de la bibliothèque
+desktop-library-tags = Tags
+desktop-library-edit-tags = Edit tags…
+desktop-library-tags-hint = Separate tags with commas.
+desktop-library-collapse-sidebar = Collapse sidebar
+desktop-library-expand-sidebar = Expand sidebar
+desktop-library-resize-sidebar = Resize sidebar

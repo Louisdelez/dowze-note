@@ -7,7 +7,7 @@
 //! * synchronisation entre fenêtres : diffusions du serveur de stockage (un seul écrivain).
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::{Rc, Weak};
 
 use nb_app::canvas::CanvasView;
@@ -130,6 +130,7 @@ pub struct Win {
     thumbs: HashMap<String, Image>,
     /// Vignettes du gestionnaire de pages (rendu réel) : index → image, clé (note, journal).
     page_thumbs: HashMap<usize, Image>,
+    page_thumbs_pending: HashSet<usize>,
     page_thumbs_key: Option<(nb_model::ids::Uuid, usize, usize)>,
     page_thumbs_at: f64,
     pub toast_until: f64,
@@ -510,6 +511,9 @@ impl Win {
         let Some(a) = self.app() else { return };
         let v = self.lib.view();
         let l = a.global::<Lib>();
+        if v.query.is_none() && !l.get_query().is_empty() {
+            l.set_query(SharedString::default());
+        }
         sync_model(l.get_rows(), v.rows.iter().map(Self::row).collect::<Vec<_>>(), |m| l.set_rows(m));
         let mut cards = Vec::with_capacity(v.notes.len());
         for n in &v.notes {
@@ -537,6 +541,7 @@ impl Win {
                 has_thumb: thumb.is_some(),
                 thumb: thumb.unwrap_or_default(),
                 days_left: n.days_left.map(|d| d as i32).unwrap_or(-1),
+                tags_label: n.tags.iter().map(|t| format!("#{t}")).collect::<Vec<_>>().join(" ").into(),
                 snippet: snippet.0,
                 snippet_source: snippet.1,
             });
@@ -566,6 +571,8 @@ impl Win {
         u.set_s_draw_with_mouse(p.draw_with_mouse);
         u.set_s_dated_titles(p.dated_titles);
         u.set_show_library_in_editor(p.show_library_in_editor);
+        u.set_library_sidebar_width(p.library_sidebar_width.clamp(180.0, 420.0));
+        u.set_library_sidebar_collapsed(p.library_sidebar_collapsed);
         u.set_s_stabilization(nb_app::toolbox::STABILIZATION.iter().position(|s| (*s - p.stabilization).abs() < 0.01).unwrap_or(1) as i32);
         if u.get_modal().is_empty() {
             u.set_s_paper(paper_index(p.default_paper));
@@ -599,6 +606,7 @@ impl Win {
             }
             Some(Modal::EditFolder { .. }) => ("edit-folder", u.get_d_title().to_string(), String::new()),
             Some(Modal::RenameNote { .. }) => ("rename-note", u.get_d_title().to_string(), String::new()),
+            Some(Modal::EditTags { .. }) => ("tags", String::new(), String::new()),
             Some(Modal::DeleteNotes { ids }) => {
                 if self.lib.collection == Collection::Trash {
                     ("purge", if ids.len() == 1 { tr("web-dialogs-supprimer-definitivement-note") } else { tr1("desktop-app-supprimer-definitivement-notes", ids.len()) }, tr("ios-library-cette-action-est-irreversible"))
@@ -626,7 +634,17 @@ impl Win {
             Some(Modal::CustomiseToolbox) => ("customise", String::new(), String::new()),
             Some(Modal::Export { .. }) => ("export", u.get_d_title().to_string(), u.get_d_text().to_string()),
             Some(Modal::Error { title, message }) => ("error", title.clone(), message.clone()),
-            Some(Modal::NewFolder { .. }) => ("", String::new(), String::new()),
+            Some(Modal::NewFolder { parent, kind }) => {
+                let label = match kind {
+                    OrganizerKind::Subject => "ios-library-nouveau-sujet",
+                    OrganizerKind::Divider => "ios-library-nouveau-separateur",
+                    OrganizerKind::Folder if parent.is_some() => "web-library-nouveau-sous-dossier",
+                    OrganizerKind::Folder => "ios-library-nouveau-dossier",
+                };
+                let parent = parent.as_deref().and_then(|id| self.lib.organizer(id)).map(|o| o.title.as_str());
+                u.set_d_target(parent.unwrap_or_default().into());
+                ("new-folder", tr(label), String::new())
+            }
             Some(Modal::NoteSwitcher) => ("switcher", String::new(), String::new()),
             Some(Modal::Templates { .. }) => ("templates", String::new(), String::new()),
         };
@@ -701,6 +719,7 @@ impl Win {
         e.set_can_undo(ed.can_undo());
         e.set_can_redo(ed.can_redo());
         e.set_can_paste(ed.can_paste());
+        e.set_favorite(self.lib.is_favorite(&nb_app::types::id_of(ed.note_id)));
         e.set_layout(match ed.layout {
             Layout::Paged => 0,
             Layout::Pageless => 1,
@@ -764,7 +783,7 @@ impl Win {
                 .iter()
                 .map(|pg| {
                     let thumb = self.page_thumbs.get(&pg.index).cloned();
-                    crate::PageItem { index: pg.index as i32, paper: paper_index(pg.paper), size: format!("{:?}", pg.size).into(), bookmarked: pg.bookmarked, current: pg.index == cur, has_thumb: thumb.is_some(), thumb: thumb.unwrap_or_default() }
+                    crate::PageItem { index: pg.index as i32, paper: paper_index(pg.paper), size: format!("{:?}", pg.size).into(), bookmarked: pg.bookmarked, current: pg.index == cur, has_thumb: thumb.is_some(), thumb: thumb.unwrap_or_default(), loading: self.page_thumbs_pending.contains(&pg.index) }
                 })
                 .collect::<Vec<_>>();
         sync_model(e.get_pages(), pages, |m| e.set_pages(m));
@@ -887,7 +906,7 @@ fn change_locale(tag: &str) {
     calendar_ui::push_all();
 }
 
-pub fn open_window(note: Option<String>, opts: &Options) -> Result<Rc<RefCell<Win>>, slint::PlatformError> {
+fn build_window(opts: &Options) -> Result<(AppWindow, Rc<RefCell<Win>>), slint::PlatformError> {
     let app = AppWindow::new()?;
     install_tr(&app.global::<crate::Tr>());
     let lib = LibraryController::new(client()).map_err(|e| slint::PlatformError::Other(e.to_string()))?;
@@ -906,6 +925,7 @@ pub fn open_window(note: Option<String>, opts: &Options) -> Result<Rc<RefCell<Wi
         gpu: None,
         thumbs: HashMap::new(),
         page_thumbs: HashMap::new(),
+        page_thumbs_pending: HashSet::new(),
         page_thumbs_key: None,
         page_thumbs_at: -1.0e9,
         toast_until: 0.0,
@@ -925,6 +945,11 @@ pub fn open_window(note: Option<String>, opts: &Options) -> Result<Rc<RefCell<Wi
     wire(&app, &win);
     audio_ui::wire(&app, &win);
     transcribe_ui::wire(&app, &win);
+    Ok((app, win))
+}
+
+pub fn open_window(note: Option<String>, opts: &Options) -> Result<Rc<RefCell<Win>>, slint::PlatformError> {
+    let (app, win) = build_window(opts)?;
     crate::input::install();
     crate::input::install_for_window(app.window());
     phase2::install_drop(&app, &win);
@@ -1165,29 +1190,38 @@ pub fn render_panes(win: &mut Win) {
     if win.ui.page_manager_open {
         let f = win.focused;
         let at = win.page_thumbs_at;
-        let mut fresh: Option<HashMap<usize, Image>> = None;
+        let mut fresh: Option<(HashMap<usize, Image>, HashSet<usize>)> = None;
         let mut key = None;
         if let Some(p) = win.panes[f].as_mut() {
             let k = (p.ed.note_id, p.ed.note.log().len(), p.ed.pages.len());
-            if win.page_thumbs_key != Some(k) && now - at > 800.0 {
+            if (win.page_thumbs_key != Some(k) || !win.page_thumbs_pending.is_empty()) && now - at > 800.0 {
                 if let Some(c) = p.canvas.as_mut() {
                     let mut m = HashMap::new();
+                    let mut pending = HashSet::new();
                     for i in 0..p.ed.pages.len().min(60) {
-                        if let Some(rb) = c.begin_thumbnail(&p.ed, nb_app::canvas::ThumbnailArea::Page(i), 200, true) {
-                            let (w, h) = rb.size();
-                            if let Some(rgba) = rb.wait(&device) {
-                                m.insert(i, rgba_image(w, h, &rgba));
+                        match c.begin_thumbnail(&p.ed, nb_app::canvas::ThumbnailArea::Page(i), 200, false) {
+                            Some(rb) => {
+                                let (w, h) = rb.size();
+                                if let Some(rgba) = rb.wait(&device) {
+                                    m.insert(i, rgba_image(w, h, &rgba));
+                                } else {
+                                    pending.insert(i);
+                                }
+                            }
+                            None => {
+                                pending.insert(i);
                             }
                         }
                     }
-                    fresh = Some(m);
+                    fresh = Some((m, pending));
                     key = Some(k);
                 }
             }
         }
-        if let Some(m) = fresh {
+        if let Some((m, pending)) = fresh {
             win.page_thumbs = m;
-            win.page_thumbs_key = key;
+            win.page_thumbs_key = pending.is_empty().then_some(key).flatten();
+            win.page_thumbs_pending = pending;
             win.page_thumbs_at = now;
             view_changed = true;
         }
@@ -1742,12 +1776,38 @@ fn menu(w: &Rc<RefCell<Win>>, cmd: &str) {
     }
 }
 
+/// Ouvre la modale d'édition des étiquettes d'une note.
+pub(crate) fn open_tags_modal(w: &Rc<RefCell<Win>>, id: &str) {
+    let tags = w.borrow().lib.tags_of(id).join(", ");
+    let mut win = w.borrow_mut();
+    if let Some(a) = win.app() {
+        a.global::<Ui>().set_d_tags(tags.into());
+    }
+    win.ui.open_modal(Modal::EditTags { id: id.to_string() });
+    win.push_ui();
+}
+
 fn confirm(w: &Rc<RefCell<Win>>, which: &str) {
     let mut win = w.borrow_mut();
     let Some(a) = win.app() else { return };
     let u = a.global::<Ui>();
     let modal = win.ui.modal.clone();
     match (which, modal) {
+        ("new-folder", Some(Modal::NewFolder { parent, kind })) => {
+            let name = u.get_d_text();
+            if name.trim().is_empty() {
+                u.set_d_text(SharedString::default());
+                return;
+            }
+            if parent.as_deref().is_some_and(|id| win.lib.organizer(id).is_none()) {
+                return win.error(&tr("web-core-creation-impossible"), &tr("library-folder-not-found"));
+            }
+            match win.lib.create_named_folder(parent.as_deref(), kind, &name) {
+                Ok(Some(id)) => win.lib.open_folder(&id),
+                Ok(None) => return win.error(&tr("web-core-creation-impossible"), &tr("library-folder-too-deep")),
+                Err(e) => return win.error(&tr("web-core-creation-impossible"), &e.to_string()),
+            }
+        }
         ("edit-folder", Some(Modal::EditFolder { id })) => {
             let emoji = u.get_d_emoji().to_string();
             let _ = win.lib.edit_folder(&id, &u.get_d_title(), Some(hex_of(u.get_d_color())), (!emoji.trim().is_empty()).then_some(emoji));
@@ -1760,6 +1820,9 @@ fn confirm(w: &Rc<RefCell<Win>>, which: &str) {
                     p.ed.set_title(&t);
                 }
             }
+        }
+        ("tags", Some(Modal::EditTags { id })) => {
+            let _ = win.lib.set_tags(&id, &u.get_d_tags());
         }
         ("delete-notes", Some(Modal::DeleteNotes { ids })) => {
             if let Some(m) = ids.iter().find_map(|id| audio_ui::delete_blocked(id)) {
@@ -1933,8 +1996,10 @@ fn wire(app: &AppWindow, win: &Rc<RefCell<Win>>) {
     // ---- bibliothèque
     on!(l, on_select_row, win, |id| {
         let mut w = win.borrow_mut();
-        let c = Collection::from_id(id.as_str());
-        w.lib.select_collection(c);
+        match Collection::from_id(&id) {
+            Collection::Folder(id) => w.lib.open_folder(&id),
+            c => w.lib.select_collection(c),
+        }
         if w.app().is_some_and(|a| a.global::<Ui>().get_screen() == 1) {
             w.back_to_library();
         }
@@ -1947,30 +2012,37 @@ fn wire(app: &AppWindow, win: &Rc<RefCell<Win>>) {
     });
     on!(l, on_new_folder, win, |parent, kind| {
         let mut w = win.borrow_mut();
-        let k = match kind {
+        let kind = match kind {
             3 => OrganizerKind::Subject,
             4 => OrganizerKind::Divider,
             _ => OrganizerKind::Folder,
         };
-        let p = (!parent.is_empty()).then(|| parent.to_string());
-        match w.lib.create_folder(p.as_deref(), k) {
-            Ok(None) => w.toast(&tr("desktop-app-six-niveaux-dossiers-plus")),
-            Err(e) => w.error(&tr("web-core-creation-impossible"), &e.to_string()),
-            _ => {}
+        let parent = (!parent.is_empty()).then(|| parent.to_string());
+        if let Some(a) = w.app() {
+            a.global::<Ui>().set_d_text(SharedString::default());
         }
-        w.push_library();
+        w.ui.open_modal(Modal::NewFolder { parent, kind });
+        w.push_ui();
     });
     on!(l, on_rename_folder, win, |id, title| {
         let mut w = win.borrow_mut();
-        let _ = w.lib.rename_folder(&id, &title);
-        w.push_library();
-        if let Some(a) = w.app() {
-            request_keys_focus(&a, "2");
+        // Une perte de focus peut arriver après Échap ou après le début d'un autre renommage.
+        if w.lib.renaming.as_deref() != Some(id.as_str()) {
+            return;
         }
+        if let Err(e) = w.lib.rename_folder(&id, &title) {
+            w.error(&tr("ios-library-renommer-dossier"), &e.to_string());
+        }
+        w.push_library();
     });
     on!(l, on_begin_rename, win, |id| {
         let mut w = win.borrow_mut();
         w.lib.begin_rename_folder(&id);
+        w.push_library();
+    });
+    on!(l, on_cancel_rename, win, | | {
+        let mut w = win.borrow_mut();
+        w.lib.cancel_rename_folder();
         w.push_library();
     });
     on!(l, on_edit_folder, win, |id| {
@@ -2093,6 +2165,7 @@ fn wire(app: &AppWindow, win: &Rc<RefCell<Win>>) {
         let t = w.lib.targets((!id.is_empty()).then_some(id.as_str()));
         let _ = w.lib.toggle_favorite(&t);
         w.push_library();
+        w.push_editor();
     });
     on!(l, on_delete, win, |id| {
         let mut w = win.borrow_mut();
@@ -2175,6 +2248,9 @@ fn wire(app: &AppWindow, win: &Rc<RefCell<Win>>) {
         w.ui.open_modal(Modal::RenameNote { id: id.to_string() });
         w.push_ui();
     });
+    on!(l, on_edit_tags, win, |id| {
+        open_tags_modal(&win, &id);
+    });
     on!(l, on_drop_note, win, |note, folder| {
         let mut w = win.borrow_mut();
         if let Some(f) = note.strip_prefix("folder:") {
@@ -2232,6 +2308,8 @@ fn wire(app: &AppWindow, win: &Rc<RefCell<Win>>) {
         p.draw_with_mouse = u.get_s_draw_with_mouse();
         p.dated_titles = u.get_s_dated_titles();
         p.show_library_in_editor = u.get_show_library_in_editor();
+        p.library_sidebar_width = u.get_library_sidebar_width().clamp(180.0, 420.0);
+        p.library_sidebar_collapsed = u.get_library_sidebar_collapsed();
         p.stabilization = nb_app::toolbox::STABILIZATION[u.get_s_stabilization().clamp(0, 3) as usize];
         p.default_paper = PaperKind::ALL[u.get_s_paper().clamp(0, 3) as usize];
         p.default_page_size = PageSize::ALL[u.get_s_size().clamp(0, 3) as usize];
@@ -2513,6 +2591,10 @@ fn wire(app: &AppWindow, win: &Rc<RefCell<Win>>) {
     });
     on!(e, on_canvas_pointer, win, |pane, phase, x, y, shift, cmd| pointer(&win, pane as usize, phase, x, y, shift, cmd));
 }
+
+#[cfg(all(test, debug_assertions))]
+#[path = "sidebar_tests.rs"]
+mod sidebar_tests;
 
 #[cfg(test)]
 mod sync_model_tests {

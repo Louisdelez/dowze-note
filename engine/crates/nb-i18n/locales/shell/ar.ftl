@@ -2698,3 +2698,11 @@ web-account-sign-in = تسجيل الدخول
 web-account-create = إنشاء حساب
 web-account-switch-login = لديك حساب؟ سجّل الدخول
 web-account-switch-register = ليس لديك حساب؟ أنشئ واحدًا
+
+# Étiquettes et barre latérale de la bibliothèque
+desktop-library-tags = Tags
+desktop-library-edit-tags = Edit tags…
+desktop-library-tags-hint = Separate tags with commas.
+desktop-library-collapse-sidebar = Collapse sidebar
+desktop-library-expand-sidebar = Expand sidebar
+desktop-library-resize-sidebar = Resize sidebar

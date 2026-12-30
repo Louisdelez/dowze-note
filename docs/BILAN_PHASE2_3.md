@@ -1,5 +1,7 @@
 # Bilan des phases 2 et 3 — 13 novembre 2026
 
+**Français** | [English](en/BILAN_PHASE2_3.md) | [简体中文](zh-CN/BILAN_PHASE2_3.md)
+
 Référence : `docs/PLAN_PRODUCTION.md` §4, phases 2 (« audio, recherche, révision ») et 3 (« synchronisation »).
 
 ## Phase 2 — ce qui existe

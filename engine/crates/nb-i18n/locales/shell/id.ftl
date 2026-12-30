@@ -2411,3 +2411,11 @@ web-account-sign-in = Masuk
 web-account-create = Buat akun
 web-account-switch-login = Sudah punya akun? Masuk
 web-account-switch-register = Belum punya akun? Buat
+
+# Étiquettes et barre latérale de la bibliothèque
+desktop-library-tags = Tags
+desktop-library-edit-tags = Edit tags…
+desktop-library-tags-hint = Separate tags with commas.
+desktop-library-collapse-sidebar = Collapse sidebar
+desktop-library-expand-sidebar = Expand sidebar
+desktop-library-resize-sidebar = Resize sidebar

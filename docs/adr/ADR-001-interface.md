@@ -1,5 +1,7 @@
 # ADR-001 — Interface de Dowze Note : Slint + canevas wgpu (option A) ou coquilles natives (option B)
 
+**Français** | [English](../en/adr/ADR-001-interface.md) | [简体中文](../zh-CN/adr/ADR-001-interface.md)
+
 - **Statut** : proposé (spike S1 de la phase 0, réalisé dans `spikes/s1-ui`) ; à signer avant la phase 1
 - **Date** : 13 novembre 2026
 - **Portée** : tout le « chrome » (bibliothèque, barres, boîte à outils, popovers, menus, feuilles,

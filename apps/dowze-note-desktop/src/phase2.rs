@@ -243,6 +243,19 @@ pub(super) fn ui_action(w: &Rc<RefCell<Win>>, name: &str) {
 pub(super) fn ed_action(w: &Rc<RefCell<Win>>, name: &str) {
     set_active(w);
     match name {
+        "favorite-toggle" => {
+            let mut win = w.borrow_mut();
+            let Some(id) = win.pane().map(|p| nb_app::types::id_of(p.ed.note_id)) else { return };
+            let _ = win.lib.toggle_favorite(std::slice::from_ref(&id));
+            win.push_library();
+            win.push_editor();
+        }
+        "edit-tags" => {
+            let id = w.borrow().pane().map(|p| nb_app::types::id_of(p.ed.note_id));
+            if let Some(id) = id {
+                super::open_tags_modal(w, &id);
+            }
+        }
         "wheel-open" => {
             let win = w.borrow();
             let Some(a) = win.app() else { return };

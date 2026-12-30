@@ -2561,3 +2561,11 @@ web-account-sign-in = Accedi
 web-account-create = Crea account
 web-account-switch-login = Hai già un account? Accedi
 web-account-switch-register = Nessun account? Creane uno
+
+# Étiquettes et barre latérale de la bibliothèque
+desktop-library-tags = Tags
+desktop-library-edit-tags = Edit tags…
+desktop-library-tags-hint = Separate tags with commas.
+desktop-library-collapse-sidebar = Collapse sidebar
+desktop-library-expand-sidebar = Expand sidebar
+desktop-library-resize-sidebar = Resize sidebar
