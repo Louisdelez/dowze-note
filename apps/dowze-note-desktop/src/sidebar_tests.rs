@@ -31,13 +31,26 @@ fn sidebar_folder_interactions() {
     let row = |name| element(&app, &tr2("desktop-library-dossier-notes", name, 0));
     let button = |key| element(&app, &format!("{} · Parent", tr(key)));
     let has_child = || app.global::<Lib>().get_rows().iter().any(|r| r.id == child);
+    let check_icon = |name| {
+        let folder = row(name);
+        let icon = folder.query_descendants().match_id("SideRowView::folder-icon").find_first().unwrap();
+        let center_y = |e: &ElementHandle| e.absolute_position().y + e.size().height / 2.;
+        assert!((center_y(&icon) - center_y(&folder)).abs() < 0.5, "Icône décalée : {name}");
+    };
 
+    check_icon("Enfant");
     button("web-library-replier").mock_single_click(Left);
     assert!(!has_child());
+    check_icon("Parent");
     assert_eq!(win.borrow().lib.collection, Collection::All);
     row("Parent").mock_single_click(Left);
+    assert!(has_child());
+    row("Parent").mock_single_click(Left);
+    assert!(!has_child());
+    assert_eq!(win.borrow().lib.collection, Collection::Folder(parent.clone()));
     row("Parent").mock_single_click(Left);
     assert!(has_child());
+    check_icon("Parent");
     assert_eq!(win.borrow().lib.collection, Collection::Folder(parent.clone()));
     assert!(win.borrow().lib.renaming.is_none());
 
@@ -85,7 +98,7 @@ fn sidebar_folder_interactions() {
     button("web-editor-plus-options").mock_single_click(Left);
     element(&app, &tr("ios-library-supprimer")).mock_single_click(Left);
     assert_eq!(win.borrow().ui.modal, Some(Modal::DeleteFolder { id: parent.clone() }));
-    assert_eq!(win.borrow().lib.collection, Collection::Folder(child));
+    assert_eq!(win.borrow().lib.collection, Collection::Folder(child.clone()));
     press(&app, Key::Escape);
     row("Parent").mock_single_click(Right);
     element(&app, &tr("web-library-nouveau-sous-dossier")).mock_single_click(Left);
@@ -104,6 +117,7 @@ fn sidebar_folder_interactions() {
 
     app.global::<Lib>().set_touch_menus(true);
     row("Parent").mock_single_click(Left);
+    assert!(!has_child());
     assert_eq!(win.borrow().lib.collection, Collection::Folder(parent));
     button("web-editor-plus-options").mock_single_click(Left);
     element(&app, &tr("ios-common-renommer")).mock_single_click(Left);

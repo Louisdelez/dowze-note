@@ -627,7 +627,7 @@ impl<S: LibraryStore> LibraryController<S> {
         self.save_prefs();
     }
 
-    /// Ouvre le dossier et révèle son chemin. Seul le chevron replie un dossier déjà ouvert.
+    /// Ouvre le dossier et révèle son chemin sans inverser son état d'expansion.
     pub fn open_folder(&mut self, id: &str) {
         let Some(folder) = self.organizer(id).filter(|o| o.workspace == self.workspace) else { return };
         let mut current = if self.organizers.iter().any(|o| o.parent == Some(folder.id)) { Some(folder.id) } else { folder.parent };

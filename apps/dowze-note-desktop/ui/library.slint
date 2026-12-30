@@ -32,7 +32,10 @@ component SideRowView inherits Rectangle {
             return;
         }
         if (!search-result) { folder-keys.focus(); }
-        Lib.select-row(item.id);
+        // La sélection ouvre le dossier : retenir son état avant de modifier la vue.
+        let collapse = expandable && item.expanded;
+        if (!collapse || !item.selected || Lib.searching) { Lib.select-row(item.id); }
+        if (collapse) { Lib.toggle-row(item.id); }
     }
     folder-keys := FocusScope {
         focus-on-click: false;
@@ -60,9 +63,10 @@ component SideRowView inherits Rectangle {
             width: 16px;
             colorize: item.selected ? Theme.accent : Theme.text-dim;
         }
-        if is-folder && item.emoji == "": Image {
+        if is-folder && item.emoji == "": folder-icon := Image {
             width: 16px;
             height: 16px;
+            y: (root.height - self.height) / 2;
             source: item.kind == 3 ? Icons.course : item.expanded && item.has-children ? Icons.folder-open : Icons.folder;
             // Les anciens dossiers sans couleur explicite ont été enregistrés en noir.
             colorize: item.selected ? Theme.accent : item.has-color && item.color != #000 ? item.color : Theme.text-dim;
