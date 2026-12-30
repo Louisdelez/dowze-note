@@ -151,11 +151,39 @@ component SettingsRow inherits Rectangle {
 }
 
 component Modals inherits Rectangle {
+    if Ui.modal == "new-folder": Dialog {
+        title: Ui.d-title;
+        focus-dialog: false;
+        dismissed => { Ui.close-modal(); }
+        if Ui.d-target != "": HorizontalLayout {
+            spacing: 6px;
+            Image { source: Icons.folder; colorize: Theme.text-dim; width: 16px; }
+            Text { text: Ui.d-target; color: Theme.text-dim; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        }
+        LineEdit {
+            text <=> Ui.d-text;
+            placeholder-text: Tr.t("web-dialogs-nom");
+            accessible-label: Ui.d-title;
+            init => { self.focus(); }
+            accepted => { Ui.confirm("new-folder"); }
+            key-pressed(e) => {
+                if (e.text == Key.Escape) { Ui.close-modal(); return accept; }
+                return reject;
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Ui.close-modal(); } }
+            TextButton { text: Tr.t("web-library-creer"); enabled: Ui.d-text != ""; primary: true; clicked => { Ui.confirm("new-folder"); } }
+        }
+    }
     if Ui.modal == "edit-folder": Dialog {
         title: Tr.t("web-dialogs-modifier-dossier");
         card-width: 420px;
+        focus-dialog: false;
         dismissed => { Ui.close-modal(); }
-        LineEdit { text <=> Ui.d-title; accessible-label: Tr.t("desktop-app-titre-dossier"); init => { self.focus(); self.select-all(); } }
+        LineEdit { text <=> Ui.d-title; accessible-label: Tr.t("desktop-app-titre-dossier"); init => { self.focus(); self.select-all(); } accepted => { if (Ui.d-title != "") { Ui.confirm("edit-folder"); } } }
         Text { text: Tr.t("ios-tools-couleur"); font-size: Theme.font-s; color: Theme.text-dim; }
         Rectangle {
             height: 5 * 26px;
@@ -170,7 +198,7 @@ component Modals inherits Rectangle {
             alignment: end;
             spacing: 8px;
             TextButton { text: Tr.t("common-cancel"); clicked => { Ui.close-modal(); } }
-            TextButton { text: Tr.t("calendar-record"); primary: true; clicked => { if (Ui.d-title != "") { Ui.confirm("edit-folder"); } } }
+            TextButton { text: Tr.t("desktop-calendar-enregistrer-modifications"); enabled: Ui.d-title != ""; primary: true; clicked => { Ui.confirm("edit-folder"); } }
         }
     }
     if Ui.modal == "rename-note": Dialog {

@@ -29,7 +29,7 @@ pub enum Modal {
     Settings(SettingsSection),
     About,
     /// Nouveau dossier / sujet / séparateur.
-    NewFolder { parent: Option<String> },
+    NewFolder { parent: Option<String>, kind: nb_store::OrganizerKind },
     /// Modifier le dossier (couleur ou émoji).
     EditFolder { id: String },
     RenameNote { id: String },

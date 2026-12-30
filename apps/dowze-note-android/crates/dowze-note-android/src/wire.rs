@@ -38,9 +38,18 @@ pub fn wire(app: &MobileWindow, win: &Rc<RefCell<App>>) {
     let d = app.global::<Droid>();
 
     // ---- library
+    l.set_touch_menus(true);
     on!(l, on_select_row, win, |id| {
         let mut w = win.borrow_mut();
-        w.lib.select_collection(Collection::from_id(id.as_str()));
+        match Collection::from_id(&id) {
+            Collection::Folder(id) => {
+                w.lib.open_folder(&id);
+                if let Some(a) = w.window() {
+                    a.global::<Lib>().set_query("".into());
+                }
+            }
+            c => w.lib.select_collection(c),
+        }
         if w.window().is_some_and(|a| a.global::<Ui>().get_screen() == 1) {
             w.back_to_library();
         }
@@ -74,6 +83,11 @@ pub fn wire(app: &MobileWindow, win: &Rc<RefCell<App>>) {
     on!(l, on_begin_rename, win, |id| {
         let mut w = win.borrow_mut();
         w.lib.begin_rename_folder(&id);
+        w.push_library();
+    });
+    on!(l, on_cancel_rename, win, | | {
+        let mut w = win.borrow_mut();
+        w.lib.cancel_rename_folder();
         w.push_library();
     });
     on!(l, on_delete_folder, win, |id| {

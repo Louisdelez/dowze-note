@@ -404,25 +404,42 @@ impl<S: LibraryStore> LibraryController<S> {
     /// Crée un dossier (ou sujet / séparateur) « Dossier sans titre » en renommage immédiat,
     /// en tête des enfants du parent. Refusé au-delà de 6 niveaux.
     pub fn create_folder(&mut self, parent: Option<&str>, kind: OrganizerKind) -> StoreResult<Option<Id>> {
-        let parent = parent.and_then(uuid_of);
-        if let Some(p) = parent {
-            if self.depth_of(p) >= MAX_DEPTH {
-                return Ok(None);
-            }
-        }
-        let first = self.children(parent).first().map(|o| o.sibling_order).unwrap_or(1000.0);
         let title = crate::i18n::t(match kind {
             OrganizerKind::Divider => "library-untitled-divider",
             OrganizerKind::Subject => "library-untitled-subject",
             OrganizerKind::Folder => "library-untitled-folder",
         });
+        let id = self.create_named_folder(parent, kind, &title)?;
+        if let Some(id) = &id {
+            self.begin_rename_folder(id);
+        }
+        Ok(id)
+    }
+
+    /// Création après confirmation : aucun dossier provisoire dans le stockage ni dans la synchro.
+    pub fn create_named_folder(&mut self, parent: Option<&str>, kind: OrganizerKind, title: &str) -> StoreResult<Option<Id>> {
+        let title = title.trim();
+        if title.is_empty() {
+            return Ok(None);
+        }
+        let parent = match parent {
+            Some(id) => {
+                let Some(o) = self.organizer(id) else { return Ok(None) };
+                if o.workspace != self.workspace || self.depth_of(o.id) >= MAX_DEPTH {
+                    return Ok(None);
+                }
+                Some(o.id)
+            }
+            None => None,
+        };
+        let first = self.children(parent).first().map(|o| o.sibling_order).unwrap_or(1000.0);
         let o = Organizer {
             id: new_uuid(),
             kind,
-            title,
+            title: title.chars().take(TITLE_MAX).collect(),
             parent,
             workspace: self.workspace,
-            color: Some("#000000".into()),
+            color: (kind == OrganizerKind::Subject).then(|| "#1d8582".into()),
             emoji: None,
             locked: false,
             sibling_order: first - 500.0,
@@ -436,20 +453,20 @@ impl<S: LibraryStore> LibraryController<S> {
                 self.save_prefs();
             }
         }
-        let id = id_of(o.id);
-        self.renaming = Some(id.clone());
         self.after_write();
-        Ok(Some(id))
+        Ok(Some(id_of(o.id)))
     }
 
     /// Renomme (doublons autorisés ; vide refusé).
     pub fn rename_folder(&mut self, id: &str, title: &str) -> StoreResult<bool> {
-        self.renaming = None;
+        self.cancel_rename_folder();
         let t = title.trim();
         let Some(mut o) = self.organizer(id).cloned() else { return Ok(false) };
         if t.is_empty() {
-            self.changed();
             return Ok(false);
+        }
+        if t == o.title {
+            return Ok(true);
         }
         o.title = t.chars().take(TITLE_MAX).collect();
         o.updated_at = crate::now_ms();
@@ -610,10 +627,29 @@ impl<S: LibraryStore> LibraryController<S> {
         self.save_prefs();
     }
 
-    /// Choisir un dossier dans les résultats ferme la recherche.
-    pub fn pick_folder_result(&mut self, id: &str) {
+    /// Ouvre le dossier et révèle son chemin. Seul le chevron replie un dossier déjà ouvert.
+    pub fn open_folder(&mut self, id: &str) {
+        let Some(folder) = self.organizer(id).filter(|o| o.workspace == self.workspace) else { return };
+        let mut current = if self.organizers.iter().any(|o| o.parent == Some(folder.id)) { Some(folder.id) } else { folder.parent };
+        let before = self.prefs.expanded.len();
+        for _ in 0..MAX_DEPTH {
+            let Some(u) = current else { break };
+            let key = id_of(u);
+            if !self.prefs.expanded.contains(&key) {
+                self.prefs.expanded.push(key);
+            }
+            current = self.organizers.iter().find(|o| o.id == u).and_then(|o| o.parent);
+        }
+        if self.prefs.expanded.len() != before {
+            self.save_prefs();
+        }
         self.query = None;
         self.select_collection(Collection::Folder(id.to_string()));
+    }
+
+    /// Choisir un dossier dans les résultats ferme la recherche.
+    pub fn pick_folder_result(&mut self, id: &str) {
+        self.open_folder(id);
     }
 
     pub fn set_sort(&mut self, by: SortBy, ascending: bool) {
@@ -1241,6 +1277,50 @@ mod tests {
         assert_eq!(format_date(t, t + 30 * DAY_MS, true), "12 janv. 2026");
         assert_eq!(format_date(t, t + DAY_MS, true), "hier");
         assert!(format_date(t, t, true).starts_with("aujourd'hui"));
+    }
+
+    #[test]
+    fn opening_a_folder_reveals_its_path_without_toggling_it() {
+        let (srv, mut l) = lib();
+        let a = l.create_named_folder(None, OrganizerKind::Folder, "Cours").unwrap().unwrap();
+        let b = l.create_named_folder(Some(&a), OrganizerKind::Folder, "Sciences").unwrap().unwrap();
+        let c = l.create_named_folder(Some(&b), OrganizerKind::Subject, "Chimie").unwrap().unwrap();
+        l.toggle_expanded(&b);
+        l.toggle_expanded(&a);
+        l.set_query(Some("Chimie".into()));
+        l.pick_folder_result(&c);
+        let v = l.view();
+        assert_eq!(v.query, None);
+        assert_eq!(v.title, "Chimie");
+        assert!(v.rows.iter().any(|r| r.id == c && r.selected && r.depth == 2 && !r.expanded));
+        l.open_folder(&b);
+        l.open_folder(&b);
+        assert!(l.view().rows.iter().any(|r| r.id == b && r.selected && r.expanded));
+        assert_eq!(l.prefs.expanded.len(), 2);
+        l.toggle_expanded(&a);
+        assert_eq!(l.collection, Collection::Folder(b.clone()));
+        assert!(!l.view().rows.iter().any(|r| r.id == c));
+        let mut reopened = LibraryController::new(srv.client()).unwrap();
+        reopened.toggle_expanded(&a);
+        assert!(reopened.view().rows.iter().any(|r| r.id == c));
+    }
+
+    #[test]
+    fn folder_names_are_committed_only_when_valid() {
+        let (_srv, mut l) = lib();
+        assert_eq!(l.create_named_folder(None, OrganizerKind::Folder, "  ").unwrap(), None);
+        assert_eq!(l.create_named_folder(Some("missing"), OrganizerKind::Folder, "Sous-dossier").unwrap(), None);
+        assert!(l.organizers.is_empty());
+        let id = l.create_named_folder(None, OrganizerKind::Folder, "  Cours  ").unwrap().unwrap();
+        assert_eq!(l.renaming, None);
+        l.begin_rename_folder(&id);
+        assert!(l.view().rows.iter().any(|r| r.id == id && r.renaming));
+        l.cancel_rename_folder();
+        assert!(!l.view().rows.iter().any(|r| r.renaming));
+        l.begin_rename_folder(&id);
+        assert!(!l.rename_folder(&id, " ").unwrap());
+        assert_eq!(l.renaming, None);
+        assert_eq!(l.organizer(&id).unwrap().title, "Cours");
     }
 
     #[test]

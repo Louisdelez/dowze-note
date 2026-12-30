@@ -8,73 +8,103 @@ import { Cal, UpcomingBlock } from "calendar.slint";
 
 component SideRowView inherits Rectangle {
     in property <SideRow> item;
-    property <bool> is-folder: item.kind >= 2;
-    height: item.kind == 1 ? 30px : item.kind == 4 ? 30px : 34px;
+    in property <bool> search-result;
+    property <bool> is-folder: item.kind == 2 || item.kind == 3;
+    property <bool> editing: item.renaming && !search-result;
+    property <bool> can-manage: is-folder && !editing && !search-result;
+    property <bool> expandable: item.has-children && !search-result && !editing;
+    property <length> indent: item.depth * clamp((Ui.library-sidebar-width - 158px) / 5, 4px, 14px);
+    height: item.kind == 1 || item.kind == 4 ? 30px : 34px;
     border-radius: Theme.radius-s;
-    background: drop.has-drag ? Theme.accent-soft : item.selected ? Theme.accent-soft : ta.has-hover ? Theme.surface-2 : transparent;
+    background: drop.has-drag || item.selected ? Theme.accent-soft : ta.has-hover ? Theme.surface-2 : transparent;
     border-width: drop.has-drag ? 2px : 0px;
     border-color: Theme.accent;
     accessible-role: list-item;
     accessible-label: item.kind == 4 ? Tr.t1("desktop-library-separateur", item.title) : item.kind >= 2 ? Tr.t2("desktop-library-dossier-notes", item.title, item.count) : item.title;
     accessible-item-selected: item.selected;
-    accessible-expandable: item.has-children;
-    accessible-expanded: item.expanded;
-    accessible-action-default => { Lib.select-row(item.id); }
-    HorizontalLayout {
-        padding-left: 8px + item.depth * 14px;
-        padding-right: (item.kind == 2 || item.kind == 3) && !item.renaming ? 30px : 6px;
-        spacing: 6px;
-        Rectangle {
-            width: 14px;
-            if item.has-children: Image {
-                source: item.expanded ? Icons.chevron-down : Icons.chevron-right;
-                width: 12px;
-                colorize: Theme.text-dim;
-                TouchArea { clicked => { Lib.toggle-row(item.id); } }
-            }
+    accessible-expandable: expandable;
+    accessible-expanded: expandable && item.expanded;
+    accessible-action-default => { root.open-row(); }
+    function open-row() {
+        if (item.kind == 1 || editing) { return; }
+        if (item.kind == 4) {
+            if (expandable) { Lib.toggle-row(item.id); }
+            return;
         }
+        if (!search-result) { folder-keys.focus(); }
+        Lib.select-row(item.id);
+    }
+    folder-keys := FocusScope {
+        focus-on-click: false;
+        enabled: (root.can-manage || item.kind == 0) && !root.search-result;
+        key-pressed(e) => {
+            if (root.can-manage && (e.text == Key.Return || e.text == Key.F2)) {
+                Lib.begin-rename(item.id);
+                return accept;
+            }
+            if (root.expandable && (e.text == Key.RightArrow || e.text == Key.LeftArrow)) {
+                if (item.expanded != (e.text == Key.RightArrow)) { Lib.toggle-row(item.id); }
+                return accept;
+            }
+            if (e.text == " " || e.text == Key.Return) { root.open-row(); return accept; }
+            return reject;
+        }
+    }
+    HorizontalLayout {
+        padding-left: 8px + root.indent;
+        padding-right: root.can-manage ? 34px : 6px;
+        spacing: 6px;
+        Rectangle { width: 14px; }
         if item.kind == 0: Image {
             source: item.id == "all" ? Icons.files : item.id == "recents" ? Icons.clock : item.id == "favorites" ? Icons.star : item.id == "trash" ? Icons.trash : item.id == "shared" ? Icons.shared : item.id.starts-with("tag:") ? Icons.hash : Icons.inbox;
             width: 16px;
             colorize: item.selected ? Theme.accent : Theme.text-dim;
         }
-        if is-folder && item.emoji == "" && item.kind != 4: Image {
+        if is-folder && item.emoji == "": Image {
             width: 16px;
             height: 16px;
-            source: item.kind == 2 && item.expanded && item.has-children ? Icons.folder-open : Icons.folder;
-            colorize: item.selected ? Theme.accent : item.has-color ? item.color : Theme.text-dim;
-            opacity: item.selected || item.has-color ? 1.0 : 0.8;
+            source: item.kind == 3 ? Icons.course : item.expanded && item.has-children ? Icons.folder-open : Icons.folder;
+            // Les anciens dossiers sans couleur explicite ont été enregistrés en noir.
+            colorize: item.selected ? Theme.accent : item.has-color && item.color != #000 ? item.color : Theme.text-dim;
         }
-        if item.emoji != "": Text { text: item.emoji; vertical-alignment: center; }
-        if !item.renaming: Text {
+        if item.emoji != "": Text { text: item.emoji; width: 18px; overflow: elide; vertical-alignment: center; }
+        if !root.editing: Text {
             text: item.kind == 4 || item.kind == 1 ? item.title.to-uppercase() : item.title;
             color: item.kind == 4 || item.kind == 1 ? Theme.text-dim : Theme.text;
             font-size: item.kind == 4 || item.kind == 1 ? Theme.font-s : Theme.font-m;
-            font-weight: item.kind == 4 || item.kind == 1 ? 700 : 400;
-            letter-spacing: item.kind == 4 || item.kind == 1 ? 0.6px : 0px;
+            font-weight: item.kind == 4 || item.kind == 1 ? 700 : item.selected ? 600 : 400;
             vertical-alignment: center;
             horizontal-stretch: 1;
             overflow: elide;
         }
-        if item.renaming: rename := LineEdit {
+        if root.editing: rename := LineEdit {
             horizontal-stretch: 1;
+            min-width: 40px;
             text: item.title;
             accessible-label: Tr.t("web-library-nom-dossier");
-            init => { self.focus(); self.select-all(); }
-            accepted(t) => { Lib.rename-folder(item.id, t); }
-            changed has-focus => { if (!self.has-focus) { Lib.rename-folder(item.id, self.text); } }
+            property <string> editing-id;
+            property <bool> finished;
+            init => { self.editing-id = item.id; self.focus(); self.select-all(); }
+            function finish(cancel: bool) {
+                if (self.finished) { return; }
+                self.finished = true;
+                if (cancel) { Lib.cancel-rename(); }
+                else { Lib.rename-folder(self.editing-id, self.text); }
+            }
+            accepted => { self.finish(false); }
+            changed has-focus => { if (!self.has-focus) { self.finish(false); } }
             key-pressed(e) => {
-                if (e.text == Key.Escape) { Lib.cancel-rename(); return accept; }
+                if (e.text == Key.Escape) { self.finish(true); return accept; }
                 return reject;
             }
         }
-        if (item.kind == 0 || item.selected) && item.count > 0 && !item.renaming: Text {
+        if (item.kind == 0 || is-folder) && item.count > 0 && !root.editing: Text {
             text: item.count;
             color: Theme.text-dim;
             font-size: Theme.font-s;
             vertical-alignment: center;
         }
-        if item.kind == 1: IconButton {
+        if item.kind == 1 && item.id == "folders": IconButton {
             icon: Icons.folder-plus;
             label: Tr.t("ios-library-nouveau-dossier");
             size: 26px;
@@ -83,27 +113,34 @@ component SideRowView inherits Rectangle {
             clicked => { Lib.new-folder("", 2); }
         }
     }
-    drag := DragArea {
-        enabled: is-folder && !item.renaming;
+    DragArea {
+        enabled: (root.is-folder || item.kind == 4) && !root.editing && !root.search-result;
         allow-move: true;
         data: Lib.note-transfer("folder:" + item.id);
         ta := TouchArea {
-            enabled: item.kind != 1 && !item.renaming;
+            enabled: item.kind != 1 && !root.editing;
             mouse-cursor: pointer;
-            clicked => {
-                Lib.select-row(item.id);
-                if (item.kind == 2 || item.kind == 3) && item.has-children {
-                    Lib.toggle-row(item.id);
-                }
+            clicked => { root.open-row(); }
+            // Les deux boutons sont enfants de la zone de survol, pas derrière elle.
+            if root.expandable: IconButton {
+                x: root.indent + 3px;
+                y: (root.height - self.height) / 2;
+                size: 24px;
+                icon-size: 14px;
+                icon: item.expanded ? Icons.chevron-down : Icons.chevron-right;
+                tint: Theme.text-dim;
+                label: (item.expanded ? Tr.t("web-library-replier") : Tr.t("web-library-deplier")) + " · " + item.title;
+                clicked => { Lib.toggle-row(item.id); }
             }
-            double-clicked => { if (is-folder) { Lib.begin-rename(item.id); } }
-            pointer-event(e) => {
-                if (e.button == PointerEventButton.right) {
-                    if (e.kind == PointerEventKind.down && (item.kind == 2 || item.kind == 3) && !item.renaming) {
-                        folder-pop.show();
-                    }
-                    return;
-                }
+            if root.can-manage && (Lib.touch-menus || ta.has-hover || item.selected || folder-keys.has-focus): IconButton {
+                x: root.width - 30px;
+                y: 4px;
+                icon: Icons.more;
+                label: Tr.t("web-editor-plus-options") + " · " + item.title;
+                size: 26px;
+                icon-size: 15px;
+                tint: Theme.text-dim;
+                clicked => { folder-menu.show({ x: self.x, y: self.y + self.height }); }
             }
         }
     }
@@ -120,36 +157,18 @@ component SideRowView inherits Rectangle {
             return DragAction.move;
         }
     }
-    if (item.kind == 2 || item.kind == 3) && !item.renaming && (ta.has-hover || item.selected): IconButton {
-        x: parent.width - 30px;
-        y: 4px;
-        icon: Icons.more;
-        label: Tr.t1("web-library-options-dossier", item.title);
-        size: 26px;
-        icon-size: 15px;
-        tint: Theme.text-dim;
-        clicked => { folder-pop.show(); }
-    }
-    folder-pop := PopupWindow {
-        x: parent.width - 230px;
-        y: parent.height - 4px;
-        close-policy: close-on-click-outside;
-        Rectangle {
-            background: Theme.surface;
-            border-radius: 12px;
-            border-width: 1px;
-            border-color: Theme.border;
-            drop-shadow-blur: 18px;
-            drop-shadow-color: Theme.shadow;
-            VerticalLayout {
-                padding: 6px;
-                MenuRow { text: Tr.t("ios-common-renommer"); clicked => { folder-pop.close(); Lib.begin-rename(item.id); } }
-                MenuRow { text: Tr.t("desktop-library-modifier-dossier"); clicked => { folder-pop.close(); Lib.edit-folder(item.id); } }
-                if item.depth < 5: MenuRow { text: Tr.t("web-library-nouveau-sous-dossier"); clicked => { folder-pop.close(); Lib.new-folder(item.id, 2); } }
-                if item.depth < 5: MenuRow { text: Tr.t("ios-library-nouveau-sujet"); clicked => { folder-pop.close(); Lib.new-folder(item.id, 3); } }
-                Rectangle { height: 1px; background: Theme.border; }
-                MenuRow { text: Tr.t("ios-library-supprimer"); clicked => { folder-pop.close(); Lib.delete-folder(item.id); } }
-            }
+    // Au-dessus des TouchArea : le clic secondaire atteint le menu avant la ligne.
+    folder-menu := ContextMenuArea {
+        enabled: root.can-manage && !Lib.touch-menus;
+        Menu {
+            MenuItem { title: Tr.t("web-library-nouvelle-note-ici"); activated => { Lib.select-row(item.id); Lib.new-note(); } }
+            MenuItem { title: Tr.t("web-library-nouveau-sous-dossier"); enabled: item.depth < 5; activated => { Lib.new-folder(item.id, 2); } }
+            MenuItem { title: Tr.t("ios-library-nouveau-sujet"); enabled: item.depth < 5; activated => { Lib.new-folder(item.id, 3); } }
+            MenuSeparator { }
+            MenuItem { title: Tr.t("ios-common-renommer"); activated => { Lib.begin-rename(item.id); } }
+            MenuItem { title: Tr.t("desktop-library-modifier-dossier"); enabled: !Lib.touch-menus; activated => { Lib.edit-folder(item.id); } }
+            MenuSeparator { }
+            MenuItem { title: Tr.t("ios-library-supprimer"); activated => { Lib.delete-folder(item.id); } }
         }
     }
 }
@@ -458,7 +477,7 @@ export component LibraryScreen inherits Rectangle {
                     y: 14px;
                     placeholder-text: Tr.t("ios-features-rechercher");
                     accessible-label: Tr.t("web-library-rechercher-notes-dossiers");
-                    text: Lib.query;
+                    text <=> Lib.query;
                     edited(t) => { Lib.search(t); }
                     accepted => { Lib.search-commit(); }
                     key-pressed(e) => {
@@ -501,7 +520,7 @@ export component LibraryScreen inherits Rectangle {
                 padding-left: 24px;
                 padding-right: 24px;
                 SectionTitle { text: Tr.t("desktop-library-dossiers"); }
-                for r in Lib.folder-results: SideRowView { item: r; }
+                for r in Lib.folder-results: SideRowView { item: r; search-result: true; }
             }
             // Bloc « À venir » (calendrier, écran 49 §6) : collection « Toutes les notes ».
             if Cal.enabled && Cal.show-home: HorizontalLayout {

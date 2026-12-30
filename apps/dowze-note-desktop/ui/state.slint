@@ -136,6 +136,8 @@ export struct CustomRow {
 }
 
 export global Lib {
+    // Sur écran tactile, ouvrir le menu par son bouton sans intercepter l'appui sur la ligne.
+    in-out property <bool> touch-menus;
     in-out property <[SideRow]> rows;
     in-out property <[NoteCard]> cards;
     in-out property <string> title: Tr.t("library-all-notes");

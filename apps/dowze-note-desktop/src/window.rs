@@ -511,6 +511,9 @@ impl Win {
         let Some(a) = self.app() else { return };
         let v = self.lib.view();
         let l = a.global::<Lib>();
+        if v.query.is_none() && !l.get_query().is_empty() {
+            l.set_query(SharedString::default());
+        }
         sync_model(l.get_rows(), v.rows.iter().map(Self::row).collect::<Vec<_>>(), |m| l.set_rows(m));
         let mut cards = Vec::with_capacity(v.notes.len());
         for n in &v.notes {
@@ -631,7 +634,17 @@ impl Win {
             Some(Modal::CustomiseToolbox) => ("customise", String::new(), String::new()),
             Some(Modal::Export { .. }) => ("export", u.get_d_title().to_string(), u.get_d_text().to_string()),
             Some(Modal::Error { title, message }) => ("error", title.clone(), message.clone()),
-            Some(Modal::NewFolder { .. }) => ("", String::new(), String::new()),
+            Some(Modal::NewFolder { parent, kind }) => {
+                let label = match kind {
+                    OrganizerKind::Subject => "ios-library-nouveau-sujet",
+                    OrganizerKind::Divider => "ios-library-nouveau-separateur",
+                    OrganizerKind::Folder if parent.is_some() => "web-library-nouveau-sous-dossier",
+                    OrganizerKind::Folder => "ios-library-nouveau-dossier",
+                };
+                let parent = parent.as_deref().and_then(|id| self.lib.organizer(id)).map(|o| o.title.as_str());
+                u.set_d_target(parent.unwrap_or_default().into());
+                ("new-folder", tr(label), String::new())
+            }
             Some(Modal::NoteSwitcher) => ("switcher", String::new(), String::new()),
             Some(Modal::Templates { .. }) => ("templates", String::new(), String::new()),
         };
@@ -893,7 +906,7 @@ fn change_locale(tag: &str) {
     calendar_ui::push_all();
 }
 
-pub fn open_window(note: Option<String>, opts: &Options) -> Result<Rc<RefCell<Win>>, slint::PlatformError> {
+fn build_window(opts: &Options) -> Result<(AppWindow, Rc<RefCell<Win>>), slint::PlatformError> {
     let app = AppWindow::new()?;
     install_tr(&app.global::<crate::Tr>());
     let lib = LibraryController::new(client()).map_err(|e| slint::PlatformError::Other(e.to_string()))?;
@@ -932,6 +945,11 @@ pub fn open_window(note: Option<String>, opts: &Options) -> Result<Rc<RefCell<Wi
     wire(&app, &win);
     audio_ui::wire(&app, &win);
     transcribe_ui::wire(&app, &win);
+    Ok((app, win))
+}
+
+pub fn open_window(note: Option<String>, opts: &Options) -> Result<Rc<RefCell<Win>>, slint::PlatformError> {
+    let (app, win) = build_window(opts)?;
     crate::input::install();
     crate::input::install_for_window(app.window());
     phase2::install_drop(&app, &win);
@@ -1775,6 +1793,21 @@ fn confirm(w: &Rc<RefCell<Win>>, which: &str) {
     let u = a.global::<Ui>();
     let modal = win.ui.modal.clone();
     match (which, modal) {
+        ("new-folder", Some(Modal::NewFolder { parent, kind })) => {
+            let name = u.get_d_text();
+            if name.trim().is_empty() {
+                u.set_d_text(SharedString::default());
+                return;
+            }
+            if parent.as_deref().is_some_and(|id| win.lib.organizer(id).is_none()) {
+                return win.error(&tr("web-core-creation-impossible"), &tr("library-folder-not-found"));
+            }
+            match win.lib.create_named_folder(parent.as_deref(), kind, &name) {
+                Ok(Some(id)) => win.lib.open_folder(&id),
+                Ok(None) => return win.error(&tr("web-core-creation-impossible"), &tr("library-folder-too-deep")),
+                Err(e) => return win.error(&tr("web-core-creation-impossible"), &e.to_string()),
+            }
+        }
         ("edit-folder", Some(Modal::EditFolder { id })) => {
             let emoji = u.get_d_emoji().to_string();
             let _ = win.lib.edit_folder(&id, &u.get_d_title(), Some(hex_of(u.get_d_color())), (!emoji.trim().is_empty()).then_some(emoji));
@@ -1963,8 +1996,10 @@ fn wire(app: &AppWindow, win: &Rc<RefCell<Win>>) {
     // ---- bibliothèque
     on!(l, on_select_row, win, |id| {
         let mut w = win.borrow_mut();
-        let c = Collection::from_id(id.as_str());
-        w.lib.select_collection(c);
+        match Collection::from_id(&id) {
+            Collection::Folder(id) => w.lib.open_folder(&id),
+            c => w.lib.select_collection(c),
+        }
         if w.app().is_some_and(|a| a.global::<Ui>().get_screen() == 1) {
             w.back_to_library();
         }
@@ -1977,26 +2012,28 @@ fn wire(app: &AppWindow, win: &Rc<RefCell<Win>>) {
     });
     on!(l, on_new_folder, win, |parent, kind| {
         let mut w = win.borrow_mut();
-        let k = match kind {
+        let kind = match kind {
             3 => OrganizerKind::Subject,
             4 => OrganizerKind::Divider,
             _ => OrganizerKind::Folder,
         };
-        let p = (!parent.is_empty()).then(|| parent.to_string());
-        match w.lib.create_folder(p.as_deref(), k) {
-            Ok(None) => w.toast(&tr("desktop-app-six-niveaux-dossiers-plus")),
-            Err(e) => w.error(&tr("web-core-creation-impossible"), &e.to_string()),
-            _ => {}
+        let parent = (!parent.is_empty()).then(|| parent.to_string());
+        if let Some(a) = w.app() {
+            a.global::<Ui>().set_d_text(SharedString::default());
         }
-        w.push_library();
+        w.ui.open_modal(Modal::NewFolder { parent, kind });
+        w.push_ui();
     });
     on!(l, on_rename_folder, win, |id, title| {
         let mut w = win.borrow_mut();
-        let _ = w.lib.rename_folder(&id, &title);
-        w.push_library();
-        if let Some(a) = w.app() {
-            request_keys_focus(&a, "2");
+        // Une perte de focus peut arriver après Échap ou après le début d'un autre renommage.
+        if w.lib.renaming.as_deref() != Some(id.as_str()) {
+            return;
         }
+        if let Err(e) = w.lib.rename_folder(&id, &title) {
+            w.error(&tr("ios-library-renommer-dossier"), &e.to_string());
+        }
+        w.push_library();
     });
     on!(l, on_begin_rename, win, |id| {
         let mut w = win.borrow_mut();
@@ -2554,6 +2591,10 @@ fn wire(app: &AppWindow, win: &Rc<RefCell<Win>>) {
     });
     on!(e, on_canvas_pointer, win, |pane, phase, x, y, shift, cmd| pointer(&win, pane as usize, phase, x, y, shift, cmd));
 }
+
+#[cfg(all(test, debug_assertions))]
+#[path = "sidebar_tests.rs"]
+mod sidebar_tests;
 
 #[cfg(test)]
 mod sync_model_tests {
