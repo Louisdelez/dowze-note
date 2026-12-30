@@ -33,6 +33,8 @@ pub enum Modal {
     /// Modifier le dossier (couleur ou émoji).
     EditFolder { id: String },
     RenameNote { id: String },
+    /// Modifier les étiquettes d'une note.
+    EditTags { id: String },
     /// Confirmation de mise à la corbeille de notes.
     DeleteNotes { ids: Vec<String> },
     /// Confirmation de suppression d'un dossier.

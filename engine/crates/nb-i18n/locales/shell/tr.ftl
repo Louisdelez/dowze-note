@@ -2538,3 +2538,11 @@ web-account-sign-in = Giriş yap
 web-account-create = Hesap oluştur
 web-account-switch-login = Hesabınız var mı? Giriş yapın
 web-account-switch-register = Hesabınız yok mu? Oluşturun
+
+# Étiquettes et barre latérale de la bibliothèque
+desktop-library-tags = Tags
+desktop-library-edit-tags = Edit tags…
+desktop-library-tags-hint = Separate tags with commas.
+desktop-library-collapse-sidebar = Collapse sidebar
+desktop-library-expand-sidebar = Expand sidebar
+desktop-library-resize-sidebar = Resize sidebar

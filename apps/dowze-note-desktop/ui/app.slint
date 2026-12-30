@@ -184,6 +184,18 @@ component Modals inherits Rectangle {
             TextButton { text: Tr.t("ios-common-renommer"); primary: true; clicked => { Ui.confirm("rename-note"); } }
         }
     }
+    if Ui.modal == "tags": Dialog {
+        title: Tr.t("desktop-library-edit-tags");
+        dismissed => { Ui.close-modal(); }
+        LineEdit { text <=> Ui.d-tags; accessible-label: Tr.t("desktop-library-tags"); init => { self.focus(); self.select-all(); } accepted => { Ui.confirm("tags"); } }
+        Text { text: Tr.t("desktop-library-tags-hint"); wrap: word-wrap; color: Theme.text-dim; font-size: Theme.font-s; }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            TextButton { text: Tr.t("common-cancel"); clicked => { Ui.close-modal(); } }
+            TextButton { text: Tr.t("common-ok"); primary: true; clicked => { Ui.confirm("tags"); } }
+        }
+    }
     if Ui.modal == "delete-notes" || Ui.modal == "delete-folder" || Ui.modal == "purge" || Ui.modal == "empty-trash": Dialog {
         title: Ui.d-title;
         dismissed => { Ui.close-modal(); }

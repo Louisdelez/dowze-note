@@ -27,6 +27,7 @@ pub fn ModalHost() -> Element {
         Modal::Settings(sec) => rsx! { super::settings::Settings { section: sec } },
         Modal::About => rsx! { super::settings::Settings { section: nb_app::ui_state::SettingsSection::About } },
         Modal::RenameNote { id } => rsx! { RenameNote { id: id } },
+        Modal::EditTags { id } => rsx! { EditTags { id: id } },
         Modal::EditFolder { id } => rsx! { EditFolder { id: id } },
         Modal::MoveNotes { ids } => rsx! { MoveNotes { ids: ids } },
         Modal::DeleteNotes { ids } => rsx! { Confirm {
@@ -125,6 +126,35 @@ fn RenameNote(id: String) -> Element {
         div { class: "modal-actions",
             button { class: "btn", onclick: move |_| close(), {crate::util::t("web-calendar-annuler")} }
             button { class: "btn primary", onclick: move |_| save(), {crate::util::t("web-dialogs-renommer")} }
+        }
+    }
+}
+
+#[component]
+fn EditTags(id: String) -> Element {
+    let tags = with(|c| c.lib.tags_of(&id).join(", "));
+    let mut v = use_signal(|| tags);
+    let save = {
+        let id = id.clone();
+        move || {
+            let _ = with(|c| {
+                c.ui.close_modal();
+                c.lib.set_tags(&id, &v())
+            });
+            core::refresh();
+        }
+    };
+    let save2 = save.clone();
+    rsx! {
+        h2 { id: "modal-title", {crate::util::t("desktop-library-edit-tags")} }
+        label { class: "field",
+            span { {crate::util::t("desktop-library-tags")} }
+            input { "data-autofocus": "1", value: "{v}", oninput: move |e: FormEvent| v.set(e.value()), onkeydown: move |e: KeyboardEvent| if e.key() == Key::Enter { save2() } }
+        }
+        p { class: "small dim", {crate::util::t("desktop-library-tags-hint")} }
+        div { class: "modal-actions",
+            button { class: "btn", onclick: move |_| close(), {crate::util::t("web-calendar-annuler")} }
+            button { class: "btn primary", onclick: move |_| save(), {crate::util::t("common-ok")} }
         }
     }
 }

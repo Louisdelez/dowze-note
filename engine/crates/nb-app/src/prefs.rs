@@ -65,6 +65,10 @@ pub struct Prefs {
     /// Bibliothèque visible à côté de l'éditeur.
     pub show_library_in_editor: bool,
     pub side_tray_width: f32,
+    /// Largeur de la barre latérale de la bibliothèque (px).
+    pub library_sidebar_width: f32,
+    /// Barre latérale de la bibliothèque repliée.
+    pub library_sidebar_collapsed: bool,
     /// Papier et format des nouvelles notes.
     pub default_paper: PaperKind,
     pub default_page_size: PageSize,
@@ -96,6 +100,8 @@ impl Default for Prefs {
             expanded: Vec::new(),
             show_library_in_editor: true,
             side_tray_width: crate::ui_state::SIDE_WIDTH_DEFAULT,
+            library_sidebar_width: 260.0,
+            library_sidebar_collapsed: false,
             default_paper: PaperKind::Lined,
             default_page_size: PageSize::Letter,
             dated_titles: false,

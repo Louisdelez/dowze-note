@@ -639,6 +639,25 @@ component TextBar inherits Rectangle {
 
 // ------------------------------------------------------------------ gestionnaire de pages
 
+component PageThumbSpinner inherits Rectangle {
+    width: 24px;
+    height: 24px;
+    background: transparent;
+    property <angle> spin: 0deg;
+    Image {
+        width: parent.width;
+        height: parent.height;
+        source: Icons.loader;
+        colorize: Theme.accent;
+        transform-rotation: root.spin;
+    }
+    Timer {
+        interval: 60ms;
+        running: root.visible;
+        triggered => { root.spin = root.spin >= 354deg ? 0deg : root.spin + 6deg; }
+    }
+}
+
 component PageManager inherits Rectangle {
     background: Theme.sidebar;
     accessible-role: complementary;
@@ -676,9 +695,13 @@ component PageManager inherits Rectangle {
                             border-color: p.current ? Theme.accent : Theme.border;
                             border-radius: 4px;
                             if p.has-thumb: Image { x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px; source: p.thumb; image-fit: contain; }
-                            for k in (!p.has-thumb && (p.paper == 1 || p.paper == 2)) ? 9 : 0: Rectangle { x: 6px; y: 12px + k * 13px; width: parent.width - 12px; height: 1px; background: #c8daec; }
-                            for k in (!p.has-thumb && p.paper == 2) ? 7 : 0: Rectangle { x: 6px + k * 13px; y: 6px; width: 1px; height: parent.height - 12px; background: #c8daec; }
-                            for k in (!p.has-thumb && p.paper == 3) ? 40 : 0: Rectangle { x: 8px + mod(k, 6) * 15px; y: 10px + floor(k / 6) * 18px; width: 2px; height: 2px; background: #9ab; }
+                            if p.loading: HorizontalLayout {
+                                alignment: center;
+                                PageThumbSpinner { }
+                            }
+                            for k in (!p.has-thumb && !p.loading && (p.paper == 1 || p.paper == 2)) ? 9 : 0: Rectangle { x: 6px; y: 12px + k * 13px; width: parent.width - 12px; height: 1px; background: #c8daec; }
+                            for k in (!p.has-thumb && !p.loading && p.paper == 2) ? 7 : 0: Rectangle { x: 6px + k * 13px; y: 6px; width: 1px; height: parent.height - 12px; background: #c8daec; }
+                            for k in (!p.has-thumb && !p.loading && p.paper == 3) ? 40 : 0: Rectangle { x: 8px + mod(k, 6) * 15px; y: 10px + floor(k / 6) * 18px; width: 2px; height: 2px; background: #9ab; }
                             if p.bookmarked: Image { source: Icons.bookmark; x: parent.width - 18px; y: 4px; width: 14px; colorize: Theme.danger; }
                         }
                         VerticalLayout {
@@ -1741,6 +1764,8 @@ export component EditorScreen inherits Rectangle {
                     title: Tr.t("ios-editor-options-note");
                     x: body.width - self.width - 12px;
                     y: 8px;
+                    MenuRow { text: Ed.favorite ? Tr.t("web-library-retirer-favoris") : Tr.t("web-library-ajouter-favoris"); clicked => { Ed.close-popover(); Ed.action("favorite-toggle"); } }
+                    MenuRow { text: Tr.t("desktop-library-edit-tags"); clicked => { Ed.close-popover(); Ed.action("edit-tags"); } }
                     MenuRow { text: Tr.t("ios-editor-papier-format"); clicked => { Ed.close-popover(); Ui.modal = "paper"; } }
                     MenuRow { text: Tr.t("desktop-editor-langue-ecriture"); clicked => { Ed.close-popover(); Ed.action("settings:recognition"); } }
                     SectionTitle { text: Tr.t("desktop-editor-disposition"); }

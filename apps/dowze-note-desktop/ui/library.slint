@@ -22,7 +22,7 @@ component SideRowView inherits Rectangle {
     accessible-action-default => { Lib.select-row(item.id); }
     HorizontalLayout {
         padding-left: 8px + item.depth * 14px;
-        padding-right: 6px;
+        padding-right: (item.kind == 2 || item.kind == 3) && !item.renaming ? 30px : 6px;
         spacing: 6px;
         Rectangle {
             width: 14px;
@@ -34,16 +34,16 @@ component SideRowView inherits Rectangle {
             }
         }
         if item.kind == 0: Image {
-            source: item.id == "all" ? Icons.files : item.id == "recents" ? Icons.clock : item.id == "favorites" ? Icons.star : item.id == "trash" ? Icons.trash : item.id == "shared" ? Icons.shared : Icons.inbox;
+            source: item.id == "all" ? Icons.files : item.id == "recents" ? Icons.clock : item.id == "favorites" ? Icons.star : item.id == "trash" ? Icons.trash : item.id == "shared" ? Icons.shared : item.id.starts-with("tag:") ? Icons.hash : Icons.inbox;
             width: 16px;
             colorize: item.selected ? Theme.accent : Theme.text-dim;
         }
-        if is-folder && item.emoji == "" && item.kind != 4: Rectangle {
-            width: 10px;
-            height: 10px;
-            y: (parent.height - self.height) / 2;
-            border-radius: item.kind == 3 ? 5px : 2px;
-            background: item.has-color ? item.color : Theme.text-dim;
+        if is-folder && item.emoji == "" && item.kind != 4: Image {
+            width: 16px;
+            height: 16px;
+            source: item.kind == 2 && item.expanded && item.has-children ? Icons.folder-open : Icons.folder;
+            colorize: item.selected ? Theme.accent : item.has-color ? item.color : Theme.text-dim;
+            opacity: item.selected || item.has-color ? 1.0 : 0.8;
         }
         if item.emoji != "": Text { text: item.emoji; vertical-alignment: center; }
         if !item.renaming: Text {
@@ -62,6 +62,11 @@ component SideRowView inherits Rectangle {
             accessible-label: Tr.t("web-library-nom-dossier");
             init => { self.focus(); self.select-all(); }
             accepted(t) => { Lib.rename-folder(item.id, t); }
+            changed has-focus => { if (!self.has-focus) { Lib.rename-folder(item.id, self.text); } }
+            key-pressed(e) => {
+                if (e.text == Key.Escape) { Lib.cancel-rename(); return accept; }
+                return reject;
+            }
         }
         if (item.kind == 0 || item.selected) && item.count > 0 && !item.renaming: Text {
             text: item.count;
@@ -78,25 +83,27 @@ component SideRowView inherits Rectangle {
             clicked => { Lib.new-folder("", 2); }
         }
     }
-    ContextMenuArea {
+    drag := DragArea {
         enabled: is-folder && !item.renaming;
-        Menu {
-            MenuItem { title: Tr.t("ios-common-renommer"); activated => { Lib.begin-rename(item.id); } }
-            MenuItem { title: Tr.t("desktop-library-modifier-dossier"); activated => { Lib.edit-folder(item.id); } }
-            MenuItem { title: Tr.t("desktop-library-inserer-dossier"); enabled: item.depth < 5; activated => { Lib.new-folder(item.id, 2); } }
-            MenuItem { title: Tr.t("desktop-library-inserer-sujet"); enabled: item.depth < 5; activated => { Lib.new-folder(item.id, 3); } }
-            MenuSeparator { }
-            MenuItem { title: Tr.t("ios-library-supprimer"); activated => { Lib.delete-folder(item.id); } }
-        }
-        drag := DragArea {
-            enabled: is-folder && !item.renaming;
-            allow-move: true;
-            data: Lib.note-transfer("folder:" + item.id);
-            ta := TouchArea {
-                enabled: item.kind != 1 && !item.renaming;
-                mouse-cursor: pointer;
-                clicked => { Lib.select-row(item.id); }
-                double-clicked => { if (is-folder) { Lib.begin-rename(item.id); } }
+        allow-move: true;
+        data: Lib.note-transfer("folder:" + item.id);
+        ta := TouchArea {
+            enabled: item.kind != 1 && !item.renaming;
+            mouse-cursor: pointer;
+            clicked => {
+                Lib.select-row(item.id);
+                if (item.kind == 2 || item.kind == 3) && item.has-children {
+                    Lib.toggle-row(item.id);
+                }
+            }
+            double-clicked => { if (is-folder) { Lib.begin-rename(item.id); } }
+            pointer-event(e) => {
+                if (e.button == PointerEventButton.right) {
+                    if (e.kind == PointerEventKind.down && (item.kind == 2 || item.kind == 3) && !item.renaming) {
+                        folder-pop.show();
+                    }
+                    return;
+                }
             }
         }
     }
@@ -111,6 +118,38 @@ component SideRowView inherits Rectangle {
                 Lib.drop-note(Lib.transfer-id(ev.data), "");
             }
             return DragAction.move;
+        }
+    }
+    if (item.kind == 2 || item.kind == 3) && !item.renaming && (ta.has-hover || item.selected): IconButton {
+        x: parent.width - 30px;
+        y: 4px;
+        icon: Icons.more;
+        label: Tr.t1("web-library-options-dossier", item.title);
+        size: 26px;
+        icon-size: 15px;
+        tint: Theme.text-dim;
+        clicked => { folder-pop.show(); }
+    }
+    folder-pop := PopupWindow {
+        x: parent.width - 230px;
+        y: parent.height - 4px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.surface;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-blur: 18px;
+            drop-shadow-color: Theme.shadow;
+            VerticalLayout {
+                padding: 6px;
+                MenuRow { text: Tr.t("ios-common-renommer"); clicked => { folder-pop.close(); Lib.begin-rename(item.id); } }
+                MenuRow { text: Tr.t("desktop-library-modifier-dossier"); clicked => { folder-pop.close(); Lib.edit-folder(item.id); } }
+                if item.depth < 5: MenuRow { text: Tr.t("web-library-nouveau-sous-dossier"); clicked => { folder-pop.close(); Lib.new-folder(item.id, 2); } }
+                if item.depth < 5: MenuRow { text: Tr.t("ios-library-nouveau-sujet"); clicked => { folder-pop.close(); Lib.new-folder(item.id, 3); } }
+                Rectangle { height: 1px; background: Theme.border; }
+                MenuRow { text: Tr.t("ios-library-supprimer"); clicked => { folder-pop.close(); Lib.delete-folder(item.id); } }
+            }
         }
     }
 }
@@ -134,16 +173,10 @@ component Sidebar inherits Rectangle {
                 horizontal-stretch: 1;
             }
             IconButton {
-                icon: Ui.dark ? Icons.sun : Icons.moon;
-                label: Ui.dark ? Tr.t("web-library-theme-clair") : Tr.t("web-library-theme-sombre");
+                icon: Icons.panel-left;
+                label: Tr.t("desktop-library-collapse-sidebar");
                 y: 5px;
-                clicked => { Ui.set-theme(!Ui.dark); }
-            }
-            IconButton {
-                icon: Icons.settings;
-                label: Tr.t("settings-title");
-                y: 5px;
-                clicked => { Ui.open-settings(); }
+                clicked => { Ui.library-sidebar-collapsed = true; Ui.settings-changed(); }
             }
         }
         Flickable {
@@ -154,6 +187,43 @@ component Sidebar inherits Rectangle {
                 spacing: 2px;
                 for r in Lib.rows: SideRowView { item: r; }
             }
+        }
+        Rectangle {
+            height: 38px;
+            border-radius: Theme.radius-s;
+            background: settings-ta.has-hover ? Theme.surface-2 : transparent;
+            accessible-role: button;
+            accessible-label: Tr.t("settings-title");
+            accessible-action-default => { Ui.open-settings(); }
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                spacing: 8px;
+                Image { source: Icons.settings; width: 16px; colorize: Theme.text-dim; }
+                Text { text: Tr.t("settings-title"); color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; font-size: Theme.font-m; }
+            }
+            settings-ta := TouchArea { mouse-cursor: pointer; clicked => { Ui.open-settings(); } }
+        }
+    }
+}
+
+component SidebarRail inherits Rectangle {
+    background: Theme.sidebar;
+    accessible-role: navigation;
+    accessible-label: Tr.t("desktop-library-barre-laterale-bibliotheque");
+    VerticalLayout {
+        padding: 5px;
+        spacing: 2px;
+        IconButton {
+            icon: Icons.chevron-right;
+            label: Tr.t("desktop-library-expand-sidebar");
+            clicked => { Ui.library-sidebar-collapsed = false; Ui.settings-changed(); }
+        }
+        Rectangle { vertical-stretch: 1; }
+        IconButton {
+            icon: Icons.settings;
+            label: Tr.t("settings-title");
+            clicked => { Ui.open-settings(); }
         }
     }
 }
@@ -207,7 +277,6 @@ component Card inherits Rectangle {
             clip: true;
             if card.has-thumb: Image { source: card.thumb; width: parent.width; height: parent.height; image-fit: cover; image-rendering: smooth; }
             if !card.has-thumb: Image { source: Icons.note; width: 32px; colorize: #c9c4b8; }
-            if card.favorite: Image { source: Icons.star; x: parent.width - 22px; y: 6px; width: 16px; colorize: #e0a21b; }
             if Lib.select-mode: Image { source: card.selected ? Icons.check-square : Icons.square; x: 6px; y: 6px; width: 18px; colorize: Theme.accent; }
         }
         Text { text: card.title; color: Theme.text; font-size: Theme.font-m; font-weight: 600; horizontal-alignment: center; overflow: elide; min-height: 22px; vertical-alignment: center; }
@@ -216,7 +285,7 @@ component Card inherits Rectangle {
             spacing: 4px;
             if card.has-folder-color: Rectangle { width: 8px; height: 8px; y: 4px; border-radius: 4px; background: card.folder-color; }
             Text {
-                text: card.days-left >= 0 ? Tr.t1("desktop-library-supprimee-j-restants", card.days-left) : card.folder + " · " + card.date;
+                text: card.days-left >= 0 ? Tr.t1("desktop-library-supprimee-j-restants", card.days-left) : card.folder + " · " + card.date + (card.tags-label != "" ? " · " + card.tags-label : "");
                 color: Theme.text-dim;
                 font-size: Theme.font-s;
                 overflow: elide;
@@ -242,11 +311,11 @@ component Card inherits Rectangle {
             alignment: center;
             horizontal-stretch: 1;
             Text { text: card.title; color: Theme.text; font-size: Theme.font-m; font-weight: 600; overflow: elide; min-height: 22px; vertical-alignment: center; }
-            Text { text: card.folder + " · " + card.date; color: Theme.text-dim; font-size: Theme.font-s; }
+            Text { text: card.folder + " · " + card.date + (card.tags-label != "" ? " · " + card.tags-label : ""); color: Theme.text-dim; font-size: Theme.font-s; overflow: elide; }
             if card.snippet.length > 0: SnippetLine { parts: card.snippet; source: card.snippet-source; }
         }
-        if card.favorite: Image { source: Icons.star; width: 16px; colorize: #e0a21b; }
         Text { text: card.pages > 1 ? Tr.t1("desktop-library-pages", card.pages) : Tr.t1("desktop-library-page", card.pages); color: Theme.text-dim; font-size: Theme.font-s; vertical-alignment: center; }
+        Rectangle { width: !Lib.select-mode && !Lib.is-trash ? 58px : 0px; }
     }
     ContextMenuArea {
         Menu {
@@ -256,6 +325,7 @@ component Card inherits Rectangle {
             MenuItem { title: Tr.t("ios-common-renommer-2"); enabled: !Lib.is-trash; activated => { Lib.rename-note(card.id); } }
             MenuItem { title: Tr.t("ios-common-dupliquer"); enabled: !Lib.is-trash; activated => { Lib.duplicate(card.id); } }
             MenuItem { title: card.favorite ? Tr.t("web-library-retirer-favoris") : Tr.t("web-library-ajouter-favoris"); enabled: !Lib.is-trash; activated => { Lib.favorite(card.id); } }
+            MenuItem { title: Tr.t("desktop-library-edit-tags"); enabled: !Lib.is-trash; activated => { Lib.edit-tags(card.id); } }
             MenuItem { title: Tr.t("desktop-library-deplacer-vers"); enabled: !Lib.is-trash; activated => { Lib.move(card.id); } }
             MenuItem { title: Tr.t("desktop-library-exporter"); enabled: !Lib.is-trash; activated => { Lib.export(card.id); } }
             MenuSeparator { }
@@ -284,10 +354,10 @@ component Card inherits Rectangle {
     changed hovered => { if (!hovered) { hover-ready = false; } }
     Timer {
         interval: 400ms;
-        running: root.hovered && !root.hover-ready && !Lib.select-mode;
+        running: root.hovered && !root.hover-ready && !Lib.select-mode && !list-mode;
         triggered => { root.hover-ready = true; }
     }
-    if root.hover-ready: Rectangle {
+    if root.hover-ready && !list-mode: Rectangle {
         x: list-mode ? parent.width - 40px : parent.width - 42px;
         y: list-mode ? (parent.height - 28px) / 2 : 14px;
         width: 28px;
@@ -303,6 +373,16 @@ component Card inherits Rectangle {
         accessible-action-default => { note-pop.show(); }
         Image { source: Icons.more; width: 16px; colorize: Theme.text; }
         mta := TouchArea { mouse-cursor: pointer; clicked => { note-pop.show(); } changed has-hover => { root.menu-hover = self.has-hover; } }
+    }
+    // Actions rapides : étiquettes et favori, au-dessus de la zone de clic de la carte.
+    if !Lib.select-mode && !Lib.is-trash: HorizontalLayout {
+        x: list-mode ? parent.width - 60px : 14px;
+        y: list-mode ? (parent.height - 28px) / 2 : 12px;
+        width: 52px;
+        height: 28px;
+        spacing: 0px;
+        IconButton { icon: Icons.hash; label: Tr.t("desktop-library-edit-tags"); size: 26px; icon-size: 14px; tint: Theme.text-dim; clicked => { Lib.edit-tags(card.id); } }
+        IconButton { icon: card.favorite ? Icons.star : Icons.star-off; label: card.favorite ? Tr.t("web-library-retirer-favoris") : Tr.t("web-library-ajouter-favoris"); size: 26px; icon-size: 15px; tint: card.favorite ? #e0a21b : Theme.text-dim; clicked => { Lib.favorite(card.id); } }
     }
     note-pop := PopupWindow {
         x: list-mode ? parent.width - 250px : parent.width - 42px;
@@ -322,6 +402,7 @@ component Card inherits Rectangle {
                 if !Lib.is-trash: MenuRow { text: Tr.t("ios-common-renommer-2"); clicked => { note-pop.close(); Lib.rename-note(card.id); } }
                 if !Lib.is-trash: MenuRow { text: Tr.t("ios-common-dupliquer"); clicked => { note-pop.close(); Lib.duplicate(card.id); } }
                 if !Lib.is-trash: MenuRow { text: card.favorite ? Tr.t("web-library-retirer-favoris") : Tr.t("web-library-ajouter-favoris"); clicked => { note-pop.close(); Lib.favorite(card.id); } }
+                if !Lib.is-trash: MenuRow { text: Tr.t("desktop-library-edit-tags"); clicked => { note-pop.close(); Lib.edit-tags(card.id); } }
                 if !Lib.is-trash: MenuRow { text: Tr.t("desktop-library-deplacer-vers"); clicked => { note-pop.close(); Lib.move(card.id); } }
                 if !Lib.is-trash: MenuRow { text: Tr.t("desktop-library-exporter"); clicked => { note-pop.close(); Lib.export(card.id); } }
                 MenuRow { text: Lib.is-trash ? Tr.t("ios-library-supprimer-definitivement-2") : Tr.t("ios-library-supprimer"); clicked => { note-pop.close(); if (Lib.is-trash) { Lib.purge(card.id); } else { Lib.delete(card.id); } } }
@@ -333,8 +414,27 @@ component Card inherits Rectangle {
 export component LibraryScreen inherits Rectangle {
     background: Theme.bg;
     property <bool> show-recents: search.has-focus && Lib.query == "" && Lib.recent-searches.length > 0;
+    property <length> sidebar-drag-start: 260px;
     HorizontalLayout {
-        Sidebar { width: 260px; }
+        if Ui.library-sidebar-collapsed: SidebarRail { width: 44px; }
+        if !Ui.library-sidebar-collapsed: Sidebar { width: Ui.library-sidebar-width; }
+        if !Ui.library-sidebar-collapsed: Rectangle {
+            width: 6px;
+            background: sdiv.has-hover || sdiv.pressed ? Theme.accent-soft : transparent;
+            sdiv := TouchArea {
+                mouse-cursor: col-resize;
+                accessible-role: slider;
+                accessible-label: Tr.t("desktop-library-resize-sidebar");
+                accessible-value: round(Ui.library-sidebar-width / 1px) + " px";
+                accessible-action-increment => { Ui.library-sidebar-width = min(420px, Ui.library-sidebar-width + 20px); Ui.settings-changed(); }
+                accessible-action-decrement => { Ui.library-sidebar-width = max(180px, Ui.library-sidebar-width - 20px); Ui.settings-changed(); }
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down) { root.sidebar-drag-start = Ui.library-sidebar-width; }
+                    if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) { Ui.settings-changed(); }
+                }
+                moved => { if (self.pressed) { Ui.library-sidebar-width = clamp(root.sidebar-drag-start + self.mouse-x - self.pressed-x, 180px, 420px); } }
+            }
+        }
         Separator { vertical: true; }
         VerticalLayout {
             horizontal-stretch: 1;

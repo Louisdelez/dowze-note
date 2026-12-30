@@ -22,6 +22,32 @@ pub const DAY_MS: i64 = 86_400_000;
 pub const TITLE_MAX: usize = 200;
 /// Profondeur maximale : racine + 5 sous-niveaux.
 pub const MAX_DEPTH: usize = 6;
+/// Préfixe d'identifiant des collections d'étiquettes (`tag:…`).
+const TAG_PREFIX: &str = "tag:";
+/// Clés de réglage des étiquettes par note (`note-tags/<id>`).
+const TAGS_SETTING_PREFIX: &str = "note-tags/";
+const TAG_MAX_CHARS: usize = 32;
+const TAGS_MAX: usize = 24;
+
+/// Découpe une saisie d'étiquettes séparées par des virgules (ou points-virgules), retire le
+/// `#` initial et les doublons (sans tenir compte de la casse).
+pub fn parse_tags(input: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for raw in input.split([',', '，', ';', '；', '\n']) {
+        let t = raw.trim().trim_start_matches('#').trim();
+        if t.is_empty() {
+            continue;
+        }
+        let t: String = t.chars().take(TAG_MAX_CHARS).collect();
+        if !out.iter().any(|x| x.to_lowercase() == t.to_lowercase()) {
+            out.push(t);
+            if out.len() >= TAGS_MAX {
+                break;
+            }
+        }
+    }
+    out
+}
 
 /// Collection affichée.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
@@ -35,6 +61,8 @@ pub enum Collection {
     Trash,
     /// Notes partagées par d'autres comptes (espaces `SharedWithMe`, remplis par la synchronisation).
     Shared,
+    /// Notes portant une étiquette (identifiant `tag:<nom>`).
+    Tag(String),
     Folder(Id),
 }
 
@@ -49,6 +77,7 @@ impl Collection {
             "unfiled" => Collection::Unfiled,
             "trash" => Collection::Trash,
             "shared" => Collection::Shared,
+            other if other.starts_with(TAG_PREFIX) => Collection::Tag(other[TAG_PREFIX.len()..].to_string()),
             other => Collection::Folder(other.to_string()),
         }
     }
@@ -62,15 +91,18 @@ impl Collection {
             Collection::Unfiled => "library-unfiled",
             Collection::Trash => "library-trash",
             Collection::Shared => "library-shared-with-me",
-            Collection::Folder(_) => "",
+            Collection::Tag(_) | Collection::Folder(_) => "",
         }
     }
 
     /// Titre dans la langue de l'interface.
     pub fn title(&self) -> String {
-        match self.title_key() {
-            "" => String::new(),
-            k => crate::i18n::t(k),
+        match self {
+            Collection::Tag(t) => t.clone(),
+            _ => match self.title_key() {
+                "" => String::new(),
+                k => crate::i18n::t(k),
+            },
         }
     }
 }
@@ -120,6 +152,8 @@ pub struct NoteCard {
     pub page_count: u32,
     /// Corbeille : jours restants avant purge.
     pub days_left: Option<u32>,
+    /// Étiquettes de la note.
+    pub tags: Vec<String>,
     /// Recherche : extraits surlignés (`nb-search`), vide hors recherche.
     pub snippets: Vec<crate::search::SnippetView>,
 }
@@ -191,6 +225,8 @@ pub struct LibraryController<S: LibraryStore> {
     pub selected: BTreeSet<Id>,
     pub renaming: Option<Id>,
     organizers: Vec<Organizer>,
+    /// Étiquettes locales par note (réglages `note-tags/<id>`).
+    tags: BTreeMap<Uuid, Vec<String>>,
     cache: Option<LibraryView>,
     /// Langue dans laquelle `cache` a été construit : une vue contient des libellés déjà
     /// traduits (collections, dossiers, dates, notes sans titre), à refaire si la langue change.
@@ -213,6 +249,18 @@ fn org_color(o: &Organizer) -> Option<Color> {
     o.color.as_deref().and_then(Color::parse_hex)
 }
 
+fn load_tags<S: LibraryStore>(store: &S) -> BTreeMap<Uuid, Vec<String>> {
+    let mut out = BTreeMap::new();
+    for (key, value) in store.settings_with_prefix(TAGS_SETTING_PREFIX).unwrap_or_default() {
+        let Some(id) = key.strip_prefix(TAGS_SETTING_PREFIX).and_then(uuid_of) else { continue };
+        let tags = serde_json::from_slice::<Vec<String>>(&value).unwrap_or_default();
+        if !tags.is_empty() {
+            out.insert(id, tags);
+        }
+    }
+    out
+}
+
 impl<S: LibraryStore> LibraryController<S> {
     /// Ouvre la bibliothèque : espace privé, préférences, purge de la corbeille (> 30 jours).
     pub fn new(store: S) -> StoreResult<Self> {
@@ -228,6 +276,7 @@ impl<S: LibraryStore> LibraryController<S> {
             selected: BTreeSet::new(),
             renaming: None,
             organizers: Vec::new(),
+            tags: BTreeMap::new(),
             cache: None,
             cache_locale: None,
             revision: 0,
@@ -245,9 +294,36 @@ impl<S: LibraryStore> LibraryController<S> {
         self.revision += 1;
     }
 
+    /// Étiquettes d'une note.
+    pub fn tags_of(&self, id: &str) -> Vec<String> {
+        uuid_of(id).and_then(|u| self.tags.get(&u).cloned()).unwrap_or_default()
+    }
+
+    /// Remplace les étiquettes d'une note (« travail, urgent »). Vide la clé si aucune.
+    pub fn set_tags(&mut self, id: &str, input: &str) -> StoreResult<()> {
+        let Some(uuid) = uuid_of(id) else { return Ok(()) };
+        let tags = parse_tags(input);
+        let key = format!("{TAGS_SETTING_PREFIX}{}", id_of(uuid));
+        if tags.is_empty() {
+            self.tags.remove(&uuid);
+            let _ = self.store.delete_setting(&key);
+        } else {
+            self.tags.insert(uuid, tags.clone());
+            self.store.set_setting(&key, &serde_json::to_vec(&tags).unwrap_or_default())?;
+        }
+        self.after_write();
+        Ok(())
+    }
+
+    /// Vrai si la note est en favori.
+    pub fn is_favorite(&self, id: &str) -> bool {
+        self.summary(id).is_some_and(|n| n.favorite)
+    }
+
     /// Relit les organiseurs (après un changement local ou une diffusion).
     pub fn reload(&mut self) -> StoreResult<()> {
         self.organizers = self.store.organizers()?;
+        self.tags = load_tags(&self.store);
         self.changed();
         Ok(())
     }
@@ -494,6 +570,13 @@ impl<S: LibraryStore> LibraryController<S> {
     pub fn begin_rename_folder(&mut self, id: &str) {
         self.renaming = Some(id.to_string());
         self.changed();
+    }
+
+    /// Annule le renommage en place sans modifier le dossier.
+    pub fn cancel_rename_folder(&mut self) {
+        if self.renaming.take().is_some() {
+            self.changed();
+        }
     }
 
     // ------------------------------------------------------------------ navigation
@@ -825,6 +908,23 @@ impl<S: LibraryStore> LibraryController<S> {
             r.selected = sel_folder.is_some_and(|s| uuid_of(&r.id) == Some(s));
         }
         rows.extend(rows_tree);
+        // Étiquettes : un groupe dans la barre latérale, trié par nom, avec le nombre de notes.
+        let mut tag_counts: BTreeMap<String, (String, usize)> = BTreeMap::new();
+        for n in &all {
+            if let Some(tags) = self.tags.get(&n.id) {
+                for t in tags {
+                    let entry = tag_counts.entry(t.to_lowercase()).or_insert_with(|| (t.clone(), 0));
+                    entry.1 += 1;
+                }
+            }
+        }
+        let mut tags_header = SidebarRow { kind: RowKind::Header, ..coll("tags", &crate::i18n::t("desktop-library-tags"), Collection::Trash, 0) };
+        tags_header.selected = false;
+        rows.push(tags_header);
+        for (key, (name, count)) in tag_counts {
+            let id = format!("{TAG_PREFIX}{key}");
+            rows.push(coll(&id, &name, Collection::Tag(key), count));
+        }
         // Partagées avec moi : notes des espaces `SharedWithMe` (affichée s'il y en a).
         let shared_ws = self.store.shared_workspaces().unwrap_or_default();
         let shared: Vec<NoteSummary> = if shared_ws.is_empty() {
@@ -854,6 +954,7 @@ impl<S: LibraryStore> LibraryController<S> {
                 Collection::Unfiled => filter.organizer = Some(None),
                 Collection::Trash => filter.trash = TrashFilter::Trashed,
                 Collection::Shared => filter.workspace = None,
+                Collection::Tag(_) => {}
                 Collection::Folder(f) => filter.organizer = Some(uuid_of(f)),
             }
         }
@@ -872,6 +973,10 @@ impl<S: LibraryStore> LibraryController<S> {
                 }
             }
             list = ranked;
+        }
+        if let Collection::Tag(tag) = &self.collection {
+            let tag = tag.to_lowercase();
+            list.retain(|n| self.tags.get(&n.id).is_some_and(|tags| tags.iter().any(|t| t.to_lowercase() == tag)));
         }
         if !searching && self.collection == Collection::Recents {
             list.retain(|n| n.last_opened.is_some());
@@ -898,6 +1003,7 @@ impl<S: LibraryStore> LibraryController<S> {
                     selected: self.selected.contains(&id_of(n.id)),
                     page_count: n.page_count,
                     days_left: n.deleted_at.map(|d| ((d + TRASH_DAYS * DAY_MS - now).max(0) / DAY_MS) as u32),
+                    tags: self.tags.get(&n.id).cloned().unwrap_or_default(),
                     snippets: hits.as_ref().and_then(|h| h.iter().find(|x| x.id == id_of(n.id))).map(|x| x.snippets.clone()).unwrap_or_default(),
                 }
             })
@@ -915,6 +1021,7 @@ impl<S: LibraryStore> LibraryController<S> {
         };
         let title = match (&self.collection, searching) {
             (_, true) => crate::i18n::t_args("library-search-results", &[("query", q.unwrap_or_default().into())]),
+            (Collection::Tag(t), _) => format!("#{t}"),
             (Collection::Folder(f), _) => self.organizer(f).map(|o| o.title.clone()).unwrap_or_default(),
             (c, _) => c.title(),
         };
@@ -1213,6 +1320,27 @@ mod tests {
         // Les préférences (tri, recherches) sont persistées.
         let l2 = LibraryController::new(srv.client()).unwrap();
         assert_eq!(l2.prefs.sort_by, SortBy::Name);
+    }
+
+    #[test]
+    fn tags_persist_filter_and_show_in_sidebar() {
+        let (srv, mut l) = lib();
+        let a = l.create_note(Some("Cours")).unwrap();
+        let b = l.create_note(Some("Projet")).unwrap();
+        l.set_tags(&a, " travail, #Urgent; travail ").unwrap();
+        l.set_tags(&b, "Travail").unwrap();
+        assert_eq!(l.tags_of(&a), vec!["travail", "Urgent"]);
+        l.select_collection(Collection::Tag("TRAVAIL".into()));
+        let v = l.view();
+        assert_eq!(v.notes.len(), 2, "filtre d'étiquette insensible à la casse");
+        assert_eq!(v.title, "#TRAVAIL");
+        assert!(v.rows.iter().any(|r| r.id == "tag:travail" && r.count == 2));
+        assert!(v.notes.iter().any(|n| n.id == a && n.tags.contains(&"Urgent".to_string())));
+        l.set_tags(&a, "").unwrap();
+        assert!(l.tags_of(&a).is_empty());
+        assert_eq!(l.view().notes.len(), 1);
+        let l2 = LibraryController::new(srv.client()).unwrap();
+        assert_eq!(l2.tags_of(&b), vec!["Travail"]);
     }
 
     #[test]

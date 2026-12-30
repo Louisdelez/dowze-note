@@ -2562,3 +2562,11 @@ web-account-sign-in = Se connecter
 web-account-create = Créer un compte
 web-account-switch-login = Déjà un compte ? Se connecter
 web-account-switch-register = Pas de compte ? En créer un
+
+# Étiquettes et barre latérale de la bibliothèque
+desktop-library-tags = Étiquettes
+desktop-library-edit-tags = Modifier les étiquettes…
+desktop-library-tags-hint = Séparez les étiquettes par des virgules.
+desktop-library-collapse-sidebar = Réduire la barre latérale
+desktop-library-expand-sidebar = Développer la barre latérale
+desktop-library-resize-sidebar = Redimensionner la barre latérale

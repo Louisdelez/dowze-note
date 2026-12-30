@@ -2402,3 +2402,11 @@ web-account-sign-in = 로그인
 web-account-create = 계정 만들기
 web-account-switch-login = 계정이 있나요? 로그인
 web-account-switch-register = 계정이 없나요? 만들기
+
+# Étiquettes et barre latérale de la bibliothèque
+desktop-library-tags = Tags
+desktop-library-edit-tags = Edit tags…
+desktop-library-tags-hint = Separate tags with commas.
+desktop-library-collapse-sidebar = Collapse sidebar
+desktop-library-expand-sidebar = Expand sidebar
+desktop-library-resize-sidebar = Resize sidebar

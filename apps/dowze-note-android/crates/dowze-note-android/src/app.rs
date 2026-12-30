@@ -433,6 +433,7 @@ impl App {
                 has_thumb: thumb.is_some(),
                 thumb: thumb.unwrap_or_default(),
                 days_left: n.days_left.map(|d| d as i32).unwrap_or(-1),
+                tags_label: n.tags.iter().map(|t| format!("#{t}")).collect::<Vec<_>>().join(" ").into(),
                 snippet,
                 snippet_source: source,
             });
@@ -585,7 +586,7 @@ impl App {
         }
         set_if_changed(&mut self.shown.colors, self.lib.prefs.recent_colors().into_iter().map(slint_color).collect::<Vec<_>>(), |m| e.set_recent_colors(m));
         let cur = ed.current_page();
-        let pages = ed.pages.iter().map(|pg| crate::PageItem { index: pg.index as i32, paper: paper_index(pg.paper), size: format!("{:?}", pg.size).into(), bookmarked: pg.bookmarked, current: pg.index == cur, has_thumb: false, thumb: Image::default() }).collect::<Vec<_>>();
+        let pages = ed.pages.iter().map(|pg| crate::PageItem { index: pg.index as i32, paper: paper_index(pg.paper), size: format!("{:?}", pg.size).into(), bookmarked: pg.bookmarked, current: pg.index == cur, has_thumb: false, thumb: Image::default(), loading: false }).collect::<Vec<_>>();
         set_if_changed(&mut self.shown.pages, pages, |m| e.set_pages(m));
         e.set_current_page(cur as i32);
         e.set_navigator_visible(ed.navigator_visible(now, false));
